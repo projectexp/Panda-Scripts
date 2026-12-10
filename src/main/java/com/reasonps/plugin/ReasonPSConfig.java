@@ -65,4 +65,10 @@ public interface ReasonPSConfig extends Config
 
 	@ConfigItem(keyName = "drinkAtPrayer", name = "Drink at or below prayer", description = "Prayer point threshold for drinking", position = 17)
 	default int drinkAtPrayer() { return 20; }
+	@ConfigItem(keyName = "lootEnabled", name = "Loot support", description = "Automatically loot configured items after the boss is killed", position = 18)
+	default boolean lootEnabled() { return false; }
+
+	@ConfigItem(keyName = "lootItems", name = "Loot item IDs / names", description = "Item IDs or exact item names to loot, separated by commas or new lines", position = 19)
+	default String lootItems() { return ""; }
+
 }
