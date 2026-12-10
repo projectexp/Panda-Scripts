@@ -6,6 +6,7 @@ import com.reasonps.plugin.task.TaskManager;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
@@ -15,14 +16,14 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "Reason PVM",
-	description = "Automatically dodges moving tornado hazards and attacks configured NPCs.",
-	tags = {"reasonps", "starter", "dodge", "attack"},
+	name = "[B] Argentavis",
+	description = "Argentavis PvM automation: hazard dodging, NPC combat, prayers and consumable support.",
+	tags = {"argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
 )
 public class ReasonPSPlugin extends Plugin
 {
-	private static final String GROUP = "reasonpspluginstarter";
+	private static final String GROUP = "argentavis";
 
 	@Inject
 	private Client client;
@@ -81,6 +82,16 @@ public class ReasonPSPlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		DodgeAttackTask task = activeTask;
+		if (task != null && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
+		{
+			task.onChatMessage(event.getMessage());
+		}
+	}
+
+	@Subscribe
 	public void onGameTick(GameTick event)
 	{
 		taskManager.tick();
@@ -104,7 +115,7 @@ public class ReasonPSPlugin extends Plugin
 			{
 				activeTask = task;
 				overlayManager.add(tornadoOverlay);
-				postChatMessage("[Reason PVM] Started");
+				postChatMessage("[Argentavis] Started");
 			}
 		}
 		else if (!run && activeTask != null)
@@ -113,7 +124,7 @@ public class ReasonPSPlugin extends Plugin
 			activeTask = null;
 			tornadoOverlay.update(null, 0);
 			overlayManager.remove(tornadoOverlay);
-			postChatMessage("[Reason PVM] Stopped");
+			postChatMessage("[Argentavis] Stopped");
 		}
 	}
 
