@@ -17,7 +17,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
 	name = "[B] Argentavis",
-	description = "Argentavis PvM automation: hazard dodging, NPC combat, prayers and consumable support.",
+	description = "All-in-one Argentavis PvM support for dodging, boss attacks, prayers, food and combat boosts.",
 	tags = {"argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
 )
@@ -96,14 +96,14 @@ public class ReasonPSPlugin extends Plugin
 	{
 		taskManager.tick();
 		DodgeAttackTask task = activeTask;
-		tornadoOverlay.update(task == null ? null : task.getTornadoDisplayLocation(),
-			task == null ? 0 : task.getTornadoTicksRemaining());
+		tornadoOverlay.update(task == null || !config.dodgeEnabled() ? null : task.getTornadoDisplayLocation(),
+			task == null || !config.dodgeEnabled() ? 0 : task.getTornadoTicksRemaining());
 	}
 
 	private void postChatMessage(String message)
 	{
 		clientThread.invokeLater(() -> client.addChatMessage(
-			net.runelite.api.ChatMessageType.GAMEMESSAGE, "", message, null));
+			net.runelite.api.ChatMessageType.GAMEMESSAGE, "", "<col=ff3333>[Argentavis]</col> <col=ff5555>" + message.replace("[Argentavis] ", "") + "</col>", null));
 	}
 
 	private void applyRunning(boolean run)
