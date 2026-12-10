@@ -76,10 +76,10 @@ public final class TornadoOverlay extends Overlay
 			{
 				String label = "Tornado: " + remaining + " ticks";
 				graphics.setColor(new Color(0, 0, 0, 190));
-				graphics.fillRoundRect(text.x - 4, text.y - graphics.getFontMetrics().getAscent(),
+				graphics.fillRoundRect(text.getX() - 4, text.getY() - graphics.getFontMetrics().getAscent(),
 					graphics.getFontMetrics().stringWidth(label) + 8, graphics.getFontMetrics().getHeight(), 4, 4);
 				graphics.setColor(Color.WHITE);
-				graphics.drawString(label, text.x, text.y);
+				graphics.drawString(label, text.getX(), text.getY());
 			}
 		}
 		return null;
