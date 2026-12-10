@@ -16,6 +16,9 @@ public final class Settings
 	/** Moving NPC that damages you every tick. */
 	public static String hazardNpcIds() { return "8921"; }
 
+	/** Arena perimeter objects used to keep escape movement inside the encounter area. */
+	public static String boundaryObjectIds() { return "2091,2092"; }
+
 	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
 	public static int hazardForgetTicks() { return 10; }
 
@@ -35,6 +38,9 @@ public final class Settings
 	public static boolean attackEnabled() { return true; }
 
 	public static String npcIds() { return "762,763"; }
+
+	/** Must be killed before NPC 763 can be damaged. */
+	public static int priorityNpcId() { return 762; }
 
 	public static String npcNames() { return ""; }
 
