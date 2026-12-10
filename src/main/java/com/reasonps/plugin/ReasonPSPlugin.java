@@ -85,7 +85,7 @@ public class ReasonPSPlugin extends Plugin
 	{
 		taskManager.tick();
 		DodgeAttackTask task = activeTask;
-		tornadoOverlay.update(task == null ? null : task.getTornadoCentre(),
+		tornadoOverlay.update(task == null ? null : task.getTornadoDisplayLocation(),
 			task == null ? 0 : task.getTornadoTicksRemaining());
 	}
 
@@ -99,7 +99,7 @@ public class ReasonPSPlugin extends Plugin
 	{
 		if (run && activeTask == null)
 		{
-			DodgeAttackTask task = new DodgeAttackTask(client);
+			DodgeAttackTask task = new DodgeAttackTask(client, config);
 			if (taskManager.start(task))
 			{
 				activeTask = task;
