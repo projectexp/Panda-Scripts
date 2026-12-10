@@ -371,34 +371,65 @@ public final class DodgeAttackTask implements Task
 
 	private void applyProjectilePrayers()
 	{
-		boolean incoming = false;
+		boolean incomingDefensiveProjectile = false;
 		for (Projectile projectile : compat.projectiles())
 		{
-			if (projectile.getId() == 1607 && projectile.getRemainingCycles() > 0)
+			if (projectile.getId() == 1642 && projectile.getRemainingCycles() > 0)
 			{
-				incoming = true;
+				incomingDefensiveProjectile = true;
 				break;
 			}
 		}
-		if (!incoming)
+
+		boolean combat = isInCombat();
+		boolean lazyFlick = config.prayerMode() == ReasonPSConfig.PrayerMode.ONE_TICK_LAZY;
+		boolean flickOnTick = (tickCounter % 2) == 0;
+
+		// Defensive prayers are triggered by the confirmed incoming projectile.
+		if (config.protectFromMissiles())
 		{
-			return;
+			setPrayerForTrigger("protect from missiles", Prayer.PROTECT_FROM_MISSILES,
+				incomingDefensiveProjectile, lazyFlick, flickOnTick);
 		}
 
-		// These are the live prayer-book components from this client build.
-		// Resolve by the widget's displayed name and available action instead
-		// of relying on old, guessed child indexes.
-		if (config.protectFromMissiles() && !client.isPrayerActive(Prayer.PROTECT_FROM_MISSILES))
+		// Offensive prayers use their own trigger: being in combat.
+		if (config.rigour())
 		{
-			activatePrayerWidget("protect from missiles");
-		}
-		if (config.rigour() && !client.isPrayerActive(Prayer.RIGOUR))
-		{
-			activatePrayerWidget("rigour");
+			setPrayerForTrigger("rigour", Prayer.RIGOUR, combat, lazyFlick, flickOnTick);
 		}
 	}
 
-	private boolean activatePrayerWidget(String prayerName)
+	private void setPrayerForTrigger(String prayerName, Prayer prayer, boolean triggered,
+		boolean lazyFlick, boolean flickOnTick)
+	{
+		boolean active = client.isPrayerActive(prayer);
+		if (!triggered)
+		{
+			if (lazyFlick && active)
+			{
+				activatePrayerWidget(prayerName, false);
+			}
+			return;
+		}
+
+		if (lazyFlick)
+		{
+			if (flickOnTick && !active)
+			{
+				activatePrayerWidget(prayerName, true);
+			}
+			else if (!flickOnTick && active)
+			{
+				activatePrayerWidget(prayerName, false);
+			}
+		}
+		else if (!active)
+		{
+			activatePrayerWidget(prayerName, true);
+		}
+	}
+
+	private boolean activatePrayerWidget(String prayerName, boolean activate)
 	{
 		int firstPrayer = InterfaceID.Prayerbook.PRAYER1;
 		int lastPrayer = InterfaceID.Prayerbook.PRAYER30;
@@ -422,7 +453,7 @@ public final class DodgeAttackTask implements Task
 			}
 			for (int i = 0; i < actions.length; i++)
 			{
-				if (actions[i] != null && actions[i].equalsIgnoreCase("Activate"))
+				if (actions[i] != null && actions[i].equalsIgnoreCase(activate ? "Activate" : "Deactivate"))
 				{
 					int packedId = widget.getId();
 					int childId = widget.getIndex();
