@@ -768,7 +768,7 @@ public final class DodgeAttackTask implements Task
 				}
 			}
 			int d = here.distanceTo(npc.getWorldLocation());
-			if (d > Math.max(1, config.attackRange()) || d >= bestDist)
+			if (d > Math.max(1, Settings.attackRange()) || d >= bestDist)
 			{
 				continue;
 			}
