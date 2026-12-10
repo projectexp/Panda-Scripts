@@ -235,7 +235,7 @@ public final class DodgeAttackTask implements Task
 				failedEscapeTiles.clear();
 			}
 			lastPlayerLocation = here;
-			if (escapeTarget != null && stalledTicks >= 2)
+			if (escapeTarget != null && stalledTicks >= 1)
 			{
 				failedEscapeTiles.add(escapeTarget);
 				escapeTarget = null;
@@ -517,8 +517,10 @@ public final class DodgeAttackTask implements Task
 				int stepY = lastNpcStepY.getOrDefault(idx, 0);
 				// Predict only one tile ahead, and only while the last observed step is recent.
 				// This avoids stale direction predictions when the tornado pauses or turns.
-				boolean directionFresh = lastMovedAt != null && tickCounter - lastMovedAt <= 3;
-				WorldPoint projected = directionFresh
+				boolean directionFresh = lastMovedAt != null && tickCounter - lastMovedAt <= 6;
+				// On this encounter the damaging tornado tile is one square ahead of the NPC's displayed tile.
+				// Keep that one-tile lead while its last heading is still known, including brief pauses.
+				WorldPoint projected = directionFresh && (stepX != 0 || stepY != 0)
 					? new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane)
 					: centre;
 				tornadoCentre = projected;
@@ -605,7 +607,7 @@ public final class DodgeAttackTask implements Task
 		}
 		int dx = Math.abs(here.getX() - tornadoCentre.getX());
 		int dy = Math.abs(here.getY() - tornadoCentre.getY());
-		return Math.max(dx, dy) <= 1;
+		return Math.max(dx, dy) <= 3;
 	}
 
 	private boolean hazardNear(WorldPoint here, Set<WorldPoint> danger)
