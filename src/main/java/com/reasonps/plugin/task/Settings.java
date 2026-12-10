@@ -20,10 +20,10 @@ public final class Settings
 	public static boolean onlyMovingHazards() { return true; }
 
 	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
-	public static int hazardForgetTicks() { return 100; }
+	public static int hazardForgetTicks() { return 10; }
 
 	/** Extra tiles around the hazard NPC that count as dangerous. */
-	public static int hazardNpcRadius() { return 2; }
+	public static int hazardNpcRadius() { return 3; }
 
 	/** Minimum distance searched for a safe tile (auto-widens to fit the danger zone). */
 	public static int searchRadius() { return 3; }
