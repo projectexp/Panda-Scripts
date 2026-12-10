@@ -75,6 +75,8 @@ public final class DodgeAttackTask implements Task
 	private int staticHazards;
 	private boolean galveksEyeExpired;
 	private boolean superiorPotionExpired;
+	private boolean galveksEyeUsedThisCombat;
+	private boolean superiorPotionUsedThisCombat;
 	private int lastConsumableTick = -100;
 
 	public DodgeAttackTask(Client client, ReasonPSConfig config)
@@ -170,8 +172,16 @@ public final class DodgeAttackTask implements Task
 		String lower = Text.removeTags(message).toLowerCase(Locale.ROOT);
 		boolean expired = lower.contains("wear") || lower.contains("expir") || lower.contains("fade") || lower.contains("ended") || lower.contains("run out") || lower.contains("worn off") || lower.contains("no longer");
 		if (!expired) return;
-		if (lower.contains("galvek") || lower.contains("eye")) galveksEyeExpired = true;
-		if (lower.contains("superior")) superiorPotionExpired = true;
+		if (lower.contains("galvek") || lower.contains("eye"))
+		{
+			galveksEyeExpired = true;
+			galveksEyeUsedThisCombat = false;
+		}
+		if (lower.contains("superior"))
+		{
+			superiorPotionExpired = true;
+			superiorPotionUsedThisCombat = false;
+		}
 	}
 
 	private void doTick()
@@ -266,10 +276,39 @@ public final class DodgeAttackTask implements Task
 	private void handleConsumables()
 	{
 		if (tickCounter - lastConsumableTick < 3) return;
-		if (config.useBoosts() && galveksEyeExpired && useInventoryItemById(Settings.galveksEyeItemId())) { galveksEyeExpired = false; lastConsumableTick = tickCounter; lastAction = "used Galvek eye"; return; }
-		if (config.useBoosts() && superiorPotionExpired && useInventoryItemById(Settings.superiorPotionItemId())) { superiorPotionExpired = false; lastConsumableTick = tickCounter; lastAction = "used Superior potion"; return; }
+		boolean inCombat = isInCombat();
+		if (config.useBoosts() && inCombat && !galveksEyeUsedThisCombat && useInventoryItemById(Settings.galveksEyeItemId()))
+		{
+			galveksEyeUsedThisCombat = true;
+			galveksEyeExpired = false;
+			lastConsumableTick = tickCounter;
+			lastAction = "combat failsafe: used Galvek eye";
+			return;
+		}
+		if (config.useBoosts() && inCombat && !superiorPotionUsedThisCombat && useInventoryItemById(Settings.superiorPotionItemId()))
+		{
+			superiorPotionUsedThisCombat = true;
+			superiorPotionExpired = false;
+			lastConsumableTick = tickCounter;
+			lastAction = "combat failsafe: used Superior potion";
+			return;
+		}
+		if (config.useBoosts() && galveksEyeExpired && useInventoryItemById(Settings.galveksEyeItemId())) { galveksEyeExpired = false; galveksEyeUsedThisCombat = true; lastConsumableTick = tickCounter; lastAction = "used Galvek eye after expiry"; return; }
+		if (config.useBoosts() && superiorPotionExpired && useInventoryItemById(Settings.superiorPotionItemId())) { superiorPotionExpired = false; superiorPotionUsedThisCombat = true; lastConsumableTick = tickCounter; lastAction = "used Superior potion after expiry"; return; }
 		if (config.foodSupport() && client.getBoostedSkillLevel(Skill.HITPOINTS) <= Math.max(1, config.eatAtHitpoints()) && useInventoryItemByAction("Eat", null)) { lastConsumableTick = tickCounter; lastAction = "ate food"; return; }
 		if (config.prayerPotionSupport() && client.getBoostedSkillLevel(Skill.PRAYER) <= Math.max(0, config.drinkAtPrayer()) && useInventoryItemByAction("Drink", "prayer")) { lastConsumableTick = tickCounter; lastAction = "drank prayer potion"; }
+	}
+
+	private boolean isInCombat()
+	{
+		Player me = client.getLocalPlayer();
+		if (me == null) return false;
+		if (me.getInteracting() instanceof NPC) return true;
+		for (NPC npc : compat.npcs())
+		{
+			if (!npc.isDead() && npc.getInteracting() == me) return true;
+		}
+		return false;
 	}
 
 	private boolean useInventoryItemByAction(String action, String nameContains)
@@ -340,15 +379,15 @@ public final class DodgeAttackTask implements Task
 		{
 			return;
 		}
+		// CC_OP expects param0=child index and param1=parent widget ID.
+		// Prayer child 22 is Protect from Missiles; child 33 is Rigour.
 		if (config.protectFromMissiles() && !client.isPrayerActive(Prayer.PROTECT_FROM_MISSILES))
 		{
-			compat.menuAction(1, ((WidgetID.PRAYER_GROUP_ID << 16) | 23),
-				MenuAction.CC_OP, 1, -1, "Activate", "");
+			compat.menuAction(22, WidgetID.PRAYER_GROUP_ID, MenuAction.CC_OP, 1, -1, "Activate", "");
 		}
 		if (config.rigour() && !client.isPrayerActive(Prayer.RIGOUR))
 		{
-			compat.menuAction(1, ((WidgetID.PRAYER_GROUP_ID << 16) | 33),
-				MenuAction.CC_OP, 1, -1, "Activate", "");
+			compat.menuAction(33, WidgetID.PRAYER_GROUP_ID, MenuAction.CC_OP, 1, -1, "Activate", "");
 		}
 	}
 
@@ -472,17 +511,17 @@ public final class DodgeAttackTask implements Task
 				}
 				int stepX = lastNpcStepX.getOrDefault(idx, 0);
 				int stepY = lastNpcStepY.getOrDefault(idx, 0);
-				WorldPoint projected = new WorldPoint(centre.getX() + stepX * 2, centre.getY() + stepY * 2, plane);
+				// Predict only one tile ahead, and only while the last observed step is recent.
+				// This avoids stale direction predictions when the tornado pauses or turns.
+				boolean directionFresh = lastMovedAt != null && tickCounter - lastMovedAt <= 3;
+				WorldPoint projected = directionFresh
+					? new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane)
+					: centre;
 				tornadoCentre = projected;
 				hazardCentres.add(centre);
 				hazardCentres.add(projected);
 				addArea(danger, centre, npcRadius, plane);
 				addArea(danger, projected, npcRadius, plane);
-				if (stepX != 0 || stepY != 0)
-				{
-					WorldPoint between = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
-					addArea(danger, between, npcRadius, plane);
-				}
 			}
 		}
 
@@ -602,7 +641,12 @@ public final class DodgeAttackTask implements Task
 		int[][] flags = maps[plane].getFlags();
 
 		// widen the search if the danger zone is bigger than the configured radius
-		int radius = Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3);
+		int radius = Math.min(3, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3));
+		int minSearchX = sx - 3;
+		int maxSearchX = sx + 3;
+		int minSearchY = sy - 3;
+		int maxSearchY = sy + 3;
+		int[] boundary = boundaryBounds();
 		int sx = start.getSceneX();
 		int sy = start.getSceneY();
 
@@ -634,7 +678,7 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (!danger.contains(wp) && !failedTiles.contains(wp))
+				if (!danger.contains(wp) && !failedTiles.contains(wp) && insideBoundary(wp, boundary))
 				{
 					bestD = d;
 					candidates.add(wp);
@@ -650,7 +694,8 @@ public final class DodgeAttackTask implements Task
 			{
 				int nx = cur[0] + s[0];
 				int ny = cur[1] + s[1];
-				if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length)
+				if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length
+					|| nx < minSearchX || nx > maxSearchX || ny < minSearchY || ny > maxSearchY)
 				{
 					continue;
 				}
@@ -670,6 +715,28 @@ public final class DodgeAttackTask implements Task
 	}
 
 	/** Among equally close safe tiles, prefer the one furthest from any hazard NPC. */
+	private int[] boundaryBounds()
+	{
+		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
+		if (boundaryObjects.size() < 4) return null;
+		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+		for (WorldPoint p : boundaryObjects)
+		{
+			minX = Math.min(minX, p.getX());
+			minY = Math.min(minY, p.getY());
+			maxX = Math.max(maxX, p.getX());
+			maxY = Math.max(maxY, p.getY());
+		}
+		return new int[]{minX, minY, maxX, maxY};
+	}
+
+	private boolean insideBoundary(WorldPoint point, int[] bounds)
+	{
+		return bounds == null || (point.getX() > bounds[0] && point.getX() < bounds[2]
+			&& point.getY() > bounds[1] && point.getY() < bounds[3]);
+	}
+
 	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates, Set<WorldPoint> failedTiles)
 	{
 		WorldPoint best = null;
@@ -724,11 +791,23 @@ public final class DodgeAttackTask implements Task
 			return;
 		}
 
+		// NPC 762 must die first: while it is alive, NPC 763 is immune.
+		boolean priorityTargetAlive = false;
+		for (NPC npc : compat.npcs())
+		{
+			if (!npc.isDead() && npc.getId() == Settings.priorityNpcId())
+			{
+				priorityTargetAlive = true;
+				break;
+			}
+		}
+
 		Actor current = me.getInteracting();
 		if (current instanceof NPC)
 		{
 			NPC cur = (NPC) current;
-			if (!cur.isDead() && matches(cur, ids, names))
+			if (!cur.isDead() && matches(cur, ids, names)
+				&& (!priorityTargetAlive || cur.getId() == Settings.priorityNpcId()))
 			{
 				// already fighting something we want
 				lastAction = "already fighting " + cur.getName();
@@ -755,7 +834,8 @@ public final class DodgeAttackTask implements Task
 
 		for (NPC npc : compat.npcs())
 		{
-			if (npc.isDead() || hazardIds.contains(npc.getId()) || !matches(npc, ids, names))
+			if (npc.isDead() || hazardIds.contains(npc.getId()) || !matches(npc, ids, names)
+				|| (priorityTargetAlive && npc.getId() != Settings.priorityNpcId()))
 			{
 				continue;
 			}
