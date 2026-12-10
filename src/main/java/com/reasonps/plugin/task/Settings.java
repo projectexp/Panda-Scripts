@@ -22,10 +22,10 @@ public final class Settings
 	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
 	public static int hazardForgetTicks() { return 10; }
 
-	/** Extra tiles around the hazard NPC that count as dangerous. */
-	public static int hazardNpcRadius() { return 3; }
+	/** The tornado occupies only its own tile: 1x1 danger area. */
+	public static int hazardNpcRadius() { return 0; }
 
-	/** Minimum distance searched for a safe tile (auto-widens to fit the danger zone). */
+	/** Minimum distance searched for a safe tile. */
 	public static int searchRadius() { return 3; }
 
 	// not used for this server, left empty
