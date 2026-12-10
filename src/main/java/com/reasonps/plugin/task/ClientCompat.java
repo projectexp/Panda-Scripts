@@ -1,6 +1,9 @@
 package com.reasonps.plugin.task;
 
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Array;
+import java.util.Set;
+import net.runelite.api.coords.WorldPoint;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,6 +73,58 @@ final class ClientCompat
 	CollisionData[] collisionMaps()
 	{
 		return (CollisionData[]) call("getCollisionMaps", 0);
+	}
+
+	/** Returns world locations for matching scene game objects, using reflection for client-fork compatibility. */
+	List<WorldPoint> gameObjectLocations(Set<Integer> ids)
+	{
+		if (ids == null || ids.isEmpty()) return Collections.emptyList();
+		List<WorldPoint> out = new ArrayList<>();
+		try
+		{
+			Object scene = client.getClass().getMethod("getScene").invoke(client);
+			if (scene == null) return out;
+			Object tiles = scene.getClass().getMethod("getTiles").invoke(scene);
+			collectTiles(tiles, ids, out);
+		}
+		catch (ReflectiveOperationException ignored)
+		{
+			// A fork without the standard scene tile API simply falls back to the 7x7 local limit.
+		}
+		return out;
+	}
+
+	private void collectTiles(Object value, Set<Integer> ids, List<WorldPoint> out) throws ReflectiveOperationException
+	{
+		if (value == null || !value.getClass().isArray()) return;
+		for (int i = 0; i < Array.getLength(value); i++)
+		{
+			Object element = Array.get(value, i);
+			if (element == null) continue;
+			if (element.getClass().isArray())
+			{
+				collectTiles(element, ids, out);
+				continue;
+			}
+			try
+			{
+				Object objects = element.getClass().getMethod("getGameObjects").invoke(element);
+				if (objects == null || !objects.getClass().isArray()) continue;
+				for (int j = 0; j < Array.getLength(objects); j++)
+				{
+					Object gameObject = Array.get(objects, j);
+					if (gameObject == null) continue;
+					int id = ((Number) gameObject.getClass().getMethod("getId").invoke(gameObject)).intValue();
+					if (!ids.contains(id)) continue;
+					WorldPoint location = (WorldPoint) gameObject.getClass().getMethod("getWorldLocation").invoke(gameObject);
+					if (location != null) out.add(location);
+				}
+			}
+			catch (NoSuchMethodException ignored)
+			{
+				// This array level is not a scene tile.
+			}
+		}
 	}
 
 	int plane()
