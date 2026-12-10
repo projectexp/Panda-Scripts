@@ -22,7 +22,6 @@ public final class TornadoOverlay extends Overlay
 	private int remaining;
 
 	@Inject
-	@Inject
 	public TornadoOverlay(Client client)
 	{
 		this.client = client;
