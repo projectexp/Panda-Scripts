@@ -316,7 +316,8 @@ public final class DodgeAttackTask implements Task
 	private boolean useInventoryItemByAction(String action, String nameContains)
 	{
 		ItemContainer inventory = client.getItemContainer(InventoryID.INVENTORY);
-		if (inventory == null) return false;
+		Widget inventoryWidget = client.getWidget(WidgetInfo.INVENTORY);
+		if (inventory == null || inventoryWidget == null) return false;
 		Item[] items = inventory.getItems();
 		for (int slot = 0; slot < items.length; slot++)
 		{
@@ -325,8 +326,6 @@ public final class DodgeAttackTask implements Task
 			ItemComposition def = client.getItemDefinition(item.getId());
 			if (def == null) continue;
 			String name = def.getName() == null ? "" : def.getName().toLowerCase(Locale.ROOT);
-			// Only use the explicitly supported food and prayer potion types.
-			// Never issue a generic inventory click that could resolve to Drop.
 			if ("Eat".equalsIgnoreCase(action))
 			{
 				if (!(name.contains("shark") || name.contains("manta ray") || name.contains("anglerfish"))) continue;
@@ -335,24 +334,26 @@ public final class DodgeAttackTask implements Task
 			{
 				if (!name.contains("prayer potion")) continue;
 			}
-			else
+			else continue;
+
+			// Use the live inventory child widget's actions, not only the cached
+			// item definition. On this RSPS the cached options can differ from the
+			// actual inventory menu and can send the wrong option (including Drop).
+			Widget itemWidget = inventoryWidget.getChild(slot);
+			String[] actions = itemWidget == null ? null : itemWidget.getActions();
+			if (actions == null) continue;
+			for (int i = 0; i < actions.length; i++)
 			{
-				continue;
-			}
-			String[] options = def.getInventoryActions();
-			if (options == null) continue;
-			for (int i = 0; i < options.length; i++)
-			{
-				if (options[i] != null && options[i].equalsIgnoreCase(action))
+				if (actions[i] != null && actions[i].equalsIgnoreCase(action))
 				{
-					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, item.getId(), action, def.getName());
+					compat.menuAction(slot, inventoryWidget.getId(), MenuAction.CC_OP,
+						i + 1, item.getId(), actions[i], def.getName());
 					return true;
 				}
 			}
 		}
 		return false;
 	}
-
 	private boolean useInventoryItemById(int itemId)
 	{
 		if (itemId <= 0) return false;
@@ -589,15 +590,17 @@ public final class DodgeAttackTask implements Task
 					continue;
 				}
 				movingHazards++;
-				int ticksLeft = Settings.hazardForgetTicks() - (tickCounter - lastMovedAt);
-				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksLeft);
+				// Count game ticks since this tornado began its current movement sequence.
+				int ticksMoving = firstMovedAt == null ? 1 : tickCounter - firstMovedAt + 1;
+				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksMoving);
 
 				NPCComposition comp = composition(npc);
 				int size = comp == null ? 1 : Math.max(1, comp.getSize());
-				// Keep the timer anchored to the NPC itself; dodge prediction is separate.
+				// The true tile is the NPC's southwest/base tile. Keep the visual
+				// marker on that tile; use the size-adjusted centre only for prediction.
+				tornadoDisplayLocation = origin;
 				WorldPoint centre = new WorldPoint(origin.getX() + (size - 1) / 2,
 					origin.getY() + (size - 1) / 2, plane);
-				tornadoDisplayLocation = centre;
 				if (prev != null && !prev.equals(origin))
 				{
 					lastNpcStepX.put(idx, Integer.compare(origin.getX(), prev.getX()));
@@ -774,7 +777,8 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (!danger.contains(wp) && !failedTiles.contains(wp) && insideBoundary(wp, boundaryObjects))
+				if (d >= 2 && d <= 3 && !danger.contains(wp) && !failedTiles.contains(wp)
+					&& insideBoundary(wp, boundaryObjects))
 				{
 					candidates.add(wp);
 				}
