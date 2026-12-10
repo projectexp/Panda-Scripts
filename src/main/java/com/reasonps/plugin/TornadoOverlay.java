@@ -42,7 +42,7 @@ public final class TornadoOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (centre == null || remaining <= 0 || !config.dodgeEnabled() || !config.tornadoTimerShowText() || client.getLocalPlayer() == null
+		if (centre == null || remaining <= 0 || !config.dodgeEnabled() || client.getLocalPlayer() == null
 			|| centre.getPlane() != client.getPlane())
 		{
 			return null;
@@ -56,12 +56,17 @@ public final class TornadoOverlay extends Overlay
 
 		// The NPC world location is its true tile. Outline and lightly fill it.
 		Polygon tile = Perspective.getCanvasTilePoly(client, centreLocal);
-		if (tile != null)
+		if (config.tornadoTimerShowTile() && tile != null)
 		{
 			graphics.setColor(new Color(255, 70, 70, 55));
 			graphics.fillPolygon(tile);
 			graphics.setColor(new Color(255, 90, 90, 220));
 			graphics.drawPolygon(tile);
+		}
+
+		if (!config.tornadoTimerShowText())
+		{
+			return null;
 		}
 
 		String label = Integer.toString(remaining);
