@@ -242,7 +242,7 @@ public final class DodgeAttackTask implements Task
 				failedEscapeTiles.clear();
 			}
 			lastPlayerLocation = here;
-			if (escapeTarget != null && stalledTicks >= 1)
+			if (escapeTarget != null && stalledTicks >= 3)
 			{
 				failedEscapeTiles.add(escapeTarget);
 				escapeTarget = null;
@@ -416,9 +416,14 @@ public final class DodgeAttackTask implements Task
 								if ("Take".equalsIgnoreCase(actions[i])) { takeAction = groundOptions[i]; break; }
 							}
 						}
-						if (takeAction == null) continue;
+						// Some RSPS item definitions omit ground actions even though
+						// the server still exposes the normal Take menu option.
+						if (takeAction == null)
+						{
+							takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
+						}
 						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
-							item.getId(), -1, "Take", definition.getName());
+							item.getId(), -1, "Take", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
 						return true;
 					}
