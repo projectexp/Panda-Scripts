@@ -7,6 +7,7 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
@@ -31,6 +32,9 @@ public class ReasonPSPlugin extends Plugin
 
 	@Inject
 	private ConfigManager configManager;
+
+	@Inject
+	private ClientThread clientThread;
 
 	@Inject
 	private OverlayManager overlayManager;
@@ -85,6 +89,12 @@ public class ReasonPSPlugin extends Plugin
 			task == null ? 0 : task.getTornadoTicksRemaining());
 	}
 
+	private void postChatMessage(String message)
+	{
+		clientThread.invokeLater(() -> client.addChatMessage(
+			net.runelite.api.ChatMessageType.GAMEMESSAGE, "", message, null));
+	}
+
 	private void applyRunning(boolean run)
 	{
 		if (run && activeTask == null)
@@ -94,7 +104,7 @@ public class ReasonPSPlugin extends Plugin
 			{
 				activeTask = task;
 				overlayManager.add(tornadoOverlay);
-				client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", "[Reason PVM] Started", null);
+				postChatMessage("[Reason PVM] Started");
 			}
 		}
 		else if (!run && activeTask != null)
@@ -103,7 +113,7 @@ public class ReasonPSPlugin extends Plugin
 			activeTask = null;
 			tornadoOverlay.update(null, 0);
 			overlayManager.remove(tornadoOverlay);
-			client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", "[Reason PVM] Stopped", null);
+			postChatMessage("[Reason PVM] Stopped");
 		}
 	}
 
