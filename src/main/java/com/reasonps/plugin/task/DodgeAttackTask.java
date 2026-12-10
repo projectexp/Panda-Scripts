@@ -584,10 +584,10 @@ public final class DodgeAttackTask implements Task
 				// Predict only one tile ahead, and only while the last observed step is recent.
 				// This avoids stale direction predictions when the tornado pauses or turns.
 				boolean directionFresh = lastMovedAt != null && tickCounter - lastMovedAt <= 6;
-				// On this encounter the damaging tornado tile is one square ahead of the NPC's displayed tile.
-				// Keep that one-tile lead while its last heading is still known, including brief pauses.
+				// The damaging zone is centred two tiles ahead of the tornado NPC.
+				// Preserve the last heading briefly while the NPC pauses between steps.
 				WorldPoint projected = directionFresh && (stepX != 0 || stepY != 0)
-					? new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane)
+					? new WorldPoint(centre.getX() + (stepX * 2), centre.getY() + (stepY * 2), plane)
 					: centre;
 				tornadoCentre = projected;
 				hazardCentres.add(centre);
