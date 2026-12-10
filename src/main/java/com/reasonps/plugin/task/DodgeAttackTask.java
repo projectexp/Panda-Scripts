@@ -379,7 +379,7 @@ public final class DodgeAttackTask implements Task
 		}
 
 		boolean combat = isInCombat();
-		boolean lazyFlick = config.prayerMode() == ReasonPSConfig.PrayerMode.ONE_TICK_LAZY;
+		boolean lazyFlick = config.prayerMode() == ReasonPSConfig.PrayerMode.LAZY;
 
 		// Defensive prayers are triggered by the confirmed incoming projectile.
 		if (config.protectFromMissiles())
