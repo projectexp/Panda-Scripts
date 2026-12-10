@@ -1,0 +1,28 @@
+// Point runeliteVersion / the dependency lines at whatever your client fork publishes
+// (or swap them for a files('libs/your-client.jar') dependency).
+plugins {
+    id 'java'
+}
+
+group = 'com.reasonps'
+version = '0.5.0'
+
+repositories {
+    mavenLocal()
+    maven { url = 'https://repo.runelite.io' }
+    mavenCentral()
+}
+
+def runeliteVersion = 'latest.release'
+
+dependencies {
+    compileOnly group: 'net.runelite', name: 'client', version: runeliteVersion
+    compileOnly group: 'net.runelite', name: 'jshell', version: runeliteVersion
+    compileOnly 'org.projectlombok:lombok:1.18.30'
+    compileOnly 'com.google.inject:guice:4.1.0'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
+}

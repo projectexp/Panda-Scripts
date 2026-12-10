@@ -1,0 +1,657 @@
+package com.reasonps.plugin.task;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import net.runelite.api.Actor;
+import net.runelite.api.Client;
+import net.runelite.api.CollisionData;
+import net.runelite.api.CollisionDataFlag;
+import net.runelite.api.GameState;
+import net.runelite.api.GraphicsObject;
+import net.runelite.api.MenuAction;
+import net.runelite.api.NPC;
+import net.runelite.api.NPCComposition;
+import net.runelite.api.Player;
+import net.runelite.api.Projectile;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.client.util.Text;
+
+/**
+ * Dodges configured projectiles / ground graphics and attacks configured NPCs.
+ * Dodging always wins over attacking on a given tick.
+ *
+ * All client calls happen from tick(), which the plugin invokes from onGameTick
+ * (client thread).
+ */
+public final class DodgeAttackTask implements Task
+{
+	private static final MenuAction[] NPC_OPTIONS = {
+		MenuAction.NPC_FIRST_OPTION,
+		MenuAction.NPC_SECOND_OPTION,
+		MenuAction.NPC_THIRD_OPTION,
+		MenuAction.NPC_FOURTH_OPTION,
+		MenuAction.NPC_FIFTH_OPTION,
+	};
+
+	private final Client client;
+	private final ClientCompat compat;
+
+	private int ticksSinceAttackClick = Integer.MAX_VALUE / 2;
+	/** Centres of hazard NPCs seen this tick, used to prefer escape tiles far from them. */
+	private final List<WorldPoint> hazardCentres = new ArrayList<>();
+	private final Map<Integer, WorldPoint> lastNpcPos = new HashMap<>();
+	private final Map<Integer, Integer> lastNpcMoveTick = new HashMap<>();
+	private int tickCounter;
+	private int movingHazards;
+	private int staticHazards;
+
+	public DodgeAttackTask(Client client)
+	{
+		this.client = client;
+		this.compat = new ClientCompat(client);
+	}
+
+	@Override
+	public String getName()
+	{
+		return "Dodge + attack";
+	}
+
+	@Override
+	public void start()
+	{
+		ticksSinceAttackClick = Integer.MAX_VALUE / 2;
+	}
+
+	@Override
+	public void stop()
+	{
+	}
+
+	/** Short human readable summary of what the task saw / did last tick, shown in the panel. */
+	public String getStatus()
+	{
+		return status;
+	}
+
+	private volatile String status = "idle";
+	private String lastAction = "none yet";
+	private int dangerTiles;
+	private int matchedNpcs;
+
+	@Override
+	public void tick()
+	{
+		try
+		{
+			doTick();
+		}
+		catch (Throwable t)
+		{
+			status = "ERROR: " + t;
+			logError(t);
+		}
+	}
+
+	private String lastLoggedError = "";
+
+	private void logError(Throwable t)
+	{
+		String text = String.valueOf(t);
+		if (text.equals(lastLoggedError))
+		{
+			return;
+		}
+		lastLoggedError = text;
+		t.printStackTrace();
+		try (java.io.PrintWriter w = new java.io.PrintWriter(new java.io.FileWriter(
+			new java.io.File(System.getProperty("user.home"), "reasonps-plugin-error.log"), true)))
+		{
+			w.println("---- " + new java.util.Date());
+			t.printStackTrace(w);
+		}
+		catch (java.io.IOException ignored)
+		{
+			// logging is best effort
+		}
+	}
+
+	private void doTick()
+	{
+		if (client.getGameState() != GameState.LOGGED_IN)
+		{
+			status = "not logged in";
+			return;
+		}
+		tickCounter++;
+
+		Player me = client.getLocalPlayer();
+		if (me == null)
+		{
+			status = "no local player";
+			return;
+		}
+
+		if (ticksSinceAttackClick < Integer.MAX_VALUE / 2)
+		{
+			ticksSinceAttackClick++;
+		}
+
+		WorldPoint here = me.getWorldLocation();
+		Set<WorldPoint> danger = collectDanger(here.getPlane());
+		dangerTiles = danger.size();
+		matchedNpcs = 0;
+		status = "hazard NPCs moving: " + movingHazards + ", static ignored: " + staticHazards + ", danger tiles: " + dangerTiles
+			+ (danger.contains(here) ? " (ON DANGER)" : "") + " | last: " + lastAction;
+
+		if (Settings.dodgeEnabled() && danger.contains(here))
+		{
+			WorldPoint safe = findSafeTile(me, danger);
+			if (safe == null)
+			{
+				lastAction = "on danger but no safe tile found";
+			}
+			if (safe != null && walkTo(safe))
+			{
+				lastAction = "dodge -> " + safe.getX() + "," + safe.getY();
+				// let the attack click happen again straight after the dodge
+				ticksSinceAttackClick = Integer.MAX_VALUE / 2;
+				return;
+			}
+		}
+
+		if (Settings.attackEnabled())
+		{
+			if (Settings.pauseAttackNearHazards() && hazardNear(here, danger))
+			{
+				lastAction = "attack held: hazard within 2 tiles";
+				return;
+			}
+			attack(me);
+			status += " | NPCs matching attack list: " + matchedNpcs;
+		}
+	}
+
+	// ------------------------------------------------------------------
+	// Dodging
+	// ------------------------------------------------------------------
+
+	private Set<WorldPoint> collectDanger(int plane)
+	{
+		hazardCentres.clear();
+		movingHazards = 0;
+		staticHazards = 0;
+		Set<Integer> seenIndices = new HashSet<>();
+		Set<Integer> projectileIds = parseIds(Settings.projectileIds());
+		Set<Integer> graphicIds = parseIds(Settings.graphicsObjectIds());
+		Set<Integer> hazardNpcIds = parseIds(Settings.hazardNpcIds());
+		if (projectileIds.isEmpty() && graphicIds.isEmpty() && hazardNpcIds.isEmpty())
+		{
+			lastNpcPos.clear();
+			lastNpcMoveTick.clear();
+			return Collections.emptySet();
+		}
+
+		int radius = Settings.dangerRadius();
+		Set<WorldPoint> danger = new HashSet<>();
+
+		if (!projectileIds.isEmpty())
+		{
+			for (Projectile p : compat.projectiles())
+			{
+				if (!projectileIds.contains(p.getId()))
+				{
+					continue;
+				}
+				if (p.getRemainingCycles() <= Settings.minRemainingCycles())
+				{
+					continue;
+				}
+				WorldPoint target = projectileTarget(p);
+				if (target != null)
+				{
+					addArea(danger, target, radius, plane);
+				}
+			}
+		}
+
+		if (!graphicIds.isEmpty())
+		{
+			for (GraphicsObject go : compat.graphicsObjects())
+			{
+				if (!graphicIds.contains(go.getId()) || go.finished())
+				{
+					continue;
+				}
+				LocalPoint lp = go.getLocation();
+				if (lp == null)
+				{
+					continue;
+				}
+				WorldPoint wp = graphicsPoint(lp, go.getLevel());
+				if (wp != null)
+				{
+					addArea(danger, wp, radius, plane);
+				}
+			}
+		}
+
+		if (!hazardNpcIds.isEmpty())
+		{
+			int npcRadius = Settings.hazardNpcRadius();
+			for (NPC npc : compat.npcs())
+			{
+				if (!hazardNpcIds.contains(npc.getId()) || npc.isDead())
+				{
+					continue;
+				}
+				WorldPoint origin = npc.getWorldLocation();
+				if (origin == null || origin.getPlane() != plane)
+				{
+					continue;
+				}
+
+				// track movement per NPC index so static copies of the same ID can be ignored
+				int idx = npc.getIndex();
+				seenIndices.add(idx);
+				WorldPoint prev = lastNpcPos.put(idx, origin);
+				if (prev != null && !prev.equals(origin))
+				{
+					lastNpcMoveTick.put(idx, tickCounter);
+				}
+				Integer movedAt = lastNpcMoveTick.get(idx);
+				boolean moving = movedAt != null && tickCounter - movedAt <= Settings.hazardForgetTicks();
+				if (Settings.onlyMovingHazards() && !moving)
+				{
+					staticHazards++;
+					continue;
+				}
+				movingHazards++;
+
+				NPCComposition comp = composition(npc);
+				hazardCentres.add(origin);
+				int size = comp == null ? 1 : Math.max(1, comp.getSize());
+				// the world location is the south-west tile of the NPC's footprint
+				for (int dx = 0; dx < size; dx++)
+				{
+					for (int dy = 0; dy < size; dy++)
+					{
+						addArea(danger, new WorldPoint(origin.getX() + dx, origin.getY() + dy, plane), npcRadius, plane);
+					}
+				}
+			}
+		}
+
+		// forget NPCs that are gone (indices get reused)
+		lastNpcPos.keySet().retainAll(seenIndices);
+		lastNpcMoveTick.keySet().retainAll(seenIndices);
+
+		return danger;
+	}
+
+	private WorldPoint projectileTarget(Projectile p)
+	{
+		try
+		{
+			return p.getTargetPoint();
+		}
+		catch (NoSuchMethodError e)
+		{
+			LocalPoint lp = p.getTarget();
+			return lp == null ? null : WorldPoint.fromLocal(client, lp);
+		}
+	}
+
+	private WorldPoint graphicsPoint(LocalPoint lp, int level)
+	{
+		try
+		{
+			return WorldPoint.fromLocalInstance(client, lp, level);
+		}
+		catch (NoSuchMethodError e)
+		{
+			return WorldPoint.fromLocal(client, lp);
+		}
+	}
+
+	private static NPCComposition composition(NPC npc)
+	{
+		try
+		{
+			NPCComposition t = npc.getTransformedComposition();
+			if (t != null)
+			{
+				return t;
+			}
+		}
+		catch (NoSuchMethodError ignored)
+		{
+			// older clients only have getComposition()
+		}
+		return npc.getComposition();
+	}
+
+	private static void addArea(Set<WorldPoint> out, WorldPoint centre, int radius, int plane)
+	{
+		if (centre.getPlane() != plane)
+		{
+			return;
+		}
+		for (int dx = -radius; dx <= radius; dx++)
+		{
+			for (int dy = -radius; dy <= radius; dy++)
+			{
+				out.add(new WorldPoint(centre.getX() + dx, centre.getY() + dy, plane));
+			}
+		}
+	}
+
+	private boolean hazardNear(WorldPoint here, Set<WorldPoint> danger)
+	{
+		if (danger.isEmpty())
+		{
+			return false;
+		}
+		final int reach = 2;
+		for (WorldPoint wp : danger)
+		{
+			if (here.distanceTo2D(wp) <= reach)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Breadth first search over walkable tiles (cardinal steps, using the
+	 * scene collision map) and returns the closest tile that is not dangerous.
+	 */
+	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger)
+	{
+		CollisionData[] maps = compat.collisionMaps();
+		LocalPoint start = me.getLocalLocation();
+		if (maps == null || start == null)
+		{
+			return null;
+		}
+		int plane = compat.plane();
+		if (plane < 0 || plane >= maps.length || maps[plane] == null)
+		{
+			return null;
+		}
+		int[][] flags = maps[plane].getFlags();
+
+		// widen the search if the danger zone is bigger than the configured radius
+		int radius = Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3);
+		int sx = start.getSceneX();
+		int sy = start.getSceneY();
+
+		Map<Long, Integer> dist = new HashMap<>();
+		ArrayDeque<int[]> queue = new ArrayDeque<>();
+		dist.put(key(sx, sy), 0);
+		queue.add(new int[]{sx, sy});
+
+		// dx, dy, flag on the *destination* tile that blocks entering from our side
+		int[][] steps = {
+			{1, 0, CollisionDataFlag.BLOCK_MOVEMENT_WEST},
+			{-1, 0, CollisionDataFlag.BLOCK_MOVEMENT_EAST},
+			{0, 1, CollisionDataFlag.BLOCK_MOVEMENT_SOUTH},
+			{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH},
+		};
+
+		int bestD = -1;
+		List<WorldPoint> candidates = new ArrayList<>();
+
+		while (!queue.isEmpty())
+		{
+			int[] cur = queue.poll();
+			int d = dist.get(key(cur[0], cur[1]));
+
+			if (bestD != -1 && d > bestD)
+			{
+				break;
+			}
+			if (d > 0)
+			{
+				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
+				if (!danger.contains(wp))
+				{
+					bestD = d;
+					candidates.add(wp);
+					continue;
+				}
+			}
+			if (d >= radius)
+			{
+				continue;
+			}
+
+			for (int[] s : steps)
+			{
+				int nx = cur[0] + s[0];
+				int ny = cur[1] + s[1];
+				if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length)
+				{
+					continue;
+				}
+				if (dist.containsKey(key(nx, ny)))
+				{
+					continue;
+				}
+				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | s[2])) != 0)
+				{
+					continue;
+				}
+				dist.put(key(nx, ny), d + 1);
+				queue.add(new int[]{nx, ny});
+			}
+		}
+		return pickFarthestFromHazards(candidates);
+	}
+
+	/** Among equally close safe tiles, prefer the one furthest from any hazard NPC. */
+	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates)
+	{
+		WorldPoint best = null;
+		int bestScore = -1;
+		for (WorldPoint c : candidates)
+		{
+			int score = Integer.MAX_VALUE;
+			for (WorldPoint h : hazardCentres)
+			{
+				score = Math.min(score, c.distanceTo2D(h));
+			}
+			if (score > bestScore)
+			{
+				bestScore = score;
+				best = c;
+			}
+		}
+		return best;
+	}
+
+	private static long key(int x, int y)
+	{
+		return ((long) x << 32) | (y & 0xffffffffL);
+	}
+
+	private boolean walkTo(WorldPoint target)
+	{
+		LocalPoint lp = LocalPoint.fromWorld(client, target);
+		if (lp == null)
+		{
+			return false;
+		}
+		compat.menuAction(lp.getSceneX(), lp.getSceneY(), MenuAction.WALK, 0, 0, "Walk here", "");
+		return true;
+	}
+
+	// ------------------------------------------------------------------
+	// Attacking
+	// ------------------------------------------------------------------
+
+	private void attack(Player me)
+	{
+		Set<Integer> ids = parseIds(Settings.npcIds());
+		Set<String> names = parseNames(Settings.npcNames());
+		Set<Integer> hazardIds = parseIds(Settings.hazardNpcIds());
+		if (ids.isEmpty() && names.isEmpty())
+		{
+			return;
+		}
+
+		Actor current = me.getInteracting();
+		if (current instanceof NPC)
+		{
+			NPC cur = (NPC) current;
+			if (!cur.isDead() && matches(cur, ids, names))
+			{
+				// already fighting something we want
+				lastAction = "already fighting " + cur.getName();
+				return;
+			}
+		}
+
+		for (NPC n : compat.npcs())
+		{
+			if (!n.isDead() && matches(n, ids, names))
+			{
+				matchedNpcs++;
+			}
+		}
+
+		if (ticksSinceAttackClick < Settings.attackCooldown())
+		{
+			return;
+		}
+
+		WorldPoint here = me.getWorldLocation();
+		NPC best = null;
+		int bestDist = Integer.MAX_VALUE;
+
+		for (NPC npc : compat.npcs())
+		{
+			if (npc.isDead() || hazardIds.contains(npc.getId()) || !matches(npc, ids, names))
+			{
+				continue;
+			}
+			if (Settings.skipBusyNpcs())
+			{
+				Actor target = npc.getInteracting();
+				if (target != null && target != me)
+				{
+					continue;
+				}
+			}
+			int d = here.distanceTo(npc.getWorldLocation());
+			if (d > Settings.attackRange() || d >= bestDist)
+			{
+				continue;
+			}
+			if (attackAction(npc) == null)
+			{
+				continue;
+			}
+			best = npc;
+			bestDist = d;
+		}
+
+		if (best == null)
+		{
+			lastAction = "no attackable NPC in range (needs an 'Attack' option)";
+			return;
+		}
+
+		MenuAction action = attackAction(best);
+		String name = best.getName() == null ? "" : best.getName();
+		compat.menuAction(0, 0, action, best.getIndex(), -1, "Attack", name);
+		ticksSinceAttackClick = 0;
+		lastAction = "attack click -> " + name + " idx " + best.getIndex() + " via " + action;
+	}
+
+	private static boolean matches(NPC npc, Set<Integer> ids, Set<String> names)
+	{
+		if (ids.contains(npc.getId()))
+		{
+			return true;
+		}
+		String name = npc.getName();
+		return name != null && names.contains(Text.removeTags(name).toLowerCase(Locale.ROOT).trim());
+	}
+
+	/** Finds which menu slot holds "Attack" for this NPC, or null if it has none. */
+	private static MenuAction attackAction(NPC npc)
+	{
+		NPCComposition comp = composition(npc);
+		if (comp == null || comp.getActions() == null)
+		{
+			return null;
+		}
+		String[] actions = comp.getActions();
+		for (int i = 0; i < actions.length && i < NPC_OPTIONS.length; i++)
+		{
+			if ("Attack".equalsIgnoreCase(actions[i]))
+			{
+				return NPC_OPTIONS[i];
+			}
+		}
+		return null;
+	}
+
+	// ------------------------------------------------------------------
+	// Helpers
+	// ------------------------------------------------------------------
+
+	static Set<Integer> parseIds(String csv)
+	{
+		Set<Integer> out = new HashSet<>();
+		if (csv == null)
+		{
+			return out;
+		}
+		for (String part : csv.split(","))
+		{
+			String t = part.trim();
+			if (t.isEmpty())
+			{
+				continue;
+			}
+			try
+			{
+				out.add(Integer.parseInt(t));
+			}
+			catch (NumberFormatException ignored)
+			{
+				// skip bad entries instead of breaking the tick
+			}
+		}
+		return out;
+	}
+
+	static Set<String> parseNames(String csv)
+	{
+		Set<String> out = new HashSet<>();
+		if (csv == null)
+		{
+			return out;
+		}
+		for (String part : csv.split(","))
+		{
+			String t = part.trim().toLowerCase(Locale.ROOT);
+			if (!t.isEmpty())
+			{
+				out.add(t);
+			}
+		}
+		return out;
+	}
+}
