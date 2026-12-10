@@ -714,7 +714,7 @@ public final class DodgeAttackTask implements Task
 		return pickFarthestFromHazards(candidates, failedTiles);
 	}
 
-	/** Among equally close safe tiles, prefer the one furthest from any hazard NPC. */
+	/** Builds the arena rectangle from the configured boundary game objects. */
 	private int[] boundaryBounds()
 	{
 		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
