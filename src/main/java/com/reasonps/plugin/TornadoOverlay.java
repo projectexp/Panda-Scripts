@@ -13,6 +13,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.api.Perspective;
+import net.runelite.api.Point;
 
 /** Shows only the active tornado danger footprint and its remaining tick estimate. */
 public final class TornadoOverlay extends Overlay
@@ -70,7 +71,7 @@ public final class TornadoOverlay extends Overlay
 		LocalPoint centreLocal = LocalPoint.fromWorld(client, centre);
 		if (centreLocal != null)
 		{
-			java.awt.Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + remaining + " ticks", 0);
+			Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + remaining + " ticks", 0);
 			if (text != null)
 			{
 				String label = "Tornado: " + remaining + " ticks";
