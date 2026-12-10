@@ -28,6 +28,7 @@ import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.widgets.WidgetInfo;
+import net.runelite.api.widgets.WidgetID;
 import net.runelite.api.Projectile;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -343,12 +344,12 @@ public final class DodgeAttackTask implements Task
 		}
 		if (config.protectFromMissiles() && !client.isPrayerActive(Prayer.PROTECT_FROM_MISSILES))
 		{
-			compat.menuAction(1, WidgetInfo.PRAYER_PROTECT_FROM_MISSILES.getId(),
+			compat.menuAction(1, ((WidgetID.PRAYER_GROUP_ID << 16) | 23),
 				MenuAction.CC_OP, 1, -1, "Activate", "");
 		}
 		if (config.rigour() && !client.isPrayerActive(Prayer.RIGOUR))
 		{
-			compat.menuAction(1, WidgetInfo.PRAYER_RIGOUR.getId(),
+			compat.menuAction(1, ((WidgetID.PRAYER_GROUP_ID << 16) | 33),
 				MenuAction.CC_OP, 1, -1, "Activate", "");
 		}
 	}
