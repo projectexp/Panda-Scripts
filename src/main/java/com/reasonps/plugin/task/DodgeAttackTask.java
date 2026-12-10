@@ -209,10 +209,7 @@ public final class DodgeAttackTask implements Task
 
 		WorldPoint here = me.getWorldLocation();
 		handleConsumables();
-		if (config.projectilePrayer())
-		{
-			applyProjectilePrayers();
-		}
+		applyProjectilePrayers();
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
 		dangerTiles = danger.size();
 		matchedNpcs = 0;
@@ -383,47 +380,43 @@ public final class DodgeAttackTask implements Task
 
 		boolean combat = isInCombat();
 		boolean lazyFlick = config.prayerMode() == ReasonPSConfig.PrayerMode.ONE_TICK_LAZY;
-		boolean flickOnTick = (tickCounter % 2) == 0;
 
 		// Defensive prayers are triggered by the confirmed incoming projectile.
 		if (config.protectFromMissiles())
 		{
 			setPrayerForTrigger("protect from missiles", Prayer.PROTECT_FROM_MISSILES,
-				incomingDefensiveProjectile, lazyFlick, flickOnTick);
+				incomingDefensiveProjectile, lazyFlick);
 		}
 
 		// Offensive prayers use their own trigger: being in combat.
 		if (config.rigour())
 		{
-			setPrayerForTrigger("rigour", Prayer.RIGOUR, combat, lazyFlick, flickOnTick);
+			setPrayerForTrigger("rigour", Prayer.RIGOUR, combat, lazyFlick);
 		}
 	}
 
 	private void setPrayerForTrigger(String prayerName, Prayer prayer, boolean triggered,
-		boolean lazyFlick, boolean flickOnTick)
+		boolean lazyFlick)
 	{
 		boolean active = client.isPrayerActive(prayer);
-		if (!triggered)
+		if (lazyFlick)
 		{
-			if (lazyFlick && active)
+			// When triggered, alternate activation/deactivation each game tick.
+			// If the trigger ends, ensure the prayer is left switched off.
+			if (!triggered)
+			{
+				if (active) activatePrayerWidget(prayerName, false);
+			}
+			else if (active)
 			{
 				activatePrayerWidget(prayerName, false);
 			}
-			return;
-		}
-
-		if (lazyFlick)
-		{
-			if (flickOnTick && !active)
+			else
 			{
 				activatePrayerWidget(prayerName, true);
 			}
-			else if (!flickOnTick && active)
-			{
-				activatePrayerWidget(prayerName, false);
-			}
 		}
-		else if (!active)
+		else if (triggered && !active)
 		{
 			activatePrayerWidget(prayerName, true);
 		}
