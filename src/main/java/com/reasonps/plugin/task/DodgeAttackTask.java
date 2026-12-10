@@ -50,6 +50,12 @@ public final class DodgeAttackTask implements Task
 	private final Map<Integer, WorldPoint> lastNpcPos = new HashMap<>();
 	private final Map<Integer, Integer> lastNpcMoveTick = new HashMap<>();
 	private final Map<Integer, Integer> firstNpcMoveTick = new HashMap<>();
+	private WorldPoint tornadoCentre;
+	private int tornadoTicksRemaining;
+	private WorldPoint escapeTarget;
+	private WorldPoint lastPlayerLocation;
+	private int stalledTicks;
+	private final Set<WorldPoint> failedEscapeTiles = new HashSet<>();
 	private int tickCounter;
 	private int movingHazards;
 	private int staticHazards;
@@ -81,6 +87,16 @@ public final class DodgeAttackTask implements Task
 	public String getStatus()
 	{
 		return status;
+	}
+
+	public WorldPoint getTornadoCentre()
+	{
+		return tornadoCentre;
+	}
+
+	public int getTornadoTicksRemaining()
+	{
+		return tornadoTicksRemaining;
 	}
 
 	private volatile String status = "idle";
@@ -153,19 +169,47 @@ public final class DodgeAttackTask implements Task
 		status = "hazard NPCs moving: " + movingHazards + ", static ignored: " + staticHazards + ", danger tiles: " + dangerTiles
 			+ (danger.contains(here) ? " (ON DANGER)" : "") + " | last: " + lastAction;
 
-		if (Settings.dodgeEnabled() && danger.contains(here))
+		if (Settings.dodgeEnabled())
 		{
-			WorldPoint safe = findSafeTile(me, danger);
-			if (safe == null)
+			if (escapeTarget != null && here.equals(escapeTarget))
 			{
-				lastAction = "on danger but no safe tile found";
+				escapeTarget = null;
+				failedEscapeTiles.clear();
+				stalledTicks = 0;
 			}
-			if (safe != null && walkTo(safe))
+			if (lastPlayerLocation != null && here.equals(lastPlayerLocation) && escapeTarget != null)
 			{
-				lastAction = "dodge -> " + safe.getX() + "," + safe.getY();
-				// let the attack click happen again straight after the dodge
-				ticksSinceAttackClick = Integer.MAX_VALUE / 2;
-				return;
+				stalledTicks++;
+			}
+			else if (lastPlayerLocation == null || !here.equals(lastPlayerLocation))
+			{
+				stalledTicks = 0;
+				failedEscapeTiles.clear();
+			}
+			lastPlayerLocation = here;
+			if (escapeTarget != null && stalledTicks >= 2)
+			{
+				failedEscapeTiles.add(escapeTarget);
+				escapeTarget = null;
+				stalledTicks = 0;
+				lastAction = "path blocked; recalculating escape route";
+			}
+			if (danger.contains(here) || escapeTarget != null)
+			{
+				if (escapeTarget == null)
+				{
+					escapeTarget = findSafeTile(me, danger, failedEscapeTiles);
+				}
+				if (escapeTarget == null)
+				{
+					lastAction = "danger active; no safe route found";
+				}
+				else if (walkTo(escapeTarget))
+				{
+					lastAction = "dodging to safe tile";
+					ticksSinceAttackClick = Integer.MAX_VALUE / 2;
+					return;
+				}
 			}
 		}
 
@@ -199,6 +243,8 @@ public final class DodgeAttackTask implements Task
 			lastNpcPos.clear();
 			lastNpcMoveTick.clear();
 			firstNpcMoveTick.clear();
+			tornadoCentre = null;
+			tornadoTicksRemaining = 0;
 			return Collections.emptySet();
 		}
 
@@ -246,6 +292,8 @@ public final class DodgeAttackTask implements Task
 			}
 		}
 
+		tornadoCentre = null;
+		tornadoTicksRemaining = 0;
 		if (!hazardNpcIds.isEmpty())
 		{
 			int npcRadius = Settings.hazardNpcRadius();
@@ -278,32 +326,28 @@ public final class DodgeAttackTask implements Task
 					continue;
 				}
 				movingHazards++;
-
-				NPCComposition comp = composition(npc);
-				hazardCentres.add(origin);
-				int size = comp == null ? 1 : Math.max(1, comp.getSize());
-				// the world location is the south-west tile of the NPC's footprint
-				for (int dx = 0; dx < size; dx++)
+				int ticksLeft = Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
+				if (ticksLeft > tornadoTicksRemaining)
 				{
-					for (int dy = 0; dy < size; dy++)
-					{
-						addArea(danger, new WorldPoint(origin.getX() + dx, origin.getY() + dy, plane), npcRadius, plane);
-					}
+					tornadoTicksRemaining = ticksLeft;
+					tornadoCentre = origin;
 				}
 
-				// Predict the tornado's next tile from its latest movement vector.
+				NPCComposition comp = composition(npc);
+				int size = comp == null ? 1 : Math.max(1, comp.getSize());
+				// The 7x7 danger box is centred on the tornado's footprint.
+				WorldPoint centre = new WorldPoint(origin.getX() + (size - 1) / 2,
+					origin.getY() + (size - 1) / 2, plane);
+				hazardCentres.add(centre);
+				addArea(danger, centre, npcRadius, plane);
+
+				// Include one-tile movement prediction, keeping the footprint exactly 7x7.
 				if (prev != null && !prev.equals(origin))
 				{
 					int stepX = Integer.compare(origin.getX(), prev.getX());
 					int stepY = Integer.compare(origin.getY(), prev.getY());
-					WorldPoint predicted = new WorldPoint(origin.getX() + stepX, origin.getY() + stepY, plane);
-					for (int dx = 0; dx < size; dx++)
-					{
-						for (int dy = 0; dy < size; dy++)
-						{
-							addArea(danger, new WorldPoint(predicted.getX() + dx, predicted.getY() + dy, plane), npcRadius, plane);
-						}
-					}
+					WorldPoint predicted = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
+					addArea(danger, predicted, npcRadius, plane);
 				}
 			}
 		}
@@ -394,7 +438,7 @@ public final class DodgeAttackTask implements Task
 	 * Breadth first search over walkable tiles (cardinal steps, using the
 	 * scene collision map) and returns the closest tile that is not dangerous.
 	 */
-	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger)
+	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger, Set<WorldPoint> failedTiles)
 	{
 		CollisionData[] maps = compat.collisionMaps();
 		LocalPoint start = me.getLocalLocation();
@@ -442,7 +486,7 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (!danger.contains(wp))
+				if (!danger.contains(wp) && !failedTiles.contains(wp))
 				{
 					bestD = d;
 					candidates.add(wp);
@@ -474,16 +518,20 @@ public final class DodgeAttackTask implements Task
 				queue.add(new int[]{nx, ny});
 			}
 		}
-		return pickFarthestFromHazards(candidates);
+		return pickFarthestFromHazards(candidates, failedTiles);
 	}
 
 	/** Among equally close safe tiles, prefer the one furthest from any hazard NPC. */
-	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates)
+	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates, Set<WorldPoint> failedTiles)
 	{
 		WorldPoint best = null;
 		int bestScore = -1;
 		for (WorldPoint c : candidates)
 		{
+			if (failedTiles.contains(c))
+			{
+				continue;
+			}
 			int score = Integer.MAX_VALUE;
 			for (WorldPoint h : hazardCentres)
 			{
