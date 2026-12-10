@@ -16,9 +16,6 @@ public final class Settings
 	/** Moving NPC that damages you every tick. */
 	public static String hazardNpcIds() { return "8921"; }
 
-	/** Same-ID NPCs that never move are ignored. */
-	public static boolean onlyMovingHazards() { return true; }
-
 	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
 	public static int hazardForgetTicks() { return 10; }
 
@@ -41,7 +38,11 @@ public final class Settings
 
 	public static String npcNames() { return ""; }
 
-	public static int attackRange() { return 8; }
+	public static int attackRange() { return 20; }
+
+	public static int galveksEyeItemId() { return 30591; }
+
+	public static int superiorPotionItemId() { return 30594; }
 
 	/** Minimum ticks between attack clicks. */
 	public static int attackCooldown() { return 3; }
