@@ -448,7 +448,7 @@ public final class DodgeAttackTask implements Task
 		for (int widgetId = firstPrayer; widgetId <= lastPrayer; widgetId++)
 		{
 			Widget widget = client.getWidget(widgetId);
-			if (widget == null || widget.isHidden())
+			if (widget == null)
 			{
 				continue;
 			}
@@ -804,7 +804,21 @@ public final class DodgeAttackTask implements Task
 				{
 					continue;
 				}
-				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | s[2])) != 0)
+				WorldPoint nextWorld = WorldPoint.fromScene(client, nx, ny, plane);
+				// Treat the arena trees as an impassable wall during the search,
+				// not merely as tiles to avoid choosing as the final destination.
+				// This prevents the planner from considering the far side of the
+				// barrier reachable when the RSPS collision map is incomplete.
+				if (isBoundaryBlocked(nextWorld, boundaryObjects))
+				{
+					continue;
+				}
+				int currentBlock = s[0] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_EAST
+					: s[0] < 0 ? CollisionDataFlag.BLOCK_MOVEMENT_WEST
+					: s[1] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_NORTH
+					: CollisionDataFlag.BLOCK_MOVEMENT_SOUTH;
+				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | s[2])) != 0
+					|| (flags[cur[0]][cur[1]] & currentBlock) != 0)
 				{
 					continue;
 				}
@@ -825,7 +839,25 @@ public final class DodgeAttackTask implements Task
 		// Reject tiles directly beside the perimeter, but don't let the nearest
 		// boundary object alone decide the route: open-space scoring below also
 		// steers away from corners when several safe tiles are equally distant.
-		return boundaryClearance(point, boundaryObjects) > 3;
+		return boundaryClearance(point, boundaryObjects) > 1;
+	}
+
+	private boolean isBoundaryBlocked(WorldPoint point, List<WorldPoint> boundaryObjects)
+	{
+		if (point == null || boundaryObjects == null || boundaryObjects.isEmpty())
+		{
+			return false;
+		}
+		for (WorldPoint boundary : boundaryObjects)
+		{
+			if (boundary != null && boundary.getPlane() == point.getPlane()
+				&& Math.max(Math.abs(point.getX() - boundary.getX()),
+					Math.abs(point.getY() - boundary.getY())) <= 1)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private int boundaryClearance(WorldPoint point, List<WorldPoint> boundaryObjects)
