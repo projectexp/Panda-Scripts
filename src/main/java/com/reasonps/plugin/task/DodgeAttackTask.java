@@ -663,7 +663,6 @@ public final class DodgeAttackTask implements Task
 			{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH},
 		};
 
-		int bestD = -1;
 		List<WorldPoint> candidates = new ArrayList<>();
 
 		while (!queue.isEmpty())
@@ -671,18 +670,12 @@ public final class DodgeAttackTask implements Task
 			int[] cur = queue.poll();
 			int d = dist.get(key(cur[0], cur[1]));
 
-			if (bestD != -1 && d > bestD)
-			{
-				break;
-			}
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
 				if (!danger.contains(wp) && !failedTiles.contains(wp) && insideBoundary(wp, boundary))
 				{
-					bestD = d;
 					candidates.add(wp);
-					continue;
 				}
 			}
 			if (d >= radius)
