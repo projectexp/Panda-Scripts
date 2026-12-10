@@ -46,3 +46,22 @@ public interface ReasonPSConfig extends Config
 
 	@ConfigItem(keyName = "superiorPotionItemId", name = "Superior potion item ID", description = "Custom server item ID; leave 0 until confirmed", position = 11)
 	default int superiorPotionItemId() { return 30594; }
+
+	@ConfigItem(keyName = "galveksEyeTrigger", name = "Galvek's eye expiry chat text", description = "Text in the expiry game message", position = 12)
+	default String galveksEyeTrigger() { return "galvek"; }
+
+	@ConfigItem(keyName = "superiorPotionTrigger", name = "Superior potion expiry chat text", description = "Text in the expiry game message", position = 13)
+	default String superiorPotionTrigger() { return "superior"; }
+
+	@ConfigItem(keyName = "foodSupport", name = "Use food", description = "Eat food when hitpoints reach the threshold", position = 14)
+	default boolean foodSupport() { return false; }
+
+	@ConfigItem(keyName = "eatAtHitpoints", name = "Eat at or below HP", description = "Hitpoints threshold for eating food", position = 15)
+	default int eatAtHitpoints() { return 50; }
+
+	@ConfigItem(keyName = "prayerPotionSupport", name = "Use prayer potions", description = "Drink a prayer potion when prayer reaches the threshold", position = 16)
+	default boolean prayerPotionSupport() { return false; }
+
+	@ConfigItem(keyName = "drinkAtPrayer", name = "Drink at or below prayer", description = "Prayer point threshold for drinking", position = 17)
+	default int drinkAtPrayer() { return 20; }
+}
