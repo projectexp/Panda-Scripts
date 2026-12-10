@@ -1,12 +1,10 @@
 package com.reasonps.plugin;
 
-import com.reasonps.plugin.task.DodgeAttackTask;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Polygon;
-import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -19,22 +17,26 @@ import net.runelite.api.Perspective;
 public final class TornadoOverlay extends Overlay
 {
 	private final Client client;
-	private final DodgeAttackTask task;
+	private WorldPoint centre;
+	private int remaining;
 
 	@Inject
-	public TornadoOverlay(Client client, DodgeAttackTask task)
+	public TornadoOverlay(Client client)
 	{
 		this.client = client;
-		this.task = task;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
+	}
+
+	public void update(WorldPoint centre, int remaining)
+	{
+		this.centre = centre;
+		this.remaining = remaining;
 	}
 
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		WorldPoint centre = task.getTornadoCentre();
-		int remaining = task.getTornadoTicksRemaining();
 		if (centre == null || remaining <= 0 || client.getLocalPlayer() == null
 			|| centre.getPlane() != client.getPlane())
 		{
