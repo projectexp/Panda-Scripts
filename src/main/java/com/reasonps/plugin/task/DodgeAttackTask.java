@@ -67,6 +67,7 @@ public final class DodgeAttackTask implements Task
 	private WorldPoint tornadoDisplayLocation;
 	private int tornadoTicksRemaining;
 	private WorldPoint escapeTarget;
+	private WorldPoint dodgeAnchor;
 	private WorldPoint lastPlayerLocation;
 	private int stalledTicks;
 	private final Set<WorldPoint> failedEscapeTiles = new HashSet<>();
@@ -241,7 +242,10 @@ public final class DodgeAttackTask implements Task
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
-			if (danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null)
+			boolean dodgeRequired = danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null;
+			if (dodgeRequired && dodgeAnchor == null) dodgeAnchor = here;
+			if (!dodgeRequired) dodgeAnchor = null;
+			if (dodgeRequired)
 			{
 				if (escapeTarget == null)
 				{
@@ -643,11 +647,14 @@ public final class DodgeAttackTask implements Task
 		// widen the search if the danger zone is bigger than the configured radius
 		int sx = start.getSceneX();
 		int sy = start.getSceneY();
+		LocalPoint anchorLocal = dodgeAnchor == null ? null : LocalPoint.fromWorld(client, dodgeAnchor);
+		int anchorX = anchorLocal == null ? sx : anchorLocal.getSceneX();
+		int anchorY = anchorLocal == null ? sy : anchorLocal.getSceneY();
 		int radius = Math.min(3, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3));
-		int minSearchX = sx - 3;
-		int maxSearchX = sx + 3;
-		int minSearchY = sy - 3;
-		int maxSearchY = sy + 3;
+		int minSearchX = anchorX - 3;
+		int maxSearchX = anchorX + 3;
+		int minSearchY = anchorY - 3;
+		int maxSearchY = anchorY + 3;
 		int[] boundary = boundaryBounds();
 
 		Map<Long, Integer> dist = new HashMap<>();
