@@ -7,7 +7,7 @@ import net.runelite.client.config.ConfigItem;
 @ConfigGroup("argentavis")
 public interface ReasonPSConfig extends Config
 {
-	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Start or stop Argentavis automation", position = 0)
+	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Start or stop Argentavis automation", position = 0, hidden = true)
 	default boolean running()
 	{
 		return false;
