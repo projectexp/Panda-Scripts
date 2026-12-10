@@ -356,7 +356,9 @@ public final class DodgeAttackTask implements Task
 			for (int i = 0; i < options.length; i++)
 			{
 				String option = options[i];
-				if (option != null && (option.equalsIgnoreCase("Look into") || option.equalsIgnoreCase("Use") || option.equalsIgnoreCase("Activate") || option.equalsIgnoreCase("Drink")))
+				String requiredAction = itemId == Settings.galveksEyeItemId() ? "Look into"
+					: itemId == Settings.superiorPotionItemId() ? "Drink" : null;
+				if (option != null && requiredAction != null && option.equalsIgnoreCase(requiredAction))
 				{
 					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, itemId, option, def.getName());
 					return true;
@@ -371,7 +373,7 @@ public final class DodgeAttackTask implements Task
 		boolean incomingDefensiveProjectile = false;
 		for (Projectile projectile : compat.projectiles())
 		{
-			if (projectile.getId() == 1642 && projectile.getRemainingCycles() > 0)
+			if ((projectile.getId() == 1642 || projectile.getId() == 1607) && projectile.getRemainingCycles() > 0)
 			{
 				incomingDefensiveProjectile = true;
 				break;
@@ -564,8 +566,17 @@ public final class DodgeAttackTask implements Task
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
+				// Static copies of the tornado NPC are not hazards. Only track an NPC
+				// after it has actually moved, and forget it after a short idle period.
+				boolean recentlyMoving = lastMovedAt != null
+					&& tickCounter - lastMovedAt <= Settings.hazardForgetTicks();
+				if (!recentlyMoving)
+				{
+					staticHazards++;
+					continue;
+				}
 				movingHazards++;
-				int ticksLeft = firstMovedAt == null ? 0 : Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
+				int ticksLeft = Settings.hazardForgetTicks() - (tickCounter - lastMovedAt);
 				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksLeft);
 
 				NPCComposition comp = composition(npc);
