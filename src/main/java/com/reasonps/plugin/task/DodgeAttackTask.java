@@ -28,6 +28,7 @@ import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.Projectile;
 import net.runelite.api.coords.LocalPoint;
