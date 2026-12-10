@@ -327,28 +327,23 @@ public final class DodgeAttackTask implements Task
 				}
 				movingHazards++;
 				int ticksLeft = Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
-				if (ticksLeft > tornadoTicksRemaining)
-				{
-					tornadoTicksRemaining = ticksLeft;
-					tornadoCentre = origin;
-				}
+				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksLeft);
 
 				NPCComposition comp = composition(npc);
 				int size = comp == null ? 1 : Math.max(1, comp.getSize());
-				// The 7x7 danger box is centred on the tornado's footprint.
+				// Centre the footprint on the NPC, then lead it by one tile using its
+				// most recently observed movement vector. The danger footprint remains 7x7.
 				WorldPoint centre = new WorldPoint(origin.getX() + (size - 1) / 2,
 					origin.getY() + (size - 1) / 2, plane);
-				hazardCentres.add(centre);
-				addArea(danger, centre, npcRadius, plane);
-
-				// Include one-tile movement prediction, keeping the footprint exactly 7x7.
 				if (prev != null && !prev.equals(origin))
 				{
 					int stepX = Integer.compare(origin.getX(), prev.getX());
 					int stepY = Integer.compare(origin.getY(), prev.getY());
-					WorldPoint predicted = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
-					addArea(danger, predicted, npcRadius, plane);
+					centre = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
 				}
+				tornadoCentre = centre;
+				hazardCentres.add(centre);
+				addArea(danger, centre, npcRadius, plane);
 			}
 		}
 
