@@ -812,7 +812,7 @@ public final class DodgeAttackTask implements Task
 				queue.add(new int[]{nx, ny});
 			}
 		}
-		return pickFarthestFromHazards(candidates, failedTiles);
+		return pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
 	}
 
 	/**
@@ -822,40 +822,88 @@ public final class DodgeAttackTask implements Task
 	 */
 	private boolean insideBoundary(WorldPoint point, List<WorldPoint> boundaryObjects)
 	{
-		if (boundaryObjects == null || boundaryObjects.isEmpty())
-		{
-			return true;
-		}
-		for (WorldPoint boundary : boundaryObjects)
-		{
-			if (boundary != null && boundary.getPlane() == point.getPlane()
-				&& point.distanceTo2D(boundary) <= 3)
-			{
-				return false;
-			}
-		}
-		return true;
+		// Reject tiles directly beside the perimeter, but don't let the nearest
+		// boundary object alone decide the route: open-space scoring below also
+		// steers away from corners when several safe tiles are equally distant.
+		return boundaryClearance(point, boundaryObjects) > 3;
 	}
 
-	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates, Set<WorldPoint> failedTiles)
+	private int boundaryClearance(WorldPoint point, List<WorldPoint> boundaryObjects)
 	{
-		WorldPoint best = null;
-		int bestScore = -1;
-		for (WorldPoint c : candidates)
+		if (boundaryObjects == null || boundaryObjects.isEmpty())
 		{
-			if (failedTiles.contains(c))
+			return 8;
+		}
+		int nearest = Integer.MAX_VALUE;
+		for (WorldPoint boundary : boundaryObjects)
+		{
+			if (boundary == null || boundary.getPlane() != point.getPlane())
 			{
 				continue;
 			}
-			int score = Integer.MAX_VALUE;
-			for (WorldPoint h : hazardCentres)
+			int dx = Math.abs(point.getX() - boundary.getX());
+			int dy = Math.abs(point.getY() - boundary.getY());
+			nearest = Math.min(nearest, Math.max(dx, dy));
+		}
+		return nearest == Integer.MAX_VALUE ? 8 : nearest;
+	}
+
+	private WorldPoint pickBestEscapeTile(List<WorldPoint> candidates, Set<WorldPoint> failedTiles,
+		List<WorldPoint> boundaryObjects, int[][] flags)
+	{
+		WorldPoint best = null;
+		int bestScore = Integer.MIN_VALUE;
+		for (WorldPoint candidate : candidates)
+		{
+			if (failedTiles.contains(candidate))
 			{
-				score = Math.min(score, c.distanceTo2D(h));
+				continue;
 			}
+
+			int hazardDistance = Integer.MAX_VALUE;
+			for (WorldPoint hazard : hazardCentres)
+			{
+				hazardDistance = Math.min(hazardDistance, candidate.distanceTo2D(hazard));
+			}
+			if (hazardDistance == Integer.MAX_VALUE)
+			{
+				hazardDistance = 8;
+			}
+
+			LocalPoint local = LocalPoint.fromWorld(client, candidate);
+			if (local == null)
+			{
+				continue;
+			}
+			int x = local.getSceneX();
+			int y = local.getSceneY();
+			int openNeighbours = 0;
+			int[][] neighbours = {
+				{1, 0, CollisionDataFlag.BLOCK_MOVEMENT_WEST},
+				{-1, 0, CollisionDataFlag.BLOCK_MOVEMENT_EAST},
+				{0, 1, CollisionDataFlag.BLOCK_MOVEMENT_SOUTH},
+				{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH}
+			};
+			for (int[] n : neighbours)
+			{
+				int nx = x + n[0];
+				int ny = y + n[1];
+				if (nx >= 0 && ny >= 0 && nx < flags.length && ny < flags[nx].length
+					&& (flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | n[2])) == 0)
+				{
+					openNeighbours++;
+				}
+			}
+
+			int clearance = boundaryClearance(candidate, boundaryObjects);
+			// Keep hazard separation as the main priority, then favour tiles with
+			// more room around them and greater distance from the arena perimeter.
+			// This avoids repeatedly selecting the first equally-safe corner tile.
+			int score = hazardDistance * 100 + Math.min(clearance, 12) * 12 + openNeighbours * 4;
 			if (score > bestScore)
 			{
 				bestScore = score;
-				best = c;
+				best = candidate;
 			}
 		}
 		return best;
