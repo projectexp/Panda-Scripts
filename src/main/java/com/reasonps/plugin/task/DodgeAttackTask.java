@@ -325,7 +325,20 @@ public final class DodgeAttackTask implements Task
 			ItemComposition def = client.getItemDefinition(item.getId());
 			if (def == null) continue;
 			String name = def.getName() == null ? "" : def.getName().toLowerCase(Locale.ROOT);
-			if (nameContains != null && !name.contains(nameContains)) continue;
+			// Only use the explicitly supported food and prayer potion types.
+			// Never issue a generic inventory click that could resolve to Drop.
+			if ("Eat".equalsIgnoreCase(action))
+			{
+				if (!(name.contains("shark") || name.contains("manta ray") || name.contains("anglerfish"))) continue;
+			}
+			else if ("Drink".equalsIgnoreCase(action))
+			{
+				if (!name.contains("prayer potion")) continue;
+			}
+			else
+			{
+				continue;
+			}
 			String[] options = def.getInventoryActions();
 			if (options == null) continue;
 			for (int i = 0; i < options.length; i++)
@@ -730,11 +743,13 @@ public final class DodgeAttackTask implements Task
 		int anchorX = anchorLocal == null ? sx : anchorLocal.getSceneX();
 		int anchorY = anchorLocal == null ? sy : anchorLocal.getSceneY();
 		int radius = Math.min(3, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3));
-		int minSearchX = anchorX - 3;
-		int maxSearchX = anchorX + 3;
-		int minSearchY = anchorY - 3;
-		int maxSearchY = anchorY + 3;
-		int[] boundary = boundaryBounds();
+		// Search a wider area so a nearby hazard does not force the player
+		// into a short route along the arena wall.
+		int minSearchX = anchorX - 5;
+		int maxSearchX = anchorX + 5;
+		int minSearchY = anchorY - 5;
+		int maxSearchY = anchorY + 5;
+		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
 
 		Map<Long, Integer> dist = new HashMap<>();
 		ArrayDeque<int[]> queue = new ArrayDeque<>();
@@ -759,7 +774,7 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (!danger.contains(wp) && !failedTiles.contains(wp) && insideBoundary(wp, boundary))
+				if (!danger.contains(wp) && !failedTiles.contains(wp) && insideBoundary(wp, boundaryObjects))
 				{
 					candidates.add(wp);
 				}
@@ -793,27 +808,26 @@ public final class DodgeAttackTask implements Task
 		return pickFarthestFromHazards(candidates, failedTiles);
 	}
 
-	/** Builds the arena rectangle from the configured boundary game objects. */
-	private int[] boundaryBounds()
+	/**
+	 * Keep escape destinations well clear of the configured arena perimeter.
+	 * The objects are treated as the actual perimeter rather than relying on
+	 * an approximate rectangle, which can fail at corners and irregular edges.
+	 */
+	private boolean insideBoundary(WorldPoint point, List<WorldPoint> boundaryObjects)
 	{
-		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
-		if (boundaryObjects.size() < 4) return null;
-		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
-		for (WorldPoint p : boundaryObjects)
+		if (boundaryObjects == null || boundaryObjects.isEmpty())
 		{
-			minX = Math.min(minX, p.getX());
-			minY = Math.min(minY, p.getY());
-			maxX = Math.max(maxX, p.getX());
-			maxY = Math.max(maxY, p.getY());
+			return true;
 		}
-		return new int[]{minX, minY, maxX, maxY};
-	}
-
-	private boolean insideBoundary(WorldPoint point, int[] bounds)
-	{
-		return bounds == null || (point.getX() > bounds[0] && point.getX() < bounds[2]
-			&& point.getY() > bounds[1] && point.getY() < bounds[3]);
+		for (WorldPoint boundary : boundaryObjects)
+		{
+			if (boundary != null && boundary.getPlane() == point.getPlane()
+				&& point.distanceTo2D(boundary) <= 2)
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private WorldPoint pickFarthestFromHazards(List<WorldPoint> candidates, Set<WorldPoint> failedTiles)
