@@ -641,14 +641,14 @@ public final class DodgeAttackTask implements Task
 		int[][] flags = maps[plane].getFlags();
 
 		// widen the search if the danger zone is bigger than the configured radius
+		int sx = start.getSceneX();
+		int sy = start.getSceneY();
 		int radius = Math.min(3, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3));
 		int minSearchX = sx - 3;
 		int maxSearchX = sx + 3;
 		int minSearchY = sy - 3;
 		int maxSearchY = sy + 3;
 		int[] boundary = boundaryBounds();
-		int sx = start.getSceneX();
-		int sy = start.getSceneY();
 
 		Map<Long, Integer> dist = new HashMap<>();
 		ArrayDeque<int[]> queue = new ArrayDeque<>();
