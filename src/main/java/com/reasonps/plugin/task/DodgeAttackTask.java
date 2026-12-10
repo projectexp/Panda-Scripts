@@ -1212,7 +1212,7 @@ public final class DodgeAttackTask implements Task
 		{
 			return out;
 		}
-		for (String part : csv.split(","))
+		for (String part : csv.split("[,\\r\\n]+"))
 		{
 			String t = part.trim();
 			if (t.isEmpty())
@@ -1238,7 +1238,7 @@ public final class DodgeAttackTask implements Task
 		{
 			return out;
 		}
-		for (String part : csv.split(","))
+		for (String part : csv.split("[,\\r\\n]+"))
 		{
 			String t = part.trim().toLowerCase(Locale.ROOT);
 			if (!t.isEmpty())
