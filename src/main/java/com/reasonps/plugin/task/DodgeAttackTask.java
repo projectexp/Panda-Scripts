@@ -356,25 +356,28 @@ public final class DodgeAttackTask implements Task
 	}
 	private boolean useInventoryItemById(int itemId)
 	{
-		if (itemId <= 0) return false;
+		if (itemId != Settings.galveksEyeItemId() && itemId != Settings.superiorPotionItemId()) return false;
 		ItemContainer inventory = client.getItemContainer(InventoryID.INVENTORY);
-		if (inventory == null) return false;
+		Widget inventoryWidget = client.getWidget(WidgetInfo.INVENTORY);
+		if (inventory == null || inventoryWidget == null) return false;
 		Item[] items = inventory.getItems();
 		for (int slot = 0; slot < items.length; slot++)
 		{
 			Item item = items[slot];
 			if (item == null || item.getId() != itemId || item.getQuantity() <= 0) continue;
 			ItemComposition def = client.getItemDefinition(itemId);
-			String[] options = def == null ? null : def.getInventoryActions();
-			if (options == null) return false;
-			for (int i = 0; i < options.length; i++)
+			if (def == null) continue;
+			String requiredAction = itemId == Settings.galveksEyeItemId() ? "Look into" : "Drink";
+			Widget itemWidget = inventoryWidget.getChild(slot);
+			String[] liveActions = itemWidget == null ? null : itemWidget.getActions();
+			String[] actions = liveActions != null ? liveActions : def.getInventoryActions();
+			if (actions == null) continue;
+			for (int i = 0; i < actions.length; i++)
 			{
-				String option = options[i];
-				String requiredAction = itemId == Settings.galveksEyeItemId() ? "Look into"
-					: itemId == Settings.superiorPotionItemId() ? "Drink" : null;
-				if (option != null && requiredAction != null && option.equalsIgnoreCase(requiredAction))
+				if (actions[i] != null && actions[i].equalsIgnoreCase(requiredAction))
 				{
-					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, itemId, option, def.getName());
+					compat.menuAction(slot, inventoryWidget.getId(), MenuAction.CC_OP,
+						i + 1, itemId, requiredAction, def.getName());
 					return true;
 				}
 			}
