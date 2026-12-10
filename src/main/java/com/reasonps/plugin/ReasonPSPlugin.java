@@ -11,11 +11,10 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "ReasonPS Plugin Starter",
-	description = "Auto dodge + auto attack. Use the Run switch in the settings to start and stop.",
+	name = "Reason PVM",
+	description = "Automatically dodges moving tornado hazards and attacks configured NPCs.",
 	tags = {"reasonps", "starter", "dodge", "attack"},
 	enabledByDefault = false
 )
@@ -27,12 +26,6 @@ public class ReasonPSPlugin extends Plugin
 	private Client client;
 
 	@Inject
-	private OverlayManager overlayManager;
-
-	@Inject
-	private StatusOverlay overlay;
-
-	@Inject
 	private ReasonPSConfig config;
 
 	@Inject
@@ -40,8 +33,6 @@ public class ReasonPSPlugin extends Plugin
 
 	private final TaskManager taskManager = new TaskManager();
 	private volatile DodgeAttackTask activeTask;
-	private boolean overlayAdded;
-
 	@Provides
 	ReasonPSConfig provideConfig(ConfigManager configManager)
 	{
@@ -51,7 +42,6 @@ public class ReasonPSPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		overlayVisible(config.showOverlay());
 		applyRunning(config.running());
 	}
 
@@ -59,7 +49,6 @@ public class ReasonPSPlugin extends Plugin
 	protected void shutDown()
 	{
 		applyRunning(false);
-		overlayVisible(false);
 		// leave the switch off so it never starts by itself next time
 		if (config.running())
 		{
@@ -78,18 +67,12 @@ public class ReasonPSPlugin extends Plugin
 		{
 			applyRunning(config.running());
 		}
-		else if ("showOverlay".equals(event.getKey()))
-		{
-			overlayVisible(config.showOverlay());
-		}
 	}
 
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
 		taskManager.tick();
-		DodgeAttackTask task = activeTask;
-		overlay.update(task != null, task == null ? "" : task.getStatus());
 	}
 
 	private void applyRunning(boolean run)
@@ -100,35 +83,15 @@ public class ReasonPSPlugin extends Plugin
 			if (taskManager.start(task))
 			{
 				activeTask = task;
+				client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", "[Reason PVM] Started", null);
 			}
 		}
 		else if (!run && activeTask != null)
 		{
 			taskManager.stop();
 			activeTask = null;
-			overlay.update(false, "");
+			client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", "[Reason PVM] Stopped", null);
 		}
 	}
 
-	private void overlayVisible(boolean visible)
-	{
-		try
-		{
-			if (visible && !overlayAdded)
-			{
-				overlayManager.add(overlay);
-				overlayAdded = true;
-			}
-			else if (!visible && overlayAdded)
-			{
-				overlayManager.remove(overlay);
-				overlayAdded = false;
-			}
-		}
-		catch (Throwable t)
-		{
-			// overlay is optional; never let it stop the plugin loading
-			t.printStackTrace();
-		}
-	}
 }
