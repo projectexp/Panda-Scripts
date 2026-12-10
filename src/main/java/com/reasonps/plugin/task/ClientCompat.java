@@ -94,19 +94,23 @@ final class ClientCompat
 				if (row == null) continue;
 				for (Tile tile : row)
 				{
-					if (tile == null || tile.getGameObjects() == null) continue;
-					for (GameObject object : tile.getGameObjects())
+					if (tile == null) continue;
+					GameObject[] gameObjects = tile.getGameObjects();
+					if (gameObjects != null)
 					{
-						if (object != null && ids.contains(object.getId()) && object.getWorldLocation() != null)
+						for (GameObject object : gameObjects)
 						{
-							out.add(object.getWorldLocation());
+							if (object != null && ids.contains(object.getId()) && object.getWorldLocation() != null)
+							{
+								out.add(object.getWorldLocation());
+							}
 						}
 					}
-					if (tile.getWallObject() != null && ids.contains(tile.getWallObject().getId()))
+					if (tile.getWallObject() != null && ids.contains(tile.getWallObject().getId()) && tile.getWallObject().getWorldLocation() != null)
 						out.add(tile.getWallObject().getWorldLocation());
-					if (tile.getDecorativeObject() != null && ids.contains(tile.getDecorativeObject().getId()))
+					if (tile.getDecorativeObject() != null && ids.contains(tile.getDecorativeObject().getId()) && tile.getDecorativeObject().getWorldLocation() != null)
 						out.add(tile.getDecorativeObject().getWorldLocation());
-					if (tile.getGroundObject() != null && ids.contains(tile.getGroundObject().getId()))
+					if (tile.getGroundObject() != null && ids.contains(tile.getGroundObject().getId()) && tile.getGroundObject().getWorldLocation() != null)
 						out.add(tile.getGroundObject().getWorldLocation());
 				}
 			}
