@@ -61,6 +61,8 @@ public final class DodgeAttackTask implements Task
 	private final Map<Integer, WorldPoint> lastNpcPos = new HashMap<>();
 	private final Map<Integer, Integer> lastNpcMoveTick = new HashMap<>();
 	private final Map<Integer, Integer> firstNpcMoveTick = new HashMap<>();
+	private final Map<Integer, Integer> lastNpcStepX = new HashMap<>();
+	private final Map<Integer, Integer> lastNpcStepY = new HashMap<>();
 	private WorldPoint tornadoCentre;
 	private WorldPoint tornadoDisplayLocation;
 	private int tornadoTicksRemaining;
@@ -166,12 +168,10 @@ public final class DodgeAttackTask implements Task
 	{
 		if (message == null) return;
 		String lower = Text.removeTags(message).toLowerCase(Locale.ROOT);
-		boolean expired = lower.contains("wear") || lower.contains("expir") || lower.contains("fade") || lower.contains("ended") || lower.contains("run out");
+		boolean expired = lower.contains("wear") || lower.contains("expir") || lower.contains("fade") || lower.contains("ended") || lower.contains("run out") || lower.contains("worn off") || lower.contains("no longer");
 		if (!expired) return;
-		String eye = config.galveksEyeTrigger();
-		String potion = config.superiorPotionTrigger();
-		if (eye != null && !eye.trim().isEmpty() && lower.contains(eye.toLowerCase(Locale.ROOT))) galveksEyeExpired = true;
-		if (potion != null && !potion.trim().isEmpty() && lower.contains(potion.toLowerCase(Locale.ROOT))) superiorPotionExpired = true;
+		if (lower.contains("galvek") || lower.contains("eye")) galveksEyeExpired = true;
+		if (lower.contains("superior")) superiorPotionExpired = true;
 	}
 
 	private void doTick()
@@ -204,8 +204,7 @@ public final class DodgeAttackTask implements Task
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
 		dangerTiles = danger.size();
 		matchedNpcs = 0;
-		status = "hazard NPCs moving: " + movingHazards + ", static ignored: " + staticHazards + ", danger tiles: " + dangerTiles
-			+ (danger.contains(here) ? " (ON DANGER)" : "") + " | last: " + lastAction;
+		status = (config.dodgeEnabled() ? "Dodge active" : "Dodge disabled") + " | " + lastAction;
 
 		if (config.dodgeEnabled())
 		{
@@ -259,7 +258,6 @@ public final class DodgeAttackTask implements Task
 				return;
 			}
 			attack(me);
-			status += " | NPCs matching attack list: " + matchedNpcs;
 		}
 	}
 
@@ -268,8 +266,8 @@ public final class DodgeAttackTask implements Task
 	private void handleConsumables()
 	{
 		if (tickCounter - lastConsumableTick < 3) return;
-		if (config.galveksEye() && galveksEyeExpired && useInventoryItemById(config.galveksEyeItemId())) { galveksEyeExpired = false; lastConsumableTick = tickCounter; lastAction = "used Galvek eye"; return; }
-		if (config.superiorPotion() && superiorPotionExpired && useInventoryItemById(config.superiorPotionItemId())) { superiorPotionExpired = false; lastConsumableTick = tickCounter; lastAction = "used Superior potion"; return; }
+		if (config.useBoosts() && galveksEyeExpired && useInventoryItemById(Settings.galveksEyeItemId())) { galveksEyeExpired = false; lastConsumableTick = tickCounter; lastAction = "used Galvek eye"; return; }
+		if (config.useBoosts() && superiorPotionExpired && useInventoryItemById(Settings.superiorPotionItemId())) { superiorPotionExpired = false; lastConsumableTick = tickCounter; lastAction = "used Superior potion"; return; }
 		if (config.foodSupport() && client.getBoostedSkillLevel(Skill.HITPOINTS) <= Math.max(1, config.eatAtHitpoints()) && useInventoryItemByAction("Eat", null)) { lastConsumableTick = tickCounter; lastAction = "ate food"; return; }
 		if (config.prayerPotionSupport() && client.getBoostedSkillLevel(Skill.PRAYER) <= Math.max(0, config.drinkAtPrayer()) && useInventoryItemByAction("Drink", "prayer")) { lastConsumableTick = tickCounter; lastAction = "drank prayer potion"; }
 	}
@@ -372,6 +370,8 @@ public final class DodgeAttackTask implements Task
 			lastNpcPos.clear();
 			lastNpcMoveTick.clear();
 			firstNpcMoveTick.clear();
+			lastNpcStepX.clear();
+			lastNpcStepY.clear();
 			tornadoCentre = null;
 			tornadoDisplayLocation = null;
 			tornadoTicksRemaining = 0;
@@ -456,7 +456,7 @@ public final class DodgeAttackTask implements Task
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
 				boolean moving = lastMovedAt != null && tickCounter - lastMovedAt <= 2;
-				if (config.onlyMovingHazards() && !moving)
+				if (false && !moving)
 				{
 					staticHazards++;
 					continue;
@@ -473,13 +473,22 @@ public final class DodgeAttackTask implements Task
 				tornadoDisplayLocation = centre;
 				if (prev != null && !prev.equals(origin))
 				{
-					int stepX = Integer.compare(origin.getX(), prev.getX());
-					int stepY = Integer.compare(origin.getY(), prev.getY());
-					centre = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
+					lastNpcStepX.put(idx, Integer.compare(origin.getX(), prev.getX()));
+					lastNpcStepY.put(idx, Integer.compare(origin.getY(), prev.getY()));
 				}
-				tornadoCentre = centre;
+				int stepX = lastNpcStepX.getOrDefault(idx, 0);
+				int stepY = lastNpcStepY.getOrDefault(idx, 0);
+				WorldPoint projected = new WorldPoint(centre.getX() + stepX * 2, centre.getY() + stepY * 2, plane);
+				tornadoCentre = projected;
 				hazardCentres.add(centre);
+				hazardCentres.add(projected);
 				addArea(danger, centre, npcRadius, plane);
+				addArea(danger, projected, npcRadius, plane);
+				if (stepX != 0 || stepY != 0)
+				{
+					WorldPoint between = new WorldPoint(centre.getX() + stepX, centre.getY() + stepY, plane);
+					addArea(danger, between, npcRadius, plane);
+				}
 			}
 		}
 
@@ -487,6 +496,8 @@ public final class DodgeAttackTask implements Task
 		lastNpcPos.keySet().retainAll(seenIndices);
 		lastNpcMoveTick.keySet().retainAll(seenIndices);
 		firstNpcMoveTick.keySet().retainAll(seenIndices);
+		lastNpcStepX.keySet().retainAll(seenIndices);
+		lastNpcStepY.keySet().retainAll(seenIndices);
 
 		return danger;
 	}
