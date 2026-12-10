@@ -46,10 +46,10 @@ public final class TornadoOverlay extends Overlay
 		LocalPoint centreLocal = LocalPoint.fromWorld(client, centre);
 		if (centreLocal != null)
 		{
-			Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + remaining + " ticks", 0);
+			Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + String.format("%02d:%02d", (remaining * 600) / 1000, ((remaining * 600) / 10) % 100), 0);
 			if (text != null)
 			{
-				String label = "Tornado: " + remaining + " ticks";
+				String label = "Tornado: " + String.format("%02d:%02d", (remaining * 600) / 1000, ((remaining * 600) / 10) % 100);
 				graphics.setColor(new Color(0, 0, 0, 190));
 				graphics.fillRoundRect(text.getX() - 4, text.getY() - graphics.getFontMetrics().getAscent(),
 					graphics.getFontMetrics().stringWidth(label) + 8, graphics.getFontMetrics().getHeight(), 4, 4);
