@@ -455,12 +455,6 @@ public final class DodgeAttackTask implements Task
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
-				boolean moving = lastMovedAt != null && tickCounter - lastMovedAt <= 2;
-				if (false && !moving)
-				{
-					staticHazards++;
-					continue;
-				}
 				movingHazards++;
 				int ticksLeft = firstMovedAt == null ? 0 : Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
 				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksLeft);
