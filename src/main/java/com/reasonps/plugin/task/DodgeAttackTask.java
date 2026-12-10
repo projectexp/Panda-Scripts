@@ -424,7 +424,7 @@ public final class DodgeAttackTask implements Task
 				if (actions[i] != null && actions[i].equalsIgnoreCase("Activate"))
 				{
 					int packedId = widget.getId();
-					int childId = packedId & 0xffff;
+					int childId = widget.getIndex();
 					int groupId = packedId >>> 16;
 					compat.menuAction(childId, groupId, MenuAction.CC_OP, i + 1,
 						-1, actions[i], name);
