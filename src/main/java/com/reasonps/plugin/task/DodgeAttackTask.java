@@ -359,7 +359,7 @@ public final class DodgeAttackTask implements Task
 			for (int i = 0; i < options.length; i++)
 			{
 				String option = options[i];
-				if (option != null && (option.equalsIgnoreCase("Use") || option.equalsIgnoreCase("Activate") || option.equalsIgnoreCase("Drink")))
+				if (option != null && (option.equalsIgnoreCase("Look into") || option.equalsIgnoreCase("Use") || option.equalsIgnoreCase("Activate") || option.equalsIgnoreCase("Drink")))
 				{
 					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, itemId, option, def.getName());
 					return true;
