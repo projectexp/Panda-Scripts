@@ -13,9 +13,4 @@ public interface ReasonPSConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "showOverlay", name = "Show status overlay", description = "Show what the plugin is seeing/doing in the top left of the game screen", position = 1)
-	default boolean showOverlay()
-	{
-		return true;
-	}
 }
