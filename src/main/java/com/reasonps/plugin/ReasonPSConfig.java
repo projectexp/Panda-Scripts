@@ -4,7 +4,7 @@ import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 
-@ConfigGroup("reasonpspluginstarter")
+@ConfigGroup("argentavis")
 public interface ReasonPSConfig extends Config
 {
 	@ConfigItem(keyName = "running", name = "Run", description = "Turn auto dodge + attack on or off", position = 0)
@@ -36,13 +36,13 @@ public interface ReasonPSConfig extends Config
 	default boolean rigour() { return true; }
 
 	@ConfigItem(keyName = "galveksEye", name = "Use Galvek's eye", description = "Enable automatic use when its item ID is configured", position = 8)
-	default boolean galveksEye() { return false; }
+	default boolean galveksEye() { return true; }
 
 	@ConfigItem(keyName = "galveksEyeItemId", name = "Galvek's eye item ID", description = "Custom server item ID; leave 0 until confirmed", position = 9)
-	default int galveksEyeItemId() { return 0; }
+	default int galveksEyeItemId() { return 30591; }
 
 	@ConfigItem(keyName = "superiorPotion", name = "Use Superior potion", description = "Enable automatic drinking when its item ID is configured", position = 10)
-	default boolean superiorPotion() { return false; }
+	default boolean superiorPotion() { return true; }
 
 	@ConfigItem(keyName = "superiorPotionItemId", name = "Superior potion item ID", description = "Custom server item ID; leave 0 until confirmed", position = 11)
-	default int superiorPotionItemId() { return 0; }
+	default int superiorPotionItemId() { return 30594; }
