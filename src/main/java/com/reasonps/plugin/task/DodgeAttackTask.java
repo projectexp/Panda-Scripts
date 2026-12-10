@@ -31,6 +31,8 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.Projectile;
+import net.runelite.api.Tile;
+import net.runelite.api.TileItem;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.util.Text;
@@ -80,6 +82,10 @@ public final class DodgeAttackTask implements Task
 	private boolean galveksEyeUsedThisCombat;
 	private boolean superiorPotionUsedThisCombat;
 	private int lastConsumableTick = -100;
+	private boolean bossCombatSeen;
+	private int bossAbsentTicks;
+	private int lootTicksRemaining;
+	private int lastLootClickTick = -100;
 
 	public DodgeAttackTask(Client client, ReasonPSConfig config)
 	{
@@ -211,6 +217,7 @@ public final class DodgeAttackTask implements Task
 		handleConsumables();
 		applyProjectilePrayers();
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
+		updatePostBossLoot(me);
 		dangerTiles = danger.size();
 		matchedNpcs = 0;
 		status = (config.dodgeEnabled() ? "Dodge active" : "Dodge disabled") + " | " + lastAction;
@@ -299,6 +306,118 @@ public final class DodgeAttackTask implements Task
 		if (config.useBoosts() && superiorPotionExpired && useInventoryItemById(Settings.superiorPotionItemId())) { superiorPotionExpired = false; superiorPotionUsedThisCombat = true; lastConsumableTick = tickCounter; lastAction = "used Superior potion after expiry"; return; }
 		if (config.foodSupport() && client.getBoostedSkillLevel(Skill.HITPOINTS) <= Math.max(1, config.eatAtHitpoints()) && useInventoryItemByAction("Eat", null)) { lastConsumableTick = tickCounter; lastAction = "ate food"; return; }
 		if (config.prayerPotionSupport() && client.getBoostedSkillLevel(Skill.PRAYER) <= Math.max(0, config.drinkAtPrayer()) && useInventoryItemByAction("Drink", "prayer")) { lastConsumableTick = tickCounter; lastAction = "drank prayer potion"; }
+	}
+
+
+	/**
+	 * After a configured boss has engaged the player and then disappears/dies,
+	 * briefly search nearby ground items for entries in the user's loot list.
+	 */
+	private void updatePostBossLoot(Player me)
+	{
+		if (!config.lootEnabled())
+		{
+			bossCombatSeen = false;
+			bossAbsentTicks = 0;
+			lootTicksRemaining = 0;
+			return;
+		}
+
+		Set<Integer> bossIds = parseIds(Settings.npcIds());
+		Set<String> bossNames = parseNames(Settings.npcNames());
+		boolean bossAlive = false;
+		boolean bossEngaged = false;
+		for (NPC npc : compat.npcs())
+		{
+			if (!matches(npc, bossIds, bossNames))
+			{
+				continue;
+			}
+			if (!npc.isDead())
+			{
+				bossAlive = true;
+				if (npc.getInteracting() == me || me.getInteracting() == npc)
+				{
+					bossEngaged = true;
+				}
+			}
+		}
+		if (bossEngaged)
+		{
+			bossCombatSeen = true;
+		}
+		if (bossAlive)
+		{
+			bossAbsentTicks = 0;
+			lootTicksRemaining = 0;
+			return;
+		}
+		if (bossCombatSeen)
+		{
+			bossAbsentTicks++;
+			if (bossAbsentTicks >= 1)
+			{
+				lootTicksRemaining = 40;
+				bossCombatSeen = false;
+				bossAbsentTicks = 0;
+			}
+		}
+		if (lootTicksRemaining > 0)
+		{
+			lootTicksRemaining--;
+			if (tryLootConfiguredItem(me))
+			{
+				lastAction = "looting configured boss drop";
+			}
+		}
+	}
+
+	private boolean tryLootConfiguredItem(Player me)
+	{
+		Set<Integer> itemIds = parseIds(config.lootItems());
+		Set<String> itemNames = parseNames(config.lootItems());
+		if ((itemIds.isEmpty() && itemNames.isEmpty())
+			|| tickCounter - lastLootClickTick < 2)
+		{
+			return false;
+		}
+		if (client.getScene() == null || client.getScene().getTiles() == null)
+		{
+			return false;
+		}
+		Tile[][][] planes = client.getScene().getTiles();
+		WorldPoint playerLocation = me.getWorldLocation();
+		for (Tile[][] planeTiles : planes)
+		{
+			if (planeTiles == null) continue;
+			for (Tile[] row : planeTiles)
+			{
+				if (row == null) continue;
+				for (Tile tile : row)
+				{
+					if (tile == null || tile.getGroundItems() == null) continue;
+					WorldPoint itemLocation = tile.getWorldLocation();
+					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()
+						|| playerLocation.distanceTo(itemLocation) > 12) continue;
+					for (TileItem item : tile.getGroundItems())
+					{
+						if (item == null || item.getId() <= 0) continue;
+						ItemComposition definition = client.getItemDefinition(item.getId());
+						String itemName = definition == null || definition.getName() == null
+							? "" : Text.removeTags(definition.getName()).toLowerCase(Locale.ROOT).trim();
+						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
+						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
+						if (local == null) continue;
+						compat.menuAction(local.getSceneX(), local.getSceneY(),
+							MenuAction.GROUND_ITEM_FIRST_OPTION, item.getId(), -1,
+							"Take", definition == null ? "" : definition.getName());
+						lastLootClickTick = tickCounter;
+						return true;
+					}
+				}
+			}
+		}
+		return false;
 	}
 
 	private boolean isInCombat()
