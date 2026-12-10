@@ -24,16 +24,16 @@ public interface ReasonPSConfig extends Config
 
 
 	@Range(min = 10, max = 30)
-	@ConfigItem(keyName = "tornadoTimerSize", name = "Tick timer size", description = "Adjust the size of the tornado tick number (10–30)", position = 4)
+	@ConfigItem(keyName = "tornadoTimerSize", name = "Tick timer size", description = "Adjust the size of the tornado tick number (10–30)", position = 20)
 	default int tornadoTimerSize() { return 20; }
 
-	@ConfigItem(keyName = "tornadoTimerShowText", name = "Show tick number", description = "Show the numeric tornado tick counter above the tornado", position = 5)
+	@ConfigItem(keyName = "tornadoTimerShowText", name = "Show tick number", description = "Show the numeric tornado tick counter above the tornado", position = 5, hidden = true, unhide = "dodgeEnabled")
 	default boolean tornadoTimerShowText() { return true; }
 
-	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6)
+	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6, hidden = true, unhide = "dodgeEnabled")
 	default boolean tornadoTimerShowBackground() { return true; }
 
-	@ConfigItem(keyName = "tornadoTimerShowTile", name = "Highlight tornado tile", description = "Show the highlighted true tile under the tornado", position = 7)
+	@ConfigItem(keyName = "tornadoTimerShowTile", name = "Highlight tornado tile", description = "Show the highlighted true tile under the tornado", position = 7, hidden = true, unhide = "dodgeEnabled")
 	default boolean tornadoTimerShowTile() { return true; }
 
 	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 8)
