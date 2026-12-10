@@ -829,7 +829,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint boundary : boundaryObjects)
 		{
 			if (boundary != null && boundary.getPlane() == point.getPlane()
-				&& point.distanceTo2D(boundary) <= 2)
+				&& point.distanceTo2D(boundary) <= 3)
 			{
 				return false;
 			}
