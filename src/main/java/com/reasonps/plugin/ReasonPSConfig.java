@@ -7,7 +7,7 @@ import net.runelite.client.config.ConfigItem;
 @ConfigGroup("argentavis")
 public interface ReasonPSConfig extends Config
 {
-	@ConfigItem(keyName = "running", name = "Run", description = "Turn auto dodge + attack on or off", position = 0)
+	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Start or stop Argentavis automation", position = 0)
 	default boolean running()
 	{
 		return false;
@@ -15,17 +15,17 @@ public interface ReasonPSConfig extends Config
 
 
 
-	@ConfigItem(keyName = "dodgeEnabled", name = "Enable dodging", description = "Automatically move away from tornado hazards", position = 2)
+	@ConfigItem(keyName = "dodgeEnabled", name = "Dodge", description = "Automatically move to a safer, open tile when the tornado approaches", position = 2)
 	default boolean dodgeEnabled() { return true; }
 
-	@ConfigItem(keyName = "attackEnabled", name = "Enable NPC attacking", description = "Automatically attack configured NPCs", position = 3)
+	@ConfigItem(keyName = "attackEnabled", name = "Attack boss", description = "Automatically attack the configured boss targets when it is safe to do so", position = 3)
 	default boolean attackEnabled() { return true; }
 
 
-	@ConfigItem(keyName = "protectFromMissiles", name = "Defensive prayer support", description = "Protect from Missiles activates when projectile 1642 is incoming", position = 5)
+	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 5)
 	default boolean protectFromMissiles() { return true; }
 
-	@ConfigItem(keyName = "rigour", name = "Offensive prayer: Rigour", description = "Activate Rigour whenever you are in combat", position = 6)
+	@ConfigItem(keyName = "rigour", name = "Offensive prayer", description = "Automatically activate Rigour while you are in combat", position = 6)
 	default boolean rigour() { return true; }
 
 	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; Lazy alternates activation and deactivation each game tick", position = 7)
@@ -37,7 +37,7 @@ public interface ReasonPSConfig extends Config
 		LAZY
 	}
 
-	@ConfigItem(keyName = "useBoosts", name = "Use boosts", description = "Automatically reuse Galvek's eye and Superior potion when their effects expire", position = 8)
+	@ConfigItem(keyName = "useBoosts", name = "Boosts", description = "Automatically use supported combat boosts and reapply them when their effects expire", position = 8)
 	default boolean useBoosts() { return true; }
 
 	@ConfigItem(keyName = "foodSupport", name = "Use food", description = "Eat food when hitpoints reach the threshold", position = 14)
