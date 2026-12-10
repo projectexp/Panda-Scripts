@@ -49,6 +49,7 @@ public final class DodgeAttackTask implements Task
 	private final List<WorldPoint> hazardCentres = new ArrayList<>();
 	private final Map<Integer, WorldPoint> lastNpcPos = new HashMap<>();
 	private final Map<Integer, Integer> lastNpcMoveTick = new HashMap<>();
+	private final Map<Integer, Integer> firstNpcMoveTick = new HashMap<>();
 	private int tickCounter;
 	private int movingHazards;
 	private int staticHazards;
@@ -197,6 +198,7 @@ public final class DodgeAttackTask implements Task
 		{
 			lastNpcPos.clear();
 			lastNpcMoveTick.clear();
+			firstNpcMoveTick.clear();
 			return Collections.emptySet();
 		}
 
@@ -266,9 +268,10 @@ public final class DodgeAttackTask implements Task
 				if (prev != null && !prev.equals(origin))
 				{
 					lastNpcMoveTick.put(idx, tickCounter);
+					firstNpcMoveTick.putIfAbsent(idx, tickCounter);
 				}
-				Integer movedAt = lastNpcMoveTick.get(idx);
-				boolean moving = movedAt != null && tickCounter - movedAt <= Settings.hazardForgetTicks();
+				Integer firstMovedAt = firstNpcMoveTick.get(idx);
+				boolean moving = firstMovedAt != null && tickCounter - firstMovedAt < Settings.hazardForgetTicks();
 				if (Settings.onlyMovingHazards() && !moving)
 				{
 					staticHazards++;
@@ -308,6 +311,7 @@ public final class DodgeAttackTask implements Task
 		// forget NPCs that are gone (indices get reused)
 		lastNpcPos.keySet().retainAll(seenIndices);
 		lastNpcMoveTick.keySet().retainAll(seenIndices);
+		firstNpcMoveTick.keySet().retainAll(seenIndices);
 
 		return danger;
 	}
