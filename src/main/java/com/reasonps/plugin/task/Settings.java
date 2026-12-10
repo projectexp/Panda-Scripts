@@ -19,15 +19,21 @@ public final class Settings
 	/** Arena perimeter objects used to keep escape movement inside the encounter area. */
 	public static String boundaryObjectIds() { return "2091,2092"; }
 
-	
-    /** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
-    public static int hazardForgetTicks() { return 10; }
+	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
+	public static int hazardForgetTicks() { return 10; }
 
-    /** 3x3 danger area centred two tiles ahead of the tornado. */
-    public static int hazardNpcRadius() { return 1; }
+	/** 3x3 danger area centred two tiles ahead of the tornado. */
+	public static int hazardNpcRadius() { return 1; }
 
-    /** Minimum distance searched for a safe tile. */
-    public static int searchRadius() { return 3; }
+	/** Minimum distance searched for a safe tile. */
+	public static int searchRadius() { return 3; }
+
+	// Not used for this server; retained because DodgeAttackTask references them.
+	public static String projectileIds() { return ""; }
+	public static String graphicsObjectIds() { return ""; }
+	public static int dangerRadius() { return 0; }
+	public static int minRemainingCycles() { return 0; }
+
 	// ---- Attack ----
 	public static boolean attackEnabled() { return true; }
 
