@@ -358,15 +358,15 @@ public final class DodgeAttackTask implements Task
 				// track movement per NPC index so static copies of the same ID can be ignored
 				int idx = npc.getIndex();
 				seenIndices.add(idx);
+				Integer previousMoveTick = lastNpcMoveTick.get(idx);
 				WorldPoint prev = lastNpcPos.put(idx, origin);
 				if (prev != null && !prev.equals(origin))
 				{
-					lastNpcMoveTick.put(idx, tickCounter);
-					Integer priorMove = firstNpcMoveTick.get(idx);
-					if (priorMove == null || tickCounter - lastNpcMoveTick.getOrDefault(idx, tickCounter) > 2)
+					if (previousMoveTick == null || tickCounter - previousMoveTick > 2)
 					{
 						firstNpcMoveTick.put(idx, tickCounter);
 					}
+					lastNpcMoveTick.put(idx, tickCounter);
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
