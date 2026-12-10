@@ -46,7 +46,7 @@ public final class TornadoOverlay extends Overlay
 		LocalPoint centreLocal = LocalPoint.fromWorld(client, centre);
 		if (centreLocal != null)
 		{
-			Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + String.format("%02d:%02d", (remaining * 600) / 1000, ((remaining * 600) / 10) % 100), 0);
+			Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, "Tornado: " + String.format("%02d:%02d", ((remaining * 600 + 999) / 1000) / 60, ((remaining * 600 + 999) / 1000) % 60), 0);
 			if (text != null)
 			{
 				String label = "Tornado: " + String.format("%02d:%02d", (remaining * 600) / 1000, ((remaining * 600) / 10) % 100);
