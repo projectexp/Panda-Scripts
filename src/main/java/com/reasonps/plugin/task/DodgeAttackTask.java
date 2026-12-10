@@ -194,7 +194,7 @@ public final class DodgeAttackTask implements Task
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
-			if (danger.contains(here) || escapeTarget != null)
+			if (danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null)
 			{
 				if (escapeTarget == null)
 				{
@@ -410,6 +410,18 @@ public final class DodgeAttackTask implements Task
 				out.add(new WorldPoint(centre.getX() + dx, centre.getY() + dy, plane));
 			}
 		}
+	}
+
+	/** True when the predicted tornado tile is immediately adjacent to the player (including diagonals). */
+	private boolean tornadoWithinOneTile(WorldPoint here)
+	{
+		if (tornadoCentre == null || tornadoCentre.getPlane() != here.getPlane())
+		{
+			return false;
+		}
+		int dx = Math.abs(here.getX() - tornadoCentre.getX());
+		int dy = Math.abs(here.getY() - tornadoCentre.getY());
+		return Math.max(dx, dy) <= 1;
 	}
 
 	private boolean hazardNear(WorldPoint here, Set<WorldPoint> danger)
