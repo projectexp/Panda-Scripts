@@ -33,13 +33,16 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6)
 	default boolean tornadoTimerShowBackground() { return true; }
 
-	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 5)
+	@ConfigItem(keyName = "tornadoTimerShowTile", name = "Highlight tornado tile", description = "Show the highlighted true tile under the tornado", position = 7)
+	default boolean tornadoTimerShowTile() { return true; }
+
+	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 8)
 	default boolean protectFromMissiles() { return true; }
 
-	@ConfigItem(keyName = "rigour", name = "Offensive prayer", description = "Automatically activate Rigour while you are in combat", position = 6)
+	@ConfigItem(keyName = "rigour", name = "Offensive prayer", description = "Automatically activate Rigour while you are in combat", position = 9)
 	default boolean rigour() { return true; }
 
-	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; Lazy alternates activation and deactivation each game tick", position = 7)
+	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; Lazy alternates activation and deactivation each game tick", position = 10)
 	default PrayerMode prayerMode() { return PrayerMode.NORMAL; }
 
 	enum PrayerMode
@@ -48,7 +51,7 @@ public interface ReasonPSConfig extends Config
 		LAZY
 	}
 
-	@ConfigItem(keyName = "useBoosts", name = "Boosts", description = "Automatically use supported combat boosts and reapply them when their effects expire", position = 8)
+	@ConfigItem(keyName = "useBoosts", name = "Boosts", description = "Automatically use supported combat boosts and reapply them when their effects expire", position = 11)
 	default boolean useBoosts() { return true; }
 
 	@ConfigItem(keyName = "foodSupport", name = "Use food", description = "Eat food when hitpoints reach the threshold", position = 14)
