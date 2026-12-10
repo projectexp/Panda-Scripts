@@ -102,6 +102,12 @@ final class ClientCompat
 							out.add(object.getWorldLocation());
 						}
 					}
+					if (tile.getWallObject() != null && ids.contains(tile.getWallObject().getId()))
+						out.add(tile.getWallObject().getWorldLocation());
+					if (tile.getDecorativeObject() != null && ids.contains(tile.getDecorativeObject().getId()))
+						out.add(tile.getDecorativeObject().getWorldLocation());
+					if (tile.getGroundObject() != null && ids.contains(tile.getGroundObject().getId()))
+						out.add(tile.getGroundObject().getWorldLocation());
 				}
 			}
 		}
