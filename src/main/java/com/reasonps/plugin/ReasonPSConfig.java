@@ -3,11 +3,12 @@ package com.reasonps.plugin;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.Range;
 
 @ConfigGroup("argentavis")
 public interface ReasonPSConfig extends Config
 {
-	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Start or stop Argentavis automation", position = 0, hidden = true)
+	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Enable or disable Argentavis automation", position = 0)
 	default boolean running()
 	{
 		return false;
@@ -21,6 +22,16 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "attackEnabled", name = "Attack boss", description = "Automatically attack the configured boss targets when it is safe to do so", position = 3)
 	default boolean attackEnabled() { return true; }
 
+
+	@Range(min = 10, max = 30)
+	@ConfigItem(keyName = "tornadoTimerSize", name = "Tick timer size", description = "Adjust the size of the tornado tick number (10–30)", position = 4)
+	default int tornadoTimerSize() { return 20; }
+
+	@ConfigItem(keyName = "tornadoTimerShowText", name = "Show tick number", description = "Show the numeric tornado tick counter above the tornado", position = 5)
+	default boolean tornadoTimerShowText() { return true; }
+
+	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6)
+	default boolean tornadoTimerShowBackground() { return true; }
 
 	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 5)
 	default boolean protectFromMissiles() { return true; }
