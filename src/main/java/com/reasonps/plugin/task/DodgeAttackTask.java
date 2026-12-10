@@ -287,6 +287,21 @@ public final class DodgeAttackTask implements Task
 						addArea(danger, new WorldPoint(origin.getX() + dx, origin.getY() + dy, plane), npcRadius, plane);
 					}
 				}
+
+				// Predict the tornado's next tile from its latest movement vector.
+				if (prev != null && !prev.equals(origin))
+				{
+					int stepX = Integer.compare(origin.getX(), prev.getX());
+					int stepY = Integer.compare(origin.getY(), prev.getY());
+					WorldPoint predicted = new WorldPoint(origin.getX() + stepX, origin.getY() + stepY, plane);
+					for (int dx = 0; dx < size; dx++)
+					{
+						for (int dy = 0; dy < size; dy++)
+						{
+							addArea(danger, new WorldPoint(predicted.getX() + dx, predicted.getY() + dy, plane), npcRadius, plane);
+						}
+					}
+				}
 			}
 		}
 
