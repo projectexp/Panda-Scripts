@@ -70,6 +70,7 @@ public final class DodgeAttackTask implements Task
 	private WorldPoint tornadoDisplayLocation;
 	private int tornadoTicksRemaining;
 	private WorldPoint escapeTarget;
+	private WorldPoint lastEscapeTarget;
 	private WorldPoint dodgeAnchor;
 	private WorldPoint lastPlayerLocation;
 	private int stalledTicks;
@@ -226,6 +227,7 @@ public final class DodgeAttackTask implements Task
 		{
 			if (escapeTarget != null && here.equals(escapeTarget))
 			{
+				lastEscapeTarget = escapeTarget;
 				escapeTarget = null;
 				failedEscapeTiles.clear();
 				stalledTicks = 0;
@@ -326,7 +328,6 @@ public final class DodgeAttackTask implements Task
 		Set<Integer> bossIds = parseIds(Settings.npcIds());
 		Set<String> bossNames = parseNames(Settings.npcNames());
 		boolean bossAlive = false;
-		boolean bossEngaged = false;
 		for (NPC npc : compat.npcs())
 		{
 			if (!matches(npc, bossIds, bossNames))
@@ -336,15 +337,8 @@ public final class DodgeAttackTask implements Task
 			if (!npc.isDead())
 			{
 				bossAlive = true;
-				if (npc.getInteracting() == me || me.getInteracting() == npc)
-				{
-					bossEngaged = true;
-				}
+				bossCombatSeen = true;
 			}
-		}
-		if (bossEngaged)
-		{
-			bossCombatSeen = true;
 		}
 		if (bossAlive)
 		{
@@ -408,9 +402,23 @@ public final class DodgeAttackTask implements Task
 						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
-						compat.menuAction(local.getSceneX(), local.getSceneY(),
-							MenuAction.GROUND_ITEM_FIRST_OPTION, item.getId(), -1,
-							"Take", definition == null ? "" : definition.getName());
+						String[] actions = definition == null ? null : definition.getGroundActions();
+						MenuAction takeAction = null;
+						MenuAction[] groundOptions = {
+							MenuAction.GROUND_ITEM_FIRST_OPTION, MenuAction.GROUND_ITEM_SECOND_OPTION,
+							MenuAction.GROUND_ITEM_THIRD_OPTION, MenuAction.GROUND_ITEM_FOURTH_OPTION,
+							MenuAction.GROUND_ITEM_FIFTH_OPTION
+						};
+						if (actions != null)
+						{
+							for (int i = 0; i < actions.length && i < groundOptions.length; i++)
+							{
+								if ("Take".equalsIgnoreCase(actions[i])) { takeAction = groundOptions[i]; break; }
+							}
+						}
+						if (takeAction == null) continue;
+						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
+							item.getId(), -1, "Take", definition.getName());
 						lastLootClickTick = tickCounter;
 						return true;
 					}
@@ -900,7 +908,7 @@ public final class DodgeAttackTask implements Task
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
 				if (d >= 2 && d <= 3 && !danger.contains(wp) && !failedTiles.contains(wp)
-					&& insideBoundary(wp, boundaryObjects))
+					&& insideBoundary(wp, boundaryObjects) && !wp.equals(lastEscapeTarget))
 				{
 					candidates.add(wp);
 				}
@@ -958,7 +966,7 @@ public final class DodgeAttackTask implements Task
 		// Reject tiles directly beside the perimeter, but don't let the nearest
 		// boundary object alone decide the route: open-space scoring below also
 		// steers away from corners when several safe tiles are equally distant.
-		return boundaryClearance(point, boundaryObjects) > 1;
+		return boundaryClearance(point, boundaryObjects) > 2;
 	}
 
 	private boolean isBoundaryBlocked(WorldPoint point, List<WorldPoint> boundaryObjects)
@@ -971,7 +979,7 @@ public final class DodgeAttackTask implements Task
 		{
 			if (boundary != null && boundary.getPlane() == point.getPlane()
 				&& Math.max(Math.abs(point.getX() - boundary.getX()),
-					Math.abs(point.getY() - boundary.getY())) <= 1)
+					Math.abs(point.getY() - boundary.getY())) <= 2)
 			{
 				return true;
 			}
@@ -1050,7 +1058,8 @@ public final class DodgeAttackTask implements Task
 			// Keep hazard separation as the main priority, then favour tiles with
 			// more room around them and greater distance from the arena perimeter.
 			// This avoids repeatedly selecting the first equally-safe corner tile.
-			int score = hazardDistance * 100 + Math.min(clearance, 12) * 12 + openNeighbours * 4;
+			int repeatPenalty = lastEscapeTarget == null ? 0 : candidate.distanceTo2D(lastEscapeTarget) * 25;
+			int score = hazardDistance * 100 + Math.min(clearance, 12) * 12 + openNeighbours * 4 + repeatPenalty;
 			if (score > bestScore)
 			{
 				bestScore = score;
