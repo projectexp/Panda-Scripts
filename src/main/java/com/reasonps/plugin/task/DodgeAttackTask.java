@@ -1,5 +1,7 @@
 package com.reasonps.plugin.task;
 
+import com.reasonps.plugin.ReasonPSConfig;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +21,8 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
+import net.runelite.api.Prayer;
+import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.Projectile;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -42,6 +46,7 @@ public final class DodgeAttackTask implements Task
 	};
 
 	private final Client client;
+	private final ReasonPSConfig config;
 	private final ClientCompat compat;
 
 	private int ticksSinceAttackClick = Integer.MAX_VALUE / 2;
@@ -51,6 +56,7 @@ public final class DodgeAttackTask implements Task
 	private final Map<Integer, Integer> lastNpcMoveTick = new HashMap<>();
 	private final Map<Integer, Integer> firstNpcMoveTick = new HashMap<>();
 	private WorldPoint tornadoCentre;
+	private WorldPoint tornadoDisplayLocation;
 	private int tornadoTicksRemaining;
 	private WorldPoint escapeTarget;
 	private WorldPoint lastPlayerLocation;
@@ -60,9 +66,10 @@ public final class DodgeAttackTask implements Task
 	private int movingHazards;
 	private int staticHazards;
 
-	public DodgeAttackTask(Client client)
+	public DodgeAttackTask(Client client, ReasonPSConfig config)
 	{
 		this.client = client;
+		this.config = config;
 		this.compat = new ClientCompat(client);
 	}
 
@@ -97,6 +104,11 @@ public final class DodgeAttackTask implements Task
 	public int getTornadoTicksRemaining()
 	{
 		return tornadoTicksRemaining;
+	}
+
+	public WorldPoint getTornadoDisplayLocation()
+	{
+		return tornadoDisplayLocation;
 	}
 
 	private volatile String status = "idle";
@@ -163,13 +175,17 @@ public final class DodgeAttackTask implements Task
 		}
 
 		WorldPoint here = me.getWorldLocation();
+		if (config.projectilePrayer())
+		{
+			applyProjectilePrayers();
+		}
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
 		dangerTiles = danger.size();
 		matchedNpcs = 0;
 		status = "hazard NPCs moving: " + movingHazards + ", static ignored: " + staticHazards + ", danger tiles: " + dangerTiles
 			+ (danger.contains(here) ? " (ON DANGER)" : "") + " | last: " + lastAction;
 
-		if (Settings.dodgeEnabled())
+		if (config.dodgeEnabled())
 		{
 			if (escapeTarget != null && here.equals(escapeTarget))
 			{
@@ -213,7 +229,7 @@ public final class DodgeAttackTask implements Task
 			}
 		}
 
-		if (Settings.attackEnabled())
+		if (config.attackEnabled())
 		{
 			if (Settings.pauseAttackNearHazards() && hazardNear(here, danger))
 			{
@@ -222,6 +238,34 @@ public final class DodgeAttackTask implements Task
 			}
 			attack(me);
 			status += " | NPCs matching attack list: " + matchedNpcs;
+		}
+	}
+
+
+	private void applyProjectilePrayers()
+	{
+		boolean incoming = false;
+		for (Projectile projectile : compat.projectiles())
+		{
+			if (projectile.getId() == 1607 && projectile.getRemainingCycles() > 0)
+			{
+				incoming = true;
+				break;
+			}
+		}
+		if (!incoming)
+		{
+			return;
+		}
+		if (config.protectFromMissiles() && !client.isPrayerActive(Prayer.PROTECT_FROM_MISSILES))
+		{
+			compat.menuAction(1, WidgetInfo.PRAYER_PROTECT_FROM_MISSILES.getId(),
+				MenuAction.CC_OP, 1, -1, "Activate", "");
+		}
+		if (config.rigour() && !client.isPrayerActive(Prayer.RIGOUR))
+		{
+			compat.menuAction(1, WidgetInfo.PRAYER_RIGOUR.getId(),
+				MenuAction.CC_OP, 1, -1, "Activate", "");
 		}
 	}
 
@@ -244,6 +288,7 @@ public final class DodgeAttackTask implements Task
 			lastNpcMoveTick.clear();
 			firstNpcMoveTick.clear();
 			tornadoCentre = null;
+			tornadoDisplayLocation = null;
 			tornadoTicksRemaining = 0;
 			return Collections.emptySet();
 		}
@@ -293,6 +338,7 @@ public final class DodgeAttackTask implements Task
 		}
 
 		tornadoCentre = null;
+		tornadoDisplayLocation = null;
 		tornadoTicksRemaining = 0;
 		if (!hazardNpcIds.isEmpty())
 		{
@@ -316,25 +362,30 @@ public final class DodgeAttackTask implements Task
 				if (prev != null && !prev.equals(origin))
 				{
 					lastNpcMoveTick.put(idx, tickCounter);
-					firstNpcMoveTick.putIfAbsent(idx, tickCounter);
+					Integer priorMove = firstNpcMoveTick.get(idx);
+					if (priorMove == null || tickCounter - lastNpcMoveTick.getOrDefault(idx, tickCounter) > 2)
+					{
+						firstNpcMoveTick.put(idx, tickCounter);
+					}
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
-				boolean moving = firstMovedAt != null && tickCounter - firstMovedAt < Settings.hazardForgetTicks();
-				if (Settings.onlyMovingHazards() && !moving)
+				Integer lastMovedAt = lastNpcMoveTick.get(idx);
+				boolean moving = lastMovedAt != null && tickCounter - lastMovedAt <= 2;
+				if (config.onlyMovingHazards() && !moving)
 				{
 					staticHazards++;
 					continue;
 				}
 				movingHazards++;
-				int ticksLeft = Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
+				int ticksLeft = firstMovedAt == null ? 0 : Settings.hazardForgetTicks() - (tickCounter - firstMovedAt);
 				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksLeft);
 
 				NPCComposition comp = composition(npc);
 				int size = comp == null ? 1 : Math.max(1, comp.getSize());
-				// Centre the footprint on the NPC, then lead it by one tile using its
-				// most recently observed movement vector. The danger footprint remains 7x7.
+				// Keep the timer anchored to the NPC itself; dodge prediction is separate.
 				WorldPoint centre = new WorldPoint(origin.getX() + (size - 1) / 2,
 					origin.getY() + (size - 1) / 2, plane);
+				tornadoDisplayLocation = centre;
 				if (prev != null && !prev.equals(origin))
 				{
 					int stepX = Integer.compare(origin.getX(), prev.getX());
@@ -627,7 +678,7 @@ public final class DodgeAttackTask implements Task
 				}
 			}
 			int d = here.distanceTo(npc.getWorldLocation());
-			if (d > Settings.attackRange() || d >= bestDist)
+			if (d > Math.max(1, config.attackRange()) || d >= bestDist)
 			{
 				continue;
 			}
