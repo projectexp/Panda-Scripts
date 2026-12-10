@@ -22,14 +22,20 @@ public interface ReasonPSConfig extends Config
 	default boolean attackEnabled() { return true; }
 
 
-	@ConfigItem(keyName = "projectilePrayer", name = "Projectile prayer support", description = "React to projectile ID 1607", position = 5)
-	default boolean projectilePrayer() { return true; }
-
-	@ConfigItem(keyName = "protectFromMissiles", name = "Protect from Missiles", description = "Activate Protect from Missiles for projectile 1607", position = 6)
+	@ConfigItem(keyName = "protectFromMissiles", name = "Defensive prayer support", description = "Protect from Missiles activates when projectile 1642 is incoming", position = 5)
 	default boolean protectFromMissiles() { return true; }
 
-	@ConfigItem(keyName = "rigour", name = "Activate Rigour", description = "Activate Rigour for projectile 1607", position = 7)
+	@ConfigItem(keyName = "rigour", name = "Offensive prayer: Rigour", description = "Activate Rigour whenever you are in combat", position = 6)
 	default boolean rigour() { return true; }
+
+	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; 1-tick lazy flick alternates activation and deactivation each game tick", position = 7)
+	default PrayerMode prayerMode() { return PrayerMode.NORMAL; }
+
+	enum PrayerMode
+	{
+		NORMAL,
+		ONE_TICK_LAZY
+	}
 
 	@ConfigItem(keyName = "useBoosts", name = "Use boosts", description = "Automatically reuse Galvek's eye and Superior potion when their effects expire", position = 8)
 	default boolean useBoosts() { return true; }
