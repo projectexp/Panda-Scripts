@@ -1,10 +1,8 @@
 package com.reasonps.plugin;
 
-import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.Polygon;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.coords.LocalPoint;
@@ -15,7 +13,7 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.api.Perspective;
 import net.runelite.api.Point;
 
-/** Shows only the active tornado danger footprint and its remaining tick estimate. */
+/** Shows the remaining tick estimate on the actual tornado NPC. */
 public final class TornadoOverlay extends Overlay
 {
 	private final Client client;
@@ -43,29 +41,6 @@ public final class TornadoOverlay extends Overlay
 			|| centre.getPlane() != client.getPlane())
 		{
 			return null;
-		}
-
-		graphics.setStroke(new BasicStroke(2f));
-		for (int dx = -3; dx <= 3; dx++)
-		{
-			for (int dy = -3; dy <= 3; dy++)
-			{
-				WorldPoint tile = new WorldPoint(centre.getX() + dx, centre.getY() + dy, centre.getPlane());
-				LocalPoint local = LocalPoint.fromWorld(client, tile);
-				if (local == null)
-				{
-					continue;
-				}
-				Polygon poly = Perspective.getCanvasTilePoly(client, local);
-				if (poly == null)
-				{
-					continue;
-				}
-				graphics.setColor(new Color(220, 45, 45, 35));
-				graphics.fillPolygon(poly);
-				graphics.setColor(new Color(255, 85, 65, 190));
-				graphics.drawPolygon(poly);
-			}
 		}
 
 		LocalPoint centreLocal = LocalPoint.fromWorld(client, centre);
