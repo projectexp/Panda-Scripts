@@ -28,13 +28,13 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "rigour", name = "Offensive prayer: Rigour", description = "Activate Rigour whenever you are in combat", position = 6)
 	default boolean rigour() { return true; }
 
-	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; 1-tick lazy flick alternates activation and deactivation each game tick", position = 7)
+	@ConfigItem(keyName = "prayerMode", name = "Prayer mode", description = "Normal maintains prayers when triggered; Lazy alternates activation and deactivation each game tick", position = 7)
 	default PrayerMode prayerMode() { return PrayerMode.NORMAL; }
 
 	enum PrayerMode
 	{
 		NORMAL,
-		ONE_TICK_LAZY
+		LAZY
 	}
 
 	@ConfigItem(keyName = "useBoosts", name = "Use boosts", description = "Automatically reuse Galvek's eye and Superior potion when their effects expire", position = 8)
