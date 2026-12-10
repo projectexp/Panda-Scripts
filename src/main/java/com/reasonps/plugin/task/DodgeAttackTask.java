@@ -16,6 +16,11 @@ import net.runelite.api.Client;
 import net.runelite.api.CollisionData;
 import net.runelite.api.CollisionDataFlag;
 import net.runelite.api.GameState;
+import net.runelite.api.InventoryID;
+import net.runelite.api.Item;
+import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Skill;
 import net.runelite.api.GraphicsObject;
 import net.runelite.api.MenuAction;
 import net.runelite.api.NPC;
@@ -65,6 +70,9 @@ public final class DodgeAttackTask implements Task
 	private int tickCounter;
 	private int movingHazards;
 	private int staticHazards;
+	private boolean galveksEyeExpired;
+	private boolean superiorPotionExpired;
+	private int lastConsumableTick = -100;
 
 	public DodgeAttackTask(Client client, ReasonPSConfig config)
 	{
@@ -153,6 +161,18 @@ public final class DodgeAttackTask implements Task
 		}
 	}
 
+	public void onChatMessage(String message)
+	{
+		if (message == null) return;
+		String lower = Text.removeTags(message).toLowerCase(Locale.ROOT);
+		boolean expired = lower.contains("wear") || lower.contains("expir") || lower.contains("fade") || lower.contains("ended") || lower.contains("run out");
+		if (!expired) return;
+		String eye = config.galveksEyeTrigger();
+		String potion = config.superiorPotionTrigger();
+		if (eye != null && !eye.trim().isEmpty() && lower.contains(eye.toLowerCase(Locale.ROOT))) galveksEyeExpired = true;
+		if (potion != null && !potion.trim().isEmpty() && lower.contains(potion.toLowerCase(Locale.ROOT))) superiorPotionExpired = true;
+	}
+
 	private void doTick()
 	{
 		if (client.getGameState() != GameState.LOGGED_IN)
@@ -175,6 +195,7 @@ public final class DodgeAttackTask implements Task
 		}
 
 		WorldPoint here = me.getWorldLocation();
+		handleConsumables();
 		if (config.projectilePrayer())
 		{
 			applyProjectilePrayers();
@@ -241,6 +262,69 @@ public final class DodgeAttackTask implements Task
 		}
 	}
 
+
+
+	private void handleConsumables()
+	{
+		if (tickCounter - lastConsumableTick < 3) return;
+		if (config.galveksEye() && galveksEyeExpired && useInventoryItemById(config.galveksEyeItemId())) { galveksEyeExpired = false; lastConsumableTick = tickCounter; lastAction = "used Galvek eye"; return; }
+		if (config.superiorPotion() && superiorPotionExpired && useInventoryItemById(config.superiorPotionItemId())) { superiorPotionExpired = false; lastConsumableTick = tickCounter; lastAction = "used Superior potion"; return; }
+		if (config.foodSupport() && client.getBoostedSkillLevel(Skill.HITPOINTS) <= Math.max(1, config.eatAtHitpoints()) && useInventoryItemByAction("Eat", null)) { lastConsumableTick = tickCounter; lastAction = "ate food"; return; }
+		if (config.prayerPotionSupport() && client.getBoostedSkillLevel(Skill.PRAYER) <= Math.max(0, config.drinkAtPrayer()) && useInventoryItemByAction("Drink", "prayer")) { lastConsumableTick = tickCounter; lastAction = "drank prayer potion"; }
+	}
+
+	private boolean useInventoryItemByAction(String action, String nameContains)
+	{
+		ItemContainer inventory = client.getItemContainer(InventoryID.INVENTORY);
+		if (inventory == null) return false;
+		Item[] items = inventory.getItems();
+		for (int slot = 0; slot < items.length; slot++)
+		{
+			Item item = items[slot];
+			if (item == null || item.getId() <= 0 || item.getQuantity() <= 0) continue;
+			ItemComposition def = client.getItemDefinition(item.getId());
+			if (def == null) continue;
+			String name = def.getName() == null ? "" : def.getName().toLowerCase(Locale.ROOT);
+			if (nameContains != null && !name.contains(nameContains)) continue;
+			String[] options = def.getInventoryActions();
+			if (options == null) continue;
+			for (int i = 0; i < options.length; i++)
+			{
+				if (options[i] != null && options[i].equalsIgnoreCase(action))
+				{
+					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, item.getId(), action, def.getName());
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean useInventoryItemById(int itemId)
+	{
+		if (itemId <= 0) return false;
+		ItemContainer inventory = client.getItemContainer(InventoryID.INVENTORY);
+		if (inventory == null) return false;
+		Item[] items = inventory.getItems();
+		for (int slot = 0; slot < items.length; slot++)
+		{
+			Item item = items[slot];
+			if (item == null || item.getId() != itemId || item.getQuantity() <= 0) continue;
+			ItemComposition def = client.getItemDefinition(itemId);
+			String[] options = def == null ? null : def.getInventoryActions();
+			if (options == null) return false;
+			for (int i = 0; i < options.length; i++)
+			{
+				String option = options[i];
+				if (option != null && (option.equalsIgnoreCase("Use") || option.equalsIgnoreCase("Activate") || option.equalsIgnoreCase("Drink")))
+				{
+					compat.menuAction(slot, WidgetInfo.INVENTORY.getId(), MenuAction.CC_OP, i + 1, itemId, option, def.getName());
+					return true;
+				}
+			}
+		}
+		return false;
+	}
 
 	private void applyProjectilePrayers()
 	{
