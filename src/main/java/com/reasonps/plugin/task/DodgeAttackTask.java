@@ -452,8 +452,8 @@ public final class DodgeAttackTask implements Task
 				{
 					int packedId = widget.getId();
 					int childId = widget.getIndex();
-					int groupId = packedId >>> 16;
-					compat.menuAction(childId, groupId, MenuAction.CC_OP, i + 1,
+					// CC_OP expects the full packed widget ID, not just its group ID.
+					compat.menuAction(childId, packedId, MenuAction.CC_OP, i + 1,
 						-1, actions[i], name);
 					return true;
 				}
