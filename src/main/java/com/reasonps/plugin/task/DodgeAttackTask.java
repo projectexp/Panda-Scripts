@@ -27,8 +27,8 @@ import net.runelite.api.NPC;
 import net.runelite.api.NPCComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Prayer;
-import net.runelite.api.widgets.WidgetInfo;
-import net.runelite.api.widgets.WidgetID;
+import net.runelite.api.widgets.Widget;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.Projectile;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
@@ -383,16 +383,57 @@ public final class DodgeAttackTask implements Task
 		{
 			return;
 		}
-		// CC_OP expects param0=child index and param1=parent widget ID.
-		// Prayer child 22 is Protect from Missiles; child 33 is Rigour.
+
+		// These are the live prayer-book components from this client build.
+		// Resolve by the widget's displayed name and available action instead
+		// of relying on old, guessed child indexes.
 		if (config.protectFromMissiles() && !client.isPrayerActive(Prayer.PROTECT_FROM_MISSILES))
 		{
-			compat.menuAction(22, WidgetID.PRAYER_GROUP_ID, MenuAction.CC_OP, 1, -1, "Activate", "");
+			activatePrayerWidget("protect from missiles");
 		}
 		if (config.rigour() && !client.isPrayerActive(Prayer.RIGOUR))
 		{
-			compat.menuAction(33, WidgetID.PRAYER_GROUP_ID, MenuAction.CC_OP, 1, -1, "Activate", "");
+			activatePrayerWidget("rigour");
 		}
+	}
+
+	private boolean activatePrayerWidget(String prayerName)
+	{
+		int firstPrayer = InterfaceID.Prayerbook.PRAYER1;
+		int lastPrayer = InterfaceID.Prayerbook.PRAYER30;
+		for (int widgetId = firstPrayer; widgetId <= lastPrayer; widgetId++)
+		{
+			Widget widget = client.getWidget(widgetId);
+			if (widget == null || widget.isHidden())
+			{
+				continue;
+			}
+			String name = widget.getName();
+			if (name == null || !Text.removeTags(name).toLowerCase(Locale.ROOT).contains(prayerName))
+			{
+				continue;
+			}
+
+			String[] actions = widget.getActions();
+			if (actions == null)
+			{
+				return false;
+			}
+			for (int i = 0; i < actions.length; i++)
+			{
+				if (actions[i] != null && actions[i].equalsIgnoreCase("Activate"))
+				{
+					int packedId = widget.getId();
+					int childId = packedId & 0xffff;
+					int groupId = packedId >>> 16;
+					compat.menuAction(childId, groupId, MenuAction.CC_OP, i + 1,
+						-1, actions[i], name);
+					return true;
+				}
+			}
+			return false;
+		}
+		return false;
 	}
 
 	// ------------------------------------------------------------------
