@@ -3,6 +3,8 @@ package com.reasonps.plugin;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Font;
+import java.awt.BasicStroke;
 import java.awt.Polygon;
 import javax.inject.Inject;
 import net.runelite.api.Client;
@@ -60,16 +62,25 @@ public final class TornadoOverlay extends Overlay
 			graphics.drawPolygon(tile);
 		}
 
-		String label = Integer.toString(remaining);
+		String label = remaining + "T";
+		Font previousFont = graphics.getFont();
+		graphics.setFont(previousFont.deriveFont(Font.BOLD, 20.0f));
 		Point text = Perspective.getCanvasTextLocation(client, graphics, centreLocal, label, 0);
 		if (text != null)
 		{
-			graphics.setColor(new Color(0, 0, 0, 190));
-			graphics.fillRoundRect(text.getX() - 4, text.getY() - graphics.getFontMetrics().getAscent(),
-				graphics.getFontMetrics().stringWidth(label) + 8, graphics.getFontMetrics().getHeight(), 4, 4);
+			int width = graphics.getFontMetrics().stringWidth(label);
+			int ascent = graphics.getFontMetrics().getAscent();
+			int height = graphics.getFontMetrics().getHeight();
+			graphics.setColor(new Color(0, 0, 0, 220));
+			graphics.fillRoundRect(text.getX() - 6, text.getY() - ascent - 4,
+				width + 12, height + 8, 6, 6);
+			graphics.setColor(new Color(0, 0, 0, 255));
+			graphics.setStroke(new BasicStroke(3.0f));
+			graphics.drawString(label, text.getX() - 1, text.getY() + 1);
 			graphics.setColor(Color.WHITE);
 			graphics.drawString(label, text.getX(), text.getY());
 		}
+		graphics.setFont(previousFont);
 		return null;
 	}
 }
