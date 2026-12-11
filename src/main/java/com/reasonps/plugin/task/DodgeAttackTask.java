@@ -1088,33 +1088,22 @@ public final class DodgeAttackTask implements Task
 			return null;
 		}
 		int[][] flags = maps[plane].getFlags();
-
-		// widen the search if the danger zone is bigger than the configured radius
 		int sx = start.getSceneX();
 		int sy = start.getSceneY();
-		// Keep the search window centred on the player's current tile. Anchoring
-		// it to the original dodge position can strand the search at arena corners.
-		int anchorX = sx;
-		int anchorY = sy;
-		int radius = Math.min(6, Math.max(5, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
-		// Search a wider area so a nearby hazard does not force the player
-		// into a short route along the arena wall.
-		int minSearchX = anchorX - 5;
-		int maxSearchX = anchorX + 5;
-		int minSearchY = anchorY - 5;
-		int maxSearchY = anchorY + 5;
+		int minSearchX = sx - 5;
+		int maxSearchX = sx + 5;
+		int minSearchY = sy - 5;
+		int maxSearchY = sy + 5;
+		int radius = Math.min(6, Math.max(5,
+			Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
 		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
 
 		Map<Long, Integer> dist = new HashMap<>();
-		// Remember the first step on the shortest path to every explored tile.
-		// The client receives only this adjacent waypoint, never a distant tile
-		// whose automatic route may cut through trees on this RSPS.
 		Map<Long, WorldPoint> firstSteps = new HashMap<>();
 		ArrayDeque<int[]> queue = new ArrayDeque<>();
 		dist.put(key(sx, sy), 0);
 		queue.add(new int[]{sx, sy});
 
-		// dx, dy, flag on the *destination* tile that blocks entering from our side
 		int[][] steps = {
 			{1, 0, CollisionDataFlag.BLOCK_MOVEMENT_WEST},
 			{-1, 0, CollisionDataFlag.BLOCK_MOVEMENT_EAST},
@@ -1122,70 +1111,74 @@ public final class DodgeAttackTask implements Task
 			{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH},
 		};
 
-		List<WorldPoint> candidates = new ArrayList<>();
-
+		// Breadth-first search visits reachable tiles in distance order. The
+		// first qualifying destination is therefore the nearest safe tile:
+		// there is no score, weighting, or preference that can pull the route
+		// back and forth between equally ranked tiles.
 		while (!queue.isEmpty())
 		{
 			int[] cur = queue.poll();
 			int d = dist.get(key(cur[0], cur[1]));
-
-			if (d > 0)
-			{
-				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (d >= 1 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
-					&& atLeastThreeFromTornado(wp)
-					&& insideBoundary(wp, boundaryObjects))
-				{
-					candidates.add(wp);
-				}
-			}
 			if (d >= radius)
 			{
 				continue;
 			}
 
-			for (int[] s : steps)
+			for (int[] step : steps)
 			{
-				int nx = cur[0] + s[0];
-				int ny = cur[1] + s[1];
+				int nx = cur[0] + step[0];
+				int ny = cur[1] + step[1];
 				if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length
 					|| nx < minSearchX || nx > maxSearchX || ny < minSearchY || ny > maxSearchY)
 				{
 					continue;
 				}
-				if (dist.containsKey(key(nx, ny)))
+				long nextKey = key(nx, ny);
+				if (dist.containsKey(nextKey))
 				{
 					continue;
 				}
 				WorldPoint nextWorld = WorldPoint.fromScene(client, nx, ny, plane);
-				// Treat the arena trees as an impassable wall during the search,
-				// not merely as tiles to avoid choosing as the final destination.
-				// This prevents the planner from considering the far side of the
-				// barrier reachable when the RSPS collision map is incomplete.
-				if (isBoundaryBlocked(nextWorld, boundaryObjects))
+
+				// Unsafe means an active damaging tile, a known blocked/failed
+				// tile, or a tile occupied by an arena boundary object.
+				// Never route through one of these tiles, even if the final
+				// destination beyond it would be safe.
+				if (danger.contains(nextWorld) || failedTiles.contains(nextWorld)
+					|| isBoundaryBlocked(nextWorld, boundaryObjects))
 				{
 					continue;
 				}
-				int currentBlock = s[0] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_EAST
-					: s[0] < 0 ? CollisionDataFlag.BLOCK_MOVEMENT_WEST
-					: s[1] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_NORTH
+
+				int currentBlock = step[0] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_EAST
+					: step[0] < 0 ? CollisionDataFlag.BLOCK_MOVEMENT_WEST
+					: step[1] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_NORTH
 					: CollisionDataFlag.BLOCK_MOVEMENT_SOUTH;
-				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | s[2])) != 0
+				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | step[2])) != 0
 					|| (flags[cur[0]][cur[1]] & currentBlock) != 0)
 				{
 					continue;
 				}
-				long nextKey = key(nx, ny);
-				dist.put(nextKey, d + 1);
-				firstSteps.put(nextKey, d == 0
-					? nextWorld : firstSteps.get(key(cur[0], cur[1])));
+
+				int nextDistance = d + 1;
+				dist.put(nextKey, nextDistance);
+				WorldPoint firstStep = d == 0 ? nextWorld : firstSteps.get(key(cur[0], cur[1]));
+				firstSteps.put(nextKey, firstStep);
+
+				// A destination must be outside the safety radius of every
+				// tracked tornado (true and projected centres), not just the
+				// nearest tornado. Intermediate tiles may be outside the actual
+				// damage footprint while the player is escaping its edge.
+				if (nextDistance <= 5 && atLeastThreeFromTornado(nextWorld)
+					&& insideBoundary(nextWorld, boundaryObjects))
+				{
+					return firstStep;
+				}
+
 				queue.add(new int[]{nx, ny});
 			}
 		}
-		WorldPoint bestDestination = pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
-		return bestDestination == null ? null : firstSteps.get(key(
-			LocalPoint.fromWorld(client, bestDestination).getSceneX(),
-			LocalPoint.fromWorld(client, bestDestination).getSceneY()));
+		return null;
 	}
 
 	private boolean isSafeEscapeWaypoint(WorldPoint waypoint, WorldPoint player,
