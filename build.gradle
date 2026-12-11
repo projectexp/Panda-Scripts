@@ -33,6 +33,7 @@ tasks.named('jar', Jar) {
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
     exclude 'com/reasonps/plugin/TimelineRecorder*.class'
+    exclude 'com/reasonps/plugin/devtools/**'
 
     doLast {
         def required = [
@@ -73,6 +74,30 @@ tasks.named('timelineJar', Jar) {
         def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
         if (!missing.isEmpty()) {
             throw new GradleException("Timeline Recorder JAR is missing required plugin classes: ${missing}")
+        }
+    }
+}
+
+
+// Standalone developer diagnostics plugin, separate from the main automation plugin.
+tasks.register('devtoolsJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'ReasonPVM-DeveloperTools'
+    archiveVersion = '0.1.0'
+    from sourceSets.main.output
+    include 'com/reasonps/plugin/devtools/**'
+    include 'META-INF/**'
+
+    doLast {
+        def required = [
+            'com/reasonps/plugin/devtools/ReasonPVMDevToolsPlugin.class',
+            'com/reasonps/plugin/devtools/ReasonPVMDevToolsConfig.class',
+            'com/reasonps/plugin/devtools/ReasonPVMDevToolsOverlay.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Developer Tools JAR is missing required plugin classes: ${missing}")
         }
     }
 }
