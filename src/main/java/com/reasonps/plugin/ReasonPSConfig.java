@@ -27,13 +27,13 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "tornadoTimerSize", name = "Tick timer size", description = "Adjust the size of the tornado tick number (10–30)", position = 20)
 	default int tornadoTimerSize() { return 20; }
 
-	@ConfigItem(keyName = "tornadoTimerShowText", name = "Show tick number", description = "Show the numeric tornado tick counter above the tornado", position = 5, hidden = true, unhide = "dodgeEnabled")
+	@ConfigItem(keyName = "tornadoTimerShowText", name = "Show tick number", description = "Show the numeric tornado tick counter above the tornado", position = 5)
 	default boolean tornadoTimerShowText() { return true; }
 
-	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6, hidden = true, unhide = "dodgeEnabled")
+	@ConfigItem(keyName = "tornadoTimerShowBackground", name = "Tick number background", description = "Show a dark background behind the tick number for readability", position = 6)
 	default boolean tornadoTimerShowBackground() { return true; }
 
-	@ConfigItem(keyName = "tornadoTimerShowTile", name = "Highlight tornado tile", description = "Show the highlighted true tile under the tornado", position = 7, hidden = true, unhide = "dodgeEnabled")
+	@ConfigItem(keyName = "tornadoTimerShowTile", name = "Highlight tornado tile", description = "Show the highlighted true tile under the tornado", position = 7)
 	default boolean tornadoTimerShowTile() { return true; }
 
 	@ConfigItem(keyName = "protectFromMissiles", name = "Prayers", description = "Automatically use the configured defensive prayer when a matching incoming attack is detected", position = 8)
