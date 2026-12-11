@@ -37,7 +37,6 @@ internal sealed class LauncherForm : Form
     };
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
-    private readonly Image pandaArtwork;
     private readonly ProgressBar progress = new()
     {
         Style = ProgressBarStyle.Marquee,
@@ -62,8 +61,7 @@ internal sealed class LauncherForm : Form
         javaPath = Path.Combine(reasonHome, "jre", "bin", "javaw.exe");
         clientJarPath = Path.Combine(reasonHome, "repository2", "client.jar");
         pluginDirectory = Path.Combine(reasonHome, "sideloaded-plugins");
-        pandaArtwork = LoadPandaArtwork();
-        FormClosed += (_, _) => pandaArtwork.Dispose();
+        Icon = CreatePandaIcon();
 
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
@@ -71,7 +69,7 @@ internal sealed class LauncherForm : Form
         launchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
 
         BuildInterface();
-        Shown += async (_, _) => await CheckForLauncherUpdateAsync();
+        Shown += async (_, _) => { await LoadReasonLogoAsync(); await CheckForLauncherUpdateAsync(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -238,9 +236,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         hero.Controls.Add(updateLaunchButton);
         hero.Controls.Add(launchButton);
 
-        var emblem = new Panel { Width = 190, Height = 190, Left = 560, Top = 44, BackColor = Color.FromArgb(43, 25, 68), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        emblem.BackColor = Color.FromArgb(30, 20, 45);
-        emblem.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, emblem.Width, emblem.Height));
+        var emblem = CreateReasonLogo(190, 190);
+        emblem.Left = 560;
+        emblem.Top = 44;
+        emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         hero.Controls.Add(emblem);
 
         var clientsTitle = new Panel { Width = 780, Height = 46, Margin = new Padding(0, 0, 0, 14) };
@@ -248,9 +247,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsTitle.Controls.Add(new Label { Text = "1 CONFIGURED", Left = 650, Top = 3, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
 
         var clientCard = new Panel { Width = 780, Height = 112, BackColor = SurfaceColor, Margin = new Padding(0, 0, 0, 30), Padding = new Padding(20) };
-        var clientLogo = new Panel { Left = 20, Top = 20, Width = 72, Height = 72, BackColor = Color.FromArgb(47, 28, 72) };
-        clientLogo.BackColor = Color.FromArgb(30, 20, 45);
-        clientLogo.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, clientLogo.Width, clientLogo.Height));
+        var clientLogo = CreateReasonLogo(72, 72);
+        clientLogo.Left = 20;
+        clientLogo.Top = 20;
         clientCard.Controls.Add(clientLogo);
         clientCard.Controls.Add(new Label { Text = "ReasonPS", Left = 112, Top = 26, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
         clientCard.Controls.Add(new Label { Text = "Default client  •  Local installation detected", Left = 112, Top = 56, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8.5f) });
@@ -302,22 +301,64 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     }
 
 
-    private static Image LoadPandaArtwork()
+    private Icon CreatePandaIcon()
     {
-        using var stream = typeof(LauncherForm).Assembly.GetManifestResourceStream("ReasonPvmLauncher.Assets.PandaMascot.jpg.b64")
-            ?? throw new InvalidOperationException("Panda Scripts artwork is missing from the launcher.");
-        using var reader = new StreamReader(stream);
-        var bytes = Convert.FromBase64String(reader.ReadToEnd());
-        using var imageStream = new MemoryStream(bytes);
-        using var decoded = Image.FromStream(imageStream);
-        return new Bitmap(decoded);
+        using var bitmap = new Bitmap(64, 64);
+        using (var graphics = Graphics.FromImage(bitmap))
+            DrawPanda(graphics, new Rectangle(0, 0, 64, 64));
+        return Icon.FromHandle(bitmap.GetHicon());
+    }
+
+    private static PictureBox CreateReasonLogo(int width, int height)
+    {
+        return new PictureBox { Width = width, Height = height, SizeMode = PictureBoxSizeMode.Zoom,
+            BackColor = Color.Transparent, Image = null };
+    }
+
+    private async Task LoadReasonLogoAsync()
+    {
+        try
+        {
+            using var http = new HttpClient();
+            var bytes = await http.GetByteArrayAsync("https://reasonps.com/static/img/logo.png");
+            using var stream = new MemoryStream(bytes);
+            using var decoded = Image.FromStream(stream);
+            FindReasonLogoPictures(this, new Bitmap(decoded));
+        }
+        catch (Exception ex) { Debug.WriteLine("ReasonPS logo load failed: " + ex.Message); }
+    }
+
+    private static void FindReasonLogoPictures(Control parent, Image logo)
+    {
+        foreach (Control child in parent.Controls)
+        {
+            if (child is PictureBox picture && picture.Image == null && picture.Width >= 70)
+                picture.Image = new Bitmap(logo);
+            FindReasonLogoPictures(child, logo);
+        }
     }
 
     private void DrawPanda(Graphics graphics, Rectangle bounds)
     {
-        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        graphics.DrawImage(pandaArtwork, bounds);
+        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        graphics.TranslateTransform(bounds.Left, bounds.Top);
+        graphics.ScaleTransform(bounds.Width / 256f, bounds.Height / 256f);
+        using var dark = new SolidBrush(Color.FromArgb(10, 10, 18));
+        using var white = new SolidBrush(Color.FromArgb(239, 237, 244));
+        using var eye = new SolidBrush(Color.FromArgb(194, 142, 255));
+        graphics.FillEllipse(dark, 25, 18, 82, 88);
+        graphics.FillEllipse(dark, 149, 18, 82, 88);
+        graphics.FillEllipse(white, 37, 54, 182, 190);
+        graphics.FillEllipse(dark, 49, 83, 76, 86);
+        graphics.FillEllipse(dark, 131, 83, 76, 86);
+        graphics.FillEllipse(eye, 79, 113, 20, 23);
+        graphics.FillEllipse(eye, 157, 113, 20, 23);
+        graphics.FillEllipse(white, 85, 153, 86, 60);
+        graphics.FillPolygon(dark, new[] { new Point(116, 163), new Point(140, 163), new Point(128, 179) });
+        using var pen = new Pen(dark, 6);
+        graphics.DrawArc(pen, 104, 170, 48, 34, 8, 164);
+        graphics.ResetTransform();
     }
 
     private static Button NavButton(string text, bool selected)
