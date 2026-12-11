@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
@@ -25,10 +26,11 @@ public class TimelineRecorder
 {
     private static final DateTimeFormatter FILE_TIME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     private final Client client;
+    private final Object writerLock = new Object();
     private ExecutorService writerExecutor;
     private BufferedWriter writer;
     private volatile boolean recording;
-    private long tick;
+    private volatile long tick;
 
     public TimelineRecorder(Client client)
     {
@@ -51,7 +53,7 @@ public class TimelineRecorder
                 StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
             writerExecutor = Executors.newSingleThreadExecutor(r ->
             {
-                Thread thread = new Thread(r, "Panda-Scripts-Timeline-Writer");
+                Thread thread = new Thread(r, "ReasonPS-Timeline-Writer");
                 thread.setDaemon(true);
                 return thread;
             });
@@ -133,23 +135,36 @@ public class TimelineRecorder
     private void enqueue(String line)
     {
         ExecutorService executor = writerExecutor;
-        if (executor != null && !executor.isShutdown())
+        if (executor == null || executor.isShutdown())
         {
-            executor.submit(() ->
+            return;
+        }
+
+        try
+        {
+            executor.execute(() ->
             {
-                try
+                synchronized (writerLock)
                 {
-                    if (writer != null)
+                    if (writer == null)
+                    {
+                        return;
+                    }
+                    try
                     {
                         writer.write(line);
                         writer.newLine();
                     }
-                }
-                catch (IOException ex)
-                {
-                    recording = false;
+                    catch (IOException ex)
+                    {
+                        recording = false;
+                    }
                 }
             });
+        }
+        catch (RejectedExecutionException ignored)
+        {
+            // Shutdown can race with the final event arriving from the client event bus.
         }
     }
 
@@ -159,8 +174,32 @@ public class TimelineRecorder
         {
             return "";
         }
-        return value.replace("\\", "\\\\").replace("\"", "\\\"")
-            .replace("\r", "\\r").replace("\n", "\\n");
+
+        StringBuilder escaped = new StringBuilder(value.length() + 16);
+        for (int i = 0; i < value.length(); i++)
+        {
+            char c = value.charAt(i);
+            switch (c)
+            {
+                case '"': escaped.append("\\\""); break;
+                case '\\': escaped.append("\\\\"); break;
+                case '\b': escaped.append("\\b"); break;
+                case '\f': escaped.append("\\f"); break;
+                case '\n': escaped.append("\\n"); break;
+                case '\r': escaped.append("\\r"); break;
+                case '\t': escaped.append("\\t"); break;
+                default:
+                    if (c < 0x20)
+                    {
+                        escaped.append(String.format("\\u%04x", (int) c));
+                    }
+                    else
+                    {
+                        escaped.append(c);
+                    }
+            }
+        }
+        return escaped.toString();
     }
 
     public synchronized void stop()
@@ -173,10 +212,15 @@ public class TimelineRecorder
             executor.shutdown();
             try
             {
-                executor.awaitTermination(2, TimeUnit.SECONDS);
+                if (!executor.awaitTermination(10, TimeUnit.SECONDS))
+                {
+                    executor.shutdownNow();
+                    executor.awaitTermination(2, TimeUnit.SECONDS);
+                }
             }
             catch (InterruptedException ex)
             {
+                executor.shutdownNow();
                 Thread.currentThread().interrupt();
             }
         }
@@ -185,17 +229,21 @@ public class TimelineRecorder
 
     private void closeWriter()
     {
-        if (writer != null)
+        synchronized (writerLock)
         {
-            try
+            if (writer != null)
             {
-                writer.close();
+                try
+                {
+                    writer.flush();
+                    writer.close();
+                }
+                catch (IOException ignored)
+                {
+                    // Best-effort close during plugin shutdown.
+                }
+                writer = null;
             }
-            catch (IOException ignored)
-            {
-                // Best-effort close during plugin shutdown.
-            }
-            writer = null;
         }
     }
 
