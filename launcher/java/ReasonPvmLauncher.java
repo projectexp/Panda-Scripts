@@ -137,9 +137,17 @@ public final class ReasonPvmLauncher {
         hero.setLayout(new BoxLayout(hero,BoxLayout.Y_AXIS));
         selectedName.setForeground(Color.WHITE);
         selectedName.setFont(new Font("Segoe UI",Font.BOLD,30));
+        JPanel heroHeader = new JPanel(new BorderLayout(12,0));
+        heroHeader.setOpaque(false);
+        heroHeader.add(selectedName,BorderLayout.WEST);
+        JLabel reasonLogo = new JLabel();
+        reasonLogo.setPreferredSize(new Dimension(170,92));
+        reasonLogo.setHorizontalAlignment(SwingConstants.RIGHT);
+        heroHeader.add(reasonLogo,BorderLayout.EAST);
+        loadArtworkAsync("https://reasonps.com/static/img/logo.png",reasonLogo,160,88);
         JLabel desc = new JLabel("Choose a client and launch your game.");
         desc.setForeground(new Color(190,202,218));
-        hero.add(selectedName);
+        hero.add(heroHeader);
         hero.add(Box.createVerticalStrut(8));
         hero.add(desc);
         hero.add(Box.createVerticalStrut(22));
@@ -343,7 +351,7 @@ public final class ReasonPvmLauncher {
                 for (String[] item : CLIENTS) {
                     try {
                         String iconDomain = item[0].equals("Near Reality") ? "near-reality.com" : item[1];
-                        URI uri = URI.create("https://www.google.com/s2/favicons?domain=" + iconDomain + "&sz=128");
+                        URI uri = URI.create("https://www.google.com/s2/favicons?domain_url=https://" + iconDomain + "&sz=128");
                         HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
                             .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                         HttpResponse<byte[]> response = http.send(request,HttpResponse.BodyHandlers.ofByteArray());
@@ -441,7 +449,11 @@ public final class ReasonPvmLauncher {
                     Files.write(PLUGINS.resolve(a.getKey()+".download"),response.body());
                 }
                 try(Stream<Path> files=Files.list(PLUGINS)) {
-                    files.filter(f->f.toString().endsWith(".jar")).forEach(f->{
+                    files.filter(f -> {
+                        String name = f.getFileName().toString();
+                        return name.startsWith("Argentavis-") && name.endsWith(".jar")
+                            || name.startsWith("ReasonPSTimeline-") && name.endsWith(".jar");
+                    }).forEach(f->{
                         try { Files.deleteIfExists(f); } catch(IOException ignored) { }
                     });
                 }
