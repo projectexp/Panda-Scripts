@@ -265,9 +265,11 @@ public final class DodgeAttackTask implements Task
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
+			// Use the live local-player tile as the decision point. Start moving as soon
+			// as the tornado's true tile is three tiles away (including diagonals).
 			boolean tornadoTooClose = tornadoDisplayLocation != null
 				&& tornadoDisplayLocation.getPlane() == here.getPlane()
-				&& here.distanceTo2D(tornadoDisplayLocation) < 3;
+				&& here.distanceTo2D(tornadoDisplayLocation) <= 3;
 			boolean dodgeRequired = tornadoTooClose || danger.contains(here)
 				|| (escapeTarget != null && tornadoDisplayLocation != null);
 			if (dodgeRequired && dodgeAnchor == null) dodgeAnchor = here;
@@ -417,9 +419,13 @@ public final class DodgeAttackTask implements Task
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
 						MenuAction takeAction = groundItemTakeAction(definition);
+						// On several RSPS forks the ground-action metadata is missing
+						// from ItemComposition even though the normal ground-item menu
+						// still uses the first option for Take. Do not silently skip
+						// configured drops when that metadata is unavailable.
 						if (takeAction == null)
 						{
-							continue;
+							takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
 						}
 						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
 							item.getId(), 0, "Take", definition == null ? "" : definition.getName());
@@ -859,11 +865,12 @@ public final class DodgeAttackTask implements Task
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
-				// Static copies of the tornado NPC are not hazards. Only track an NPC
-				// after it has actually moved, and forget it after a short idle period.
-				boolean recentlyMoving = lastMovedAt != null
-					&& tickCounter - lastMovedAt <= Settings.hazardForgetTicks();
-				if (!recentlyMoving)
+				// Static copies of the tornado NPC are not hazards. Once this NPC has
+				// demonstrably moved, keep tracking that same live NPC until it
+				// despawns. A pause must not make the tornado disappear from dodge
+				// decisions while it is still in the arena.
+				boolean trackedMovingHazard = lastMovedAt != null;
+				if (!trackedMovingHazard)
 				{
 					staticHazards++;
 					continue;
