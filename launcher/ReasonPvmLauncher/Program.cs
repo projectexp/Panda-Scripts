@@ -48,7 +48,7 @@ internal sealed class LauncherForm : Form
 
     public LauncherForm()
     {
-        Text = "Reason PVM";
+        Text = "Panda Scripts";
         MinimumSize = new Size(900, 620);
         Size = new Size(1080, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -79,7 +79,7 @@ internal sealed class LauncherForm : Form
         {
             SetStatus("CHECKING FOR LAUNCHER UPDATES...");
             using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/2.1");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/2.1");
             using var response = await http.GetAsync(LatestReleaseApi);
             response.EnsureSuccessStatusCode();
             using var release = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -181,12 +181,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var pen = new Pen(AccentColor, 2.5f);
             e.Graphics.DrawEllipse(pen, 5, 5, 33, 33);
             using var font = new Font("Segoe UI Black", 17, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "R", font, new Rectangle(0, 6, 44, 34), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 6, 44, 34), AccentColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         brand.Controls.Add(mark);
-        brand.Controls.Add(new Label { Text = "REASON", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
-        brand.Controls.Add(new Label { Text = "P V M   •   LAUNCHER", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
+        brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
+        brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
         sidebar.Controls.Add(brand);
 
         var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 30, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
@@ -198,7 +198,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         sidebar.Controls.Add(nav);
 
         var sidebarBottom = new Panel { Dock = DockStyle.Bottom, Height = 78 };
-        sidebarBottom.Controls.Add(new Label { Text = "REASON PVM", Left = 0, Top = 2, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold) });
+        sidebarBottom.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold) });
         sidebarBottom.Controls.Add(new Label { Text = "Built for your next adventure.", Left = 0, Top = 25, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8) });
         sidebar.Controls.Add(sidebarBottom);
 
@@ -251,7 +251,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var inner = new Pen(AccentColor, 3);
             e.Graphics.DrawEllipse(inner, 25, 25, 100, 100);
             using var font = new Font("Segoe UI Black", 54, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "R", font, new Rectangle(0, 35, 150, 80), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 35, 150, 80), AccentColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         hero.Controls.Add(emblem);
@@ -266,7 +266,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var font = new Font("Segoe UI Black", 27, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "R", font, new Rectangle(0, 4, 62, 55), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 4, 62, 55), AccentColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         clientCard.Controls.Add(clientLogo);
