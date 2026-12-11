@@ -77,9 +77,9 @@ jobs:
           New-Item -ItemType Directory -Force launcher/java/build | Out-Null
           javac -encoding UTF-8 -d launcher/java/build launcher/java/ReasonPvmLauncher.java
           if ($LASTEXITCODE -ne 0) { throw "Java launcher compilation failed with exit code $LASTEXITCODE" }
-          jar --create --file launcher/java/ReasonPvmLauncher.jar --main-class ReasonPvmLauncher -C launcher/java/build .
+          jar --create --file launcher/java/PandaLauncher.jar --main-class ReasonPvmLauncher -C launcher/java/build .
           if ($LASTEXITCODE -ne 0) { throw "Java launcher JAR packaging failed with exit code $LASTEXITCODE" }
-          if ((Get-Item launcher/java/ReasonPvmLauncher.jar).Length -lt 5000) { throw "Java launcher JAR is unexpectedly small; refusing to publish it." }
+          if ((Get-Item launcher/java/PandaLauncher.jar).Length -lt 5000) { throw "Java launcher JAR is unexpectedly small; refusing to publish it." }
 
       - name: Publish self-contained Windows launcher
         run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
@@ -88,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: reason-pvm-launcher
-          path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
+          path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
           if-no-files-found: error
           retention-days: 30
 
@@ -101,8 +101,8 @@ jobs:
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Reason PVM build ${{ github.run_number }}
           files: |
-            launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
-            launcher/java/ReasonPvmLauncher.jar
+            launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
+            launcher/java/PandaLauncher.jar
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
