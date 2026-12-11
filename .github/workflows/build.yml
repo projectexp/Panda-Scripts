@@ -38,6 +38,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Prepare release notes
+        id: release_notes
+        shell: bash
+        run: |
+          {
+            echo "notes<<EOF"
+            git log -8 --pretty=format:'- %s'
+            echo
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Publish public plugin download
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
         uses: softprops/action-gh-release@v2
@@ -47,7 +58,10 @@ jobs:
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Reason PVM build ${{ github.run_number }}
           body: |
-            Automated Reason PVM plugin build.
+            ### Latest changes
+            ${{ steps.release_notes.outputs.notes }}
+
+            ---
             Source commit: ${{ github.sha }}
           files: build/libs/*.jar
           fail_on_unmatched_files: true
