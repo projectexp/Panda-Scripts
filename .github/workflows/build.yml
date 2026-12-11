@@ -49,3 +49,39 @@ jobs:
           files: build/libs/*.jar
           fail_on_unmatched_files: true
           make_latest: true
+
+  build-launcher:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish self-contained Windows launcher
+        run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
+
+      - name: Upload launcher EXE as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: reason-pvm-launcher
+          path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish launcher EXE to public release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: projectexp/ReasonPVM-Downloads
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: reason-pvm-build-${{ github.run_number }}
+          name: Reason PVM build ${{ github.run_number }}
+          files: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
+          fail_on_unmatched_files: true
+          overwrite_files: true
+          make_latest: true
