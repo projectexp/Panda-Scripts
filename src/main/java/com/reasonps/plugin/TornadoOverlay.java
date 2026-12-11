@@ -64,11 +64,6 @@ public final class TornadoOverlay extends Overlay
 			graphics.drawPolygon(tile);
 		}
 
-		if (!config.tornadoTimerShowText())
-		{
-			return null;
-		}
-
 		String label = Integer.toString(remaining);
 		Font previousFont = graphics.getFont();
 		graphics.setFont(previousFont.deriveFont(Font.BOLD, (float) Math.max(10, Math.min(30, config.tornadoTimerSize()))));
@@ -78,12 +73,6 @@ public final class TornadoOverlay extends Overlay
 			int width = graphics.getFontMetrics().stringWidth(label);
 			int ascent = graphics.getFontMetrics().getAscent();
 			int height = graphics.getFontMetrics().getHeight();
-			if (config.tornadoTimerShowBackground())
-			{
-				graphics.setColor(new Color(0, 0, 0, 220));
-				graphics.fillRoundRect(text.getX() - 6, text.getY() - ascent - 4,
-					width + 12, height + 8, 6, 6);
-			}
 			graphics.setColor(new Color(0, 0, 0, 255));
 			graphics.setStroke(new BasicStroke(3.0f));
 			graphics.drawString(label, text.getX() - 1, text.getY() + 1);
