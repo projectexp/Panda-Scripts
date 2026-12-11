@@ -106,8 +106,8 @@ final class ClientCompat
 								// their anchor tile lets the route planner walk into the
 								// side of a large tree even though its origin is clear.
 								WorldPoint origin = object.getWorldLocation();
-								int sizeX = Math.max(1, object.getSizeX());
-								int sizeY = Math.max(1, object.getSizeY());
+								int sizeX = Math.max(1, object.sizeX());
+								int sizeY = Math.max(1, object.sizeY());
 								for (int dx = 0; dx < sizeX; dx++)
 								{
 									for (int dy = 0; dy < sizeY; dy++)
