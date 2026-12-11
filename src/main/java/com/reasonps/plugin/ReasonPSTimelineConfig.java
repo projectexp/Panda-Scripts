@@ -17,4 +17,27 @@ public interface ReasonPSTimelineConfig extends Config
     {
         return false;
     }
+
+    @ConfigItem(
+        keyName = "recordVideo",
+        name = "Record client video",
+        description = "Capture the visible game client, including enabled developer overlays, alongside tick data",
+        position = 1
+    )
+    default boolean recordVideo()
+    {
+        return true;
+    }
+
+    @ConfigItem(
+        keyName = "videoFps",
+        name = "Video frame rate",
+        description = "Frames captured per second (1 to 10). Higher values use more disk space.",
+        position = 2
+    )
+    default int videoFps()
+    {
+        return 5;
+    }
+
 }
