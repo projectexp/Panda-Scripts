@@ -219,6 +219,15 @@ public final class DodgeAttackTask implements Task
 		handleConsumables();
 		applyProjectilePrayers();
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
+		// Do not keep following an old escape destination after the tornado (and
+		// any other tracked hazard) has expired or disappeared.
+		if (danger.isEmpty() && tornadoDisplayLocation == null)
+		{
+			escapeTarget = null;
+			dodgeAnchor = null;
+			stalledTicks = 0;
+			failedEscapeTiles.clear();
+		}
 		updatePostBossLoot(me);
 		dangerTiles = danger.size();
 		matchedNpcs = 0;
@@ -250,7 +259,8 @@ public final class DodgeAttackTask implements Task
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
-			boolean dodgeRequired = danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null;
+			boolean dodgeRequired = danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null
+				&& (!danger.isEmpty() || tornadoDisplayLocation != null);
 			if (dodgeRequired && dodgeAnchor == null) dodgeAnchor = here;
 			if (!dodgeRequired) dodgeAnchor = null;
 			if (dodgeRequired)
@@ -405,38 +415,60 @@ public final class DodgeAttackTask implements Task
 
 	private MenuAction groundItemTakeAction(ItemComposition definition)
 	{
-		if (definition != null)
+		if (definition == null)
 		{
-			try
+			return null;
+		}
+
+		MenuAction[] options = {
+			MenuAction.GROUND_ITEM_FIRST_OPTION,
+			MenuAction.GROUND_ITEM_SECOND_OPTION,
+			MenuAction.GROUND_ITEM_THIRD_OPTION,
+			MenuAction.GROUND_ITEM_FOURTH_OPTION,
+			MenuAction.GROUND_ITEM_FIFTH_OPTION
+		};
+
+		// RSPS clients often expose ground actions on an implementation class
+		// rather than the RuneLite ItemComposition interface. Search declared
+		// methods as well as inherited public methods to find the real Take slot.
+		Class<?> type = definition.getClass();
+		while (type != null)
+		{
+			for (Method method : type.getDeclaredMethods())
 			{
-				Method method = definition.getClass().getMethod("getGroundActions");
-				Object value = method.invoke(definition);
-				if (value instanceof String[])
+				String methodName = method.getName().toLowerCase(Locale.ROOT);
+				if (!(methodName.equals("getgroundactions") || methodName.equals("getgrounditemactions")
+					|| methodName.equals("getgroundoptions")) || method.getParameterCount() != 0)
 				{
-					String[] actions = (String[]) value;
-					MenuAction[] options = {
-						MenuAction.GROUND_ITEM_FIRST_OPTION,
-						MenuAction.GROUND_ITEM_SECOND_OPTION,
-						MenuAction.GROUND_ITEM_THIRD_OPTION,
-						MenuAction.GROUND_ITEM_FOURTH_OPTION,
-						MenuAction.GROUND_ITEM_FIFTH_OPTION
-					};
-					for (int i = 0; i < actions.length && i < options.length; i++)
+					continue;
+				}
+				try
+				{
+					method.setAccessible(true);
+					Object value = method.invoke(definition);
+					if (value instanceof String[])
 					{
-						if ("Take".equalsIgnoreCase(actions[i]))
+						String[] actions = (String[]) value;
+						for (int i = 0; i < actions.length && i < options.length; i++)
 						{
-							return options[i];
+							if ("Take".equalsIgnoreCase(actions[i]))
+							{
+								return options[i];
+							}
 						}
+						return null;
 					}
-					return null;
+				}
+				catch (ReflectiveOperationException | RuntimeException ignored)
+				{
+					// Try another supported accessor before giving up safely.
 				}
 			}
-			catch (ReflectiveOperationException ignored)
-			{
-				// Fall through to the standard RuneLite first ground-item option.
-			}
+			type = type.getSuperclass();
 		}
-		return MenuAction.GROUND_ITEM_FIRST_OPTION;
+
+		// Do not guess: the first ground-item option is Examine on some RSPSes.
+		return null;
 	}
 
 	private boolean isInCombat()
@@ -886,7 +918,7 @@ public final class DodgeAttackTask implements Task
 		LocalPoint anchorLocal = dodgeAnchor == null ? null : LocalPoint.fromWorld(client, dodgeAnchor);
 		int anchorX = anchorLocal == null ? sx : anchorLocal.getSceneX();
 		int anchorY = anchorLocal == null ? sy : anchorLocal.getSceneY();
-		int radius = Math.min(3, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3));
+		int radius = Math.min(6, Math.max(5, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
 		// Search a wider area so a nearby hazard does not force the player
 		// into a short route along the arena wall.
 		int minSearchX = anchorX - 5;
@@ -918,7 +950,7 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (d >= 2 && d <= 3 && !danger.contains(wp) && !failedTiles.contains(wp)
+				if (d >= 3 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
 					&& twoTilesAheadOfTornado(wp, me.getWorldLocation())
 					&& insideBoundary(wp, boundaryObjects) && !wp.equals(lastEscapeTarget))
 				{
