@@ -75,13 +75,25 @@ public class ReasonPSTimelinePlugin extends Plugin
             return;
         }
 
-        if (config.recordingEnabled())
+        if ("recordingEnabled".equals(event.getKey()))
         {
-            recorder.start();
+            if (config.recordingEnabled())
+            {
+                recorder.start(config.recordVideo(), config.videoFps());
+            }
+            else
+            {
+                recorder.stop();
+            }
         }
-        else
+        else if (("recordVideo".equals(event.getKey()) || "videoFps".equals(event.getKey()))
+            && recorder.isRecording())
         {
             recorder.stop();
+            if (config.recordingEnabled())
+            {
+                recorder.start(config.recordVideo(), config.videoFps());
+            }
         }
     }
 
