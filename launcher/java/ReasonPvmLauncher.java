@@ -234,7 +234,7 @@ public final class ReasonPvmLauncher {
                 for(String name:assets.keySet()) Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
                 Files.createDirectories(SETTINGS_DIR); Files.writeString(tagFile,tag);
                 publish("PLUGINS UPDATED: "+tag);
-                if(setting("launchAfterUpdate",true)) SwingUtilities.invokeLater(this::launchClient);
+                if(setting("launchAfterUpdate",true)) SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient);
                 return null;
             }
             protected void process(java.util.List<String> chunks){if(!chunks.isEmpty())status.setText(chunks.get(chunks.size()-1));}
