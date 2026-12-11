@@ -6,6 +6,8 @@ import java.awt.Font;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.NPC;
@@ -20,6 +22,7 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 	private final Client client;
 	private final ReasonPVMDevToolsConfig config;
 	private long ticks;
+	private final Deque<String> recentProjectiles = new ArrayDeque<>();
 
 	@Inject
 	public ReasonPVMDevToolsOverlay(Client client, ReasonPVMDevToolsConfig config)
@@ -32,6 +35,28 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 	public void onGameTick()
 	{
 		ticks++;
+		while (!recentProjectiles.isEmpty())
+		{
+			String entry = recentProjectiles.peekFirst();
+			long eventTick = Long.parseLong(entry.substring(0, entry.indexOf(':')));
+			if (ticks - eventTick > 5)
+			{
+				recentProjectiles.removeFirst();
+			}
+			else
+			{
+				break;
+			}
+		}
+	}
+
+	public void onProjectileSpawned(int projectileId)
+	{
+		recentProjectiles.addLast(ticks + ":" + projectileId);
+		while (recentProjectiles.size() > 30)
+		{
+			recentProjectiles.removeFirst();
+		}
 	}
 
 	@Override
@@ -62,6 +87,28 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 				lines.add("Player: " + player.getName());
 				lines.add("World: " + point.getX() + ", " + point.getY() + ", plane " + point.getPlane());
 				lines.add("Animation: " + player.getAnimation() + " | Pose: " + player.getPoseAnimation());
+			}
+		}
+
+		if (config.showProjectiles())
+		{
+			lines.add("Projectile IDs (recent):");
+			int shown = 0;
+			for (java.util.Iterator<String> it = recentProjectiles.descendingIterator(); it.hasNext(); )
+			{
+				String entry = it.next();
+				int separator = entry.indexOf(':');
+				long eventTick = Long.parseLong(entry.substring(0, separator));
+				int projectileId = Integer.parseInt(entry.substring(separator + 1));
+				lines.add("  ID " + projectileId + " (tick " + eventTick + ")");
+				if (++shown >= Math.max(1, Math.min(30, config.projectileLimit())))
+				{
+					break;
+				}
+			}
+			if (shown == 0)
+			{
+				lines.add("  No recent projectiles");
 			}
 		}
 
