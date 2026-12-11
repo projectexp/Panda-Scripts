@@ -6,6 +6,7 @@ import com.reasonps.plugin.task.TaskManager;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.callback.ClientThread;
@@ -84,6 +85,16 @@ public class ReasonPSPlugin extends Plugin
 		if (task != null && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
 		{
 			task.onChatMessage(event.getMessage());
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		DodgeAttackTask task = activeTask;
+		if (task != null && event.getActor() == client.getLocalPlayer())
+		{
+			task.onPlayerHit();
 		}
 	}
 
