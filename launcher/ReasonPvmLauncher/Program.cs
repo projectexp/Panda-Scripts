@@ -39,6 +39,7 @@ internal sealed class LauncherForm : Form
     private readonly Button launchButton;
     private string selectedClient = "ReasonPS";
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
+    private readonly Dictionary<string, Panel> clientCards = new();
     private readonly ProgressBar progress = new()
     {
         Style = ProgressBarStyle.Marquee,
@@ -346,6 +347,119 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 picture.Image = new Bitmap(logo);
             FindReasonLogoPictures(child, logo);
         }
+    }
+
+
+    private void LaunchSelectedClient()
+    {
+        if (string.Equals(selectedClient, "ReasonPS", StringComparison.OrdinalIgnoreCase))
+        {
+            LaunchClient();
+            return;
+        }
+
+        var urls = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Ferox"] = "https://ferox.is/download",
+            ["Near Reality"] = "https://play.near-reality.com/",
+            ["Orion"] = "https://orion.ps/",
+            ["Roat Pkz"] = "https://roatpkz.com/download/",
+            ["Amascut"] = "https://amascut.com/play"
+        };
+        if (!urls.TryGetValue(selectedClient, out var url))
+            return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            SetStatus($"OPENED {selectedClient.toUpperCase()} DOWNLOAD PAGE".ToUpperInvariant());
+        }
+        catch (Exception ex)
+        {
+            SetStatus("COULD NOT OPEN CLIENT PAGE");
+            MessageBox.Show(this, ex.Message, "Panda Scripts", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private async Task LoadClientIconsAsync()
+    {
+        using var http = new HttpClient();
+        foreach (var item in new[]
+        {
+            ("ReasonPS", "reasonps.com"), ("Ferox", "ferox.is"),
+            ("Near Reality", "play.near-reality.com"), ("Orion", "orion.ps"),
+            ("Roat Pkz", "roatpkz.com"), ("Amascut", "amascut.com")
+        })
+        {
+            try
+            {
+                var bytes = await http.GetByteArrayAsync($"https://www.google.com/s2/favicons?domain={Uri.EscapeDataString(item.Item2)}&sz=128");
+                using var stream = new MemoryStream(bytes);
+                using var decoded = Image.FromStream(stream);
+                if (clientIconPictures.TryGetValue(item.Item1, out var picture))
+                    picture.Image = new Bitmap(decoded);
+            }
+            catch (Exception ex) { Debug.WriteLine($"Could not load {item.Item1} icon: {ex.Message}"); }
+        }
+    }
+
+    private Control CreateClientCard(string name, string domain, string downloadPage, string description)
+    {
+        var card = new Panel
+        {
+            Width = 242, Height = 190, Margin = new Padding(0, 0, 16, 16),
+            BackColor = SurfaceColor, Padding = new Padding(14), Cursor = Cursors.Hand
+        };
+        var icon = new PictureBox
+        {
+            Left = 14, Top = 14, Width = 42, Height = 42,
+            SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent
+        };
+        clientIconPictures[name] = icon;
+        card.Controls.Add(icon);
+        card.Controls.Add(new Label
+        {
+            Text = name, Left = 14, Top = 67, Width = 210, Height = 26,
+            ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
+        });
+        card.Controls.Add(new Label
+        {
+            Text = description, Left = 14, Top = 96, Width = 210, Height = 34,
+            ForeColor = MutedColor, Font = new Font("Segoe UI", 8),
+        });
+        var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
+            name == selectedClient ? Color.FromArgb(67, 42, 94) : Color.FromArgb(35, 48, 68),
+            name == selectedClient ? Color.FromArgb(215, 177, 255) : Color.White, 210, 32);
+        select.Left = 14;
+        select.Top = 145;
+        select.Click += (_, _) => SelectClient(name);
+        card.Controls.Add(select);
+        card.Tag = (name, domain, downloadPage);
+        clientCards[name] = card;
+        card.Click += (_, _) => SelectClient(name);
+        foreach (Control child in card.Controls)
+            child.Click += (_, _) => SelectClient(name);
+        return card;
+    }
+
+    private void SelectClient(string name)
+    {
+        selectedClient = name;
+        launchButton.Text = name == "ReasonPS" ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE";
+        foreach (var pair in clientCards)
+        {
+            foreach (Control child in pair.Value.Controls)
+            {
+                if (child is Button button)
+                {
+                    button.Text = pair.Key == name ? "SELECTED" : "SELECT CLIENT";
+                    button.BackColor = pair.Key == name ? Color.FromArgb(67, 42, 94) : Color.FromArgb(35, 48, 68);
+                    button.ForeColor = pair.Key == name ? Color.FromArgb(215, 177, 255) : Color.White;
+                }
+            }
+            pair.Value.Invalidate();
+        }
+        SetStatus(name == "ReasonPS" ? "REASONPS SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
     }
 
     private void DrawPanda(Graphics graphics, Rectangle bounds)
