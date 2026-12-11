@@ -268,7 +268,7 @@ public final class DodgeAttackTask implements Task
 			}
 			// Use the live local-player tile as the decision point. Start moving as soon
 			// as the tornado's true tile is three tiles away (including diagonals).
-			boolean tornadoTooClose = chebyshevDistance(here, tornadoDisplayLocation) <= 3;
+			boolean tornadoTooClose = anyTornadoWithinThreeTiles(here);
 			boolean dodgeRequired = tornadoTooClose || danger.contains(here)
 				|| (escapeTarget != null && tornadoDisplayLocation != null);
 			if (dodgeRequired && dodgeAnchor == null)
@@ -1182,13 +1182,32 @@ public final class DodgeAttackTask implements Task
 		{
 			return true;
 		}
-		WorldPoint tornado = tornadoDisplayLocation;
-		WorldPoint projected = tornadoCentre;
-		boolean clearOfTrueTile = tornado == null || tornado.getPlane() != candidate.getPlane()
-			|| chebyshevDistance(candidate, tornado) >= 3;
-		boolean clearOfProjectedTile = projected == null || projected.getPlane() != candidate.getPlane()
-			|| chebyshevDistance(candidate, projected) >= 3;
-		return clearOfTrueTile && clearOfProjectedTile;
+		// Every live tornado matters, not just the nearest one used for the
+		// overlay. hazardCentres contains each tornado's true centre and its
+		// predicted position, so an escape tile cannot be safe from one tornado
+		// while placing the player directly beside another.
+		for (WorldPoint hazard : hazardCentres)
+		{
+			if (hazard != null && hazard.getPlane() == candidate.getPlane()
+				&& chebyshevDistance(candidate, hazard) < 3)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private boolean anyTornadoWithinThreeTiles(WorldPoint player)
+	{
+		for (WorldPoint hazard : hazardCentres)
+		{
+			if (hazard != null && hazard.getPlane() == player.getPlane()
+				&& chebyshevDistance(player, hazard) <= 3)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
