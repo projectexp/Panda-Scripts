@@ -36,7 +36,7 @@ jobs:
           retention-days: 30
 
       - name: Publish public plugin download
-        if: github.event_name == 'push' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
         uses: softprops/action-gh-release@v2
         with:
           repository: projectexp/ReasonPVM-Downloads
