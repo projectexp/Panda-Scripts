@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 
 namespace ReasonPvmLauncher;
 
@@ -38,6 +39,10 @@ internal sealed class LauncherForm : Form
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
     private string selectedClient = "ReasonPS";
+    private TextBox? updateNotesTextBox;
+    private Label? selectedClientLabel;
+    private PictureBox? livePreviewPicture;
+    private Label? previewStatusLabel;
     private Panel? brandMark;
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly Dictionary<string, Panel> clientCards = new();
@@ -195,90 +200,59 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(24, 30, 20, 24) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 142 };
-        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(42, 49, 56),            BackgroundImageLayout = ImageLayout.Zoom };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
+        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 4, AutoSize = true, Font = new Font("Segoe UI Semibold", 13, FontStyle.Bold), ForeColor = Color.White });
+        var mark = new Panel { Left = 0, Top = 48, Width = 194, Height = 112, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
-        brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
-        brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
-        var brandArtwork = new PictureBox { Left = 0, Top = 58, Width = 194, Height = 72, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
-        brand.Controls.Add(brandArtwork);
         sidebar.Controls.Add(brand);
 
-        var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
-        sidebar.Controls.Add(navCaption);        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };        var overviewNav = NavButton("⌂   Overview", true);
-        var clientsNav = NavButton("▦   My clients", false);
+        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
+        var overviewNav = NavButton("⌂   Overview", true);
+        var clientsNav = NavButton("▦   My Clients", false);
+        var updatesNav = NavButton("↻   Update Read Me", false);
         var settingsNav = NavButton("⚙   Settings", false);
-        nav.Controls.Add(overviewNav);
-        nav.Controls.Add(clientsNav);
-        nav.Controls.Add(settingsNav);
+        nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
         sidebar.Controls.Add(nav);
 
-        var sidebarBottom = new Panel { Dock = DockStyle.Bottom, Height = 78 };
-        sidebarBottom.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold) });
-        sidebarBottom.Controls.Add(new Label { Text = "Built for your next adventure.", Left = 0, Top = 25, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8) });
-        sidebar.Controls.Add(sidebarBottom);
+        var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
+        var header = new Panel { Dock = DockStyle.Top, Height = 74 };
+        header.Controls.Add(new Label { Text = "Select a client below", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 18, FontStyle.Bold) });
+        var pageHost = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor };
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = Color.Transparent };
+        statusLabel.Left = 0; statusLabel.Top = 0; statusLabel.Width = 700; statusLabel.Height = 25;
+        progress.Left = 0; progress.Top = 34; progress.Width = 650;
+        progressPercentLabel.Left = 660; progressPercentLabel.Top = 27;
+        footer.Controls.Add(statusLabel); footer.Controls.Add(progress); footer.Controls.Add(progressPercentLabel);
 
-        var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(40, 30, 40, 30), AutoScroll = true };
-        var topBar = new Panel { Dock = DockStyle.Top, Height = 72 };
-        topBar.Controls.Add(new Label { Text = "GAME HUB", Left = 0, Top = 0, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9, FontStyle.Bold) });
-        topBar.Controls.Add(new Label { Text = "Your games. Your setup. One place.", Left = 0, Top = 22, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 13, FontStyle.Bold) });
-        var onlineDot = new Panel { Width = 8, Height = 8, BackColor = Color.FromArgb(137, 157, 170), Left = 0, Top = 5 };
-        var topStatus = new Label { Text = "LAUNCHER READY", AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), Left = 14, Top = 0 };
-        var statusWrap = new Panel { Dock = DockStyle.Right, Width = 135 };
-        statusWrap.Controls.Add(onlineDot);
-        statusWrap.Controls.Add(topStatus);
-        topBar.Controls.Add(statusWrap);
-
-        var content = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoScroll = true,
-            BackColor = BackgroundColor,
-            Padding = new Padding(0, 16, 0, 18)
-        };
-
-        var hero = new GradientPanel
-        {
-            Width = 780,
-            Height = 282,
-            Margin = new Padding(0, 0, 0, 30),
-            Padding = new Padding(36),
-            Radius = 18
-        };
-        hero.Controls.Add(new Label { Text = "FEATURED CLIENT", Left = 36, Top = 34, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-        hero.Controls.Add(new Label { Text = "ReasonPS", Left = 35, Top = 78, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 27, FontStyle.Bold) });
-        hero.Controls.Add(new Label { Text = "Your current RuneScape private server setup.", Left = 38, Top = 132, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 10) });
-        hero.Controls.Add(new Label { Text = "PLUGIN UPDATES  •  CLIENT LAUNCH", Left = 38, Top = 170, AutoSize = true, ForeColor = Color.FromArgb(139, 160, 179), Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-        updateLaunchButton.Left = 36;
-        updateLaunchButton.Top = 218;
-        launchButton.Left = 228;
-        launchButton.Top = 218;
-        hero.Controls.Add(updateLaunchButton);
-        hero.Controls.Add(launchButton);
-
-        var emblem = CreateReasonLogo(190, 190);
-        emblem.Left = 560;
-        emblem.Top = 44;
-        emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
+        var hero = new GradientPanel { Left = 0, Top = 8, Width = 780, Height = 240, Padding = new Padding(30), Radius = 18, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
+        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 25, FontStyle.Bold) };
+        hero.Controls.Add(selectedClientLabel);
+        hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f) });
+        updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
+        launchButton.Left = 224; launchButton.Top = 170;
+        hero.Controls.Add(updateLaunchButton); hero.Controls.Add(launchButton);
+        var emblem = CreateReasonLogo(150, 150);
+        emblem.Left = 570; emblem.Top = 42; emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         hero.Controls.Add(emblem);
+        overviewPage.Controls.Add(hero);
+        overviewPage.Controls.Add(new Label { Text = "Choose a client from My Clients to make it the selected client.", Left = 2, Top = 270, Width = 760, Height = 34, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
 
-        var clientsTitle = new Panel { Width = 780, Height = 46, Margin = new Padding(0, 0, 0, 14) };
-        clientsTitle.Controls.Add(new Label { Text = "YOUR CLIENTS", Left = 0, Top = 0, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
-        clientsTitle.Controls.Add(new Label { Text = "1 CONFIGURED", Left = 650, Top = 3, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-
-        var clientGrid = new FlowLayoutPanel
-        {
-            Width = 780, Height = 430, Margin = new Padding(0, 0, 0, 28),
-            FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
-            AutoScroll = false, BackColor = BackgroundColor, Padding = new Padding(0, 2, 0, 2)
-        };
+        var clientsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true, Visible = false };
+        clientsPage.Controls.Add(new Label { Text = "MY CLIENTS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 210, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(14) };
+        livePreviewPicture = new PictureBox { Left = 14, Top = 14, Width = 290, Height = 180, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
+        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "No open client detected", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
+        previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
+        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "When a supported game client is open, a small preview will appear here.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        clientsPage.Controls.Add(previewPanel);
+        var clientGrid = new FlowLayoutPanel { Left = 0, Top = 278, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
         {
-            ("ReasonPS", "reasonps.com", "https://reasonps.com/", "Your current default client"),
+            ("ReasonPS", "reasonps.com", "https://reasonps.com/", "Your configured client"),
             ("Ferox", "ferox.is", "https://ferox.is/download", "Official Windows downloads"),
             ("Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Official launcher downloads"),
             ("Orion", "orion.ps", "https://orion.ps/", "Official website"),
@@ -287,56 +261,63 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         };
         foreach (var client in clientDefinitions)
             clientGrid.Controls.Add(CreateClientCard(client.Item1, client.Item2, client.Item3, client.Item4));
+        clientsPage.Controls.Add(clientGrid);
 
-        overviewNav.Click += (_, _) => main.AutoScrollPosition = Point.Empty;
-        clientsNav.Click += (_, _) => content.ScrollControlIntoView(clientGrid);
-        settingsNav.Click += (_, _) => ShowSettingsDialog();
+        var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
+        updatesPage.Controls.Add(new Label { Text = "UPDATE READ ME", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        updatesPage.Controls.Add(new Label { Text = "Recent plugin features, changes and logic updates.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
+        refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        updatesPage.Controls.Add(refreshNotes);
+        updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select Update Read Me to load the latest changes." };
+        updatesPage.Controls.Add(updateNotesTextBox);
+        refreshNotes.Click += async (_, _) => await LoadUpdateNotesIntoPageAsync();
 
-        var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 18) };
-        var tools = new FlowLayoutPanel { Width = 780, Height = 76, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
-        var folderButton = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
-        folderButton.Click += (_, _) => OpenPluginFolder();
-        var clientFolderButton = MakeButton("OPEN CLIENT FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 44);
-        clientFolderButton.Click += (_, _) => OpenClientFolder();
-        var readMeButton = MakeButton("UPDATE READ ME", Color.FromArgb(48, 57, 66), Color.White, 170, 44);
-        readMeButton.Click += async (_, _) => await ShowUpdateReadMeAsync();
-        tools.Controls.Add(folderButton); tools.Controls.Add(clientFolderButton); tools.Controls.Add(readMeButton);
+        var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
+        settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
+        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
-        var statusPanel = new Panel { Width = 780, Height = 34, BackColor = Color.FromArgb(34, 40, 47), Margin = new Padding(0, 0, 0, 20) };
-        statusLabel.Left = 14; statusLabel.Top = 0; statusLabel.Width = 720; statusLabel.Height = 34;
-        statusPanel.Controls.Add(statusLabel);
-        var progressPanel = new Panel { Width = 780, Height = 30, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 10) };
-        progress.Left = 14; progress.Top = 10; progress.Width = 650;
-        progressPercentLabel.Left = 674; progressPercentLabel.Top = 2;
-        progressPanel.Controls.Add(progress); progressPanel.Controls.Add(progressPercentLabel);
-
-        content.Controls.Add(hero);
-        content.Controls.Add(statusPanel);
-        content.Controls.Add(clientsTitle);
-        content.Controls.Add(clientGrid);
-        content.Controls.Add(toolsTitle);
-        content.Controls.Add(tools);
-        content.Controls.Add(progressPanel);
-
-        main.Controls.Add(content);
-        main.Controls.Add(topBar);
-        Controls.Add(main);
-        Controls.Add(sidebar);
-
-        main.Resize += (_, _) =>
+        pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
+        void ShowPage(Panel page)
         {
-            var width = Math.Max(700, main.ClientSize.Width - 80);
+            overviewPage.Visible = page == overviewPage;
+            clientsPage.Visible = page == clientsPage;
+            updatesPage.Visible = page == updatesPage;
+            settingsPage.Visible = page == settingsPage;
+            page.BringToFront();
+            foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (settingsNav, settingsPage) })
+            {
+                item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(52, 61, 69) : Color.Transparent;
+                item.Item1.ForeColor = item.Item2 == page ? Color.FromArgb(220, 227, 232) : MutedColor;
+            }
+            if (page == updatesPage && updateNotesTextBox?.Text.StartsWith("Select Update") == true)
+                _ = LoadUpdateNotesIntoPageAsync();
+            if (page == clientsPage) UpdateClientPreview();
+        }
+        overviewNav.Click += (_, _) => ShowPage(overviewPage);
+        clientsNav.Click += (_, _) => ShowPage(clientsPage);
+        updatesNav.Click += (_, _) => ShowPage(updatesPage);
+        settingsNav.Click += (_, _) => ShowPage(settingsPage);
+
+        pageHost.Resize += (_, _) =>
+        {
+            var width = Math.Max(620, pageHost.ClientSize.Width);
             hero.Width = width;
-            clientsTitle.Width = width;
+            previewPanel.Width = width;
             clientGrid.Width = width;
-            tools.Width = width;
-            statusPanel.Width = width;
-            progressPanel.Width = width;
-            emblem.Left = Math.Max(470, hero.ClientSize.Width - 230);
-
+            updateNotesTextBox.Width = width;
+            updateNotesTextBox.Height = Math.Max(300, pageHost.ClientSize.Height - 90);
+            emblem.Left = Math.Max(450, hero.ClientSize.Width - 210);
         };
-    }
+        var previewTimer = new System.Windows.Forms.Timer { Interval = 1800 };
+        previewTimer.Tick += (_, _) => { if (clientsPage.Visible) UpdateClientPreview(); };
+        previewTimer.Start();
+        FormClosed += (_, _) => previewTimer.Stop();
 
+        main.Controls.Add(pageHost); main.Controls.Add(footer); main.Controls.Add(header);
+        Controls.Add(main); Controls.Add(sidebar);
+    }
 
     private Icon CreatePandaIcon()
     {
