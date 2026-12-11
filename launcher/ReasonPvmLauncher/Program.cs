@@ -29,6 +29,8 @@ internal sealed class LauncherForm : Form
     private readonly string clientJarPath;
     private readonly string pluginDirectory;
     private int? reasonPsClientProcessId;
+    private const string EventViewerAccessCode = "REASONPVM-7264";
+    private bool eventViewerUnlocked;
     private readonly Label statusLabel = new()
     {
         AutoSize = false,
@@ -226,7 +228,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var updatesNav = NavButton("↻   Update Read Me", false);
         var replayNav = NavButton("▶   Replay Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
-        nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(replayNav); nav.Controls.Add(settingsNav);
+        nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
         sidebar.Controls.Add(nav);
 
         var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
@@ -346,6 +348,50 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         openRecordingsFolder.Click += (_, _) => OpenLocalFolder(Path.Combine(reasonHome, "panda-scripts", "recordings"));
         settingsPage.Controls.Add(openRecordingsFolder);
 
+        settingsPage.Controls.Add(new Label { Text = "RESTRICTED EVENT VIEWER", Left = 0, Top = 310, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
+        settingsPage.Controls.Add(new Label { Text = "Enter the master access key to reveal Event Viewer. Access lasts until the launcher closes or you lock it.", Left = 0, Top = 340, Width = 760, Height = 42, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        var eventViewerCodeBox = new TextBox { Left = 0, Top = 390, Width = 260, Height = 34, UseSystemPasswordChar = true, BorderStyle = BorderStyle.FixedSingle, BackColor = SurfaceColor, ForeColor = Color.White, Font = new Font("Segoe UI", 10) };
+        settingsPage.Controls.Add(eventViewerCodeBox);
+        var unlockEventViewer = MakeButton("UNLOCK EVENT VIEWER", AccentColor, Color.FromArgb(8, 25, 23), 190, 36);
+        unlockEventViewer.Left = 274; unlockEventViewer.Top = 388;
+        settingsPage.Controls.Add(unlockEventViewer);
+        var lockEventViewer = MakeButton("LOCK EVENT VIEWER", Color.FromArgb(48, 57, 66), Color.White, 170, 36);
+        lockEventViewer.Left = 0; lockEventViewer.Top = 438; lockEventViewer.Visible = false;
+        settingsPage.Controls.Add(lockEventViewer);
+
+        unlockEventViewer.Click += (_, _) =>
+        {
+            if (!string.Equals(eventViewerCodeBox.Text, EventViewerAccessCode, StringComparison.Ordinal))
+            {
+                eventViewerCodeBox.Clear();
+                MessageBox.Show(this, "That access key is not correct.", "Event Viewer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            eventViewerUnlocked = true;
+            eventViewerCodeBox.Clear();
+            nav.Controls.Add(replayNav);
+            replayNav.Visible = true;
+            nav.Height = 300;
+            lockEventViewer.Visible = true;
+            unlockEventViewer.Enabled = false;
+            eventViewerCodeBox.Enabled = false;
+            SetStatus("EVENT VIEWER UNLOCKED FOR THIS SESSION");
+            ShowPage(settingsPage);
+        };
+        lockEventViewer.Click += (_, _) =>
+        {
+            eventViewerUnlocked = false;
+            nav.Controls.Remove(replayNav);
+            replayNav.Visible = false;
+            nav.Height = 250;
+            lockEventViewer.Visible = false;
+            unlockEventViewer.Enabled = true;
+            eventViewerCodeBox.Enabled = true;
+            ShowPage(settingsPage);
+            SetStatus("EVENT VIEWER LOCKED");
+        };
+
         pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(replayPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
         void ShowPage(Panel page)
         {
@@ -353,6 +399,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             clientsPage.Visible = page == clientsPage;
             updatesPage.Visible = page == updatesPage;
             settingsPage.Visible = page == settingsPage;
+            if (page == replayPage && !eventViewerUnlocked) page = settingsPage;
             replayPage.Visible = page == replayPage;
             page.BringToFront();
             foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (replayNav, replayPage), (settingsNav, settingsPage) })
@@ -369,7 +416,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsNav.Click += (_, _) => ShowPage(clientsPage);
         updatesNav.Click += (_, _) => ShowPage(updatesPage);
         settingsNav.Click += (_, _) => ShowPage(settingsPage);
-        replayNav.Click += (_, _) => ShowPage(replayPage);
+        replayNav.Click += (_, _) => { if (eventViewerUnlocked) ShowPage(replayPage); };
 
         pageHost.Resize += (_, _) =>
         {
