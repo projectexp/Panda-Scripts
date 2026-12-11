@@ -24,7 +24,7 @@ public interface ReasonPSConfig extends Config
 
 
 	@Range(min = 10, max = 30)
-	@ConfigItem(keyName = "tornadoTimerSize", name = "Tick timer size", description = "Adjust the size of the tornado tick number (10–30)", position = 20)
+	@ConfigItem(keyName = "tornadoTimerSize", name = "Timer text size", description = "Change the size of the number shown above the tornado (10–30)", position = 20)
 	default int tornadoTimerSize() { return 20; }
 
 
