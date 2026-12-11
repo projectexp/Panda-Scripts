@@ -349,29 +349,62 @@ public final class ReasonPvmLauncher {
             protected Map<String,ImageIcon> doInBackground() throws Exception {
                 Map<String,ImageIcon> result = new LinkedHashMap<>();
                 for (String[] item : CLIENTS) {
-                    try {
-                        String iconDomain = item[0].equals("Near Reality") ? "near-reality.com" : item[1];
-                        URI uri = URI.create("https://www.google.com/s2/favicons?domain_url=https://" + iconDomain + "&sz=128");
-                        HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
-                            .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
-                        HttpResponse<byte[]> response = http.send(request,HttpResponse.BodyHandlers.ofByteArray());
-                        if (response.statusCode() == 200) {
-                            Image image = ImageIO.read(new ByteArrayInputStream(response.body()));
-                            if (image != null) result.put(item[0],new ImageIcon(image.getScaledInstance(38,38,Image.SCALE_SMOOTH)));
-                        }
-                    } catch (Exception ignored) { }
+                    String name = item[0];
+                    String domain = name.equals("Near Reality") ? "near-reality.com" : item[1];
+                    Image image = fetchClientIcon("https://www.google.com/s2/favicons?domain=" + domain + "&sz=128");
+                    if (image == null) image = fetchClientIcon("https://icons.duckduckgo.com/ip3/" + domain + ".ico");
+                    if (image == null) image = fetchClientIcon("https://" + domain + "/favicon.ico");
+                    if (image != null) {
+                        result.put(name,new ImageIcon(image.getScaledInstance(42,42,Image.SCALE_SMOOTH)));
+                    } else {
+                        System.err.println("[Panda Scripts] Could not load client logo for " + name + " (" + domain + ")");
+                    }
                 }
                 return result;
             }
             protected void done() {
                 try {
-                    for (Map.Entry<String,ImageIcon> entry : get().entrySet()) {
-                        JLabel label = iconLabels.get(entry.getKey());
-                        if (label != null) { label.setText(""); label.setIcon(entry.getValue()); }
+                    Map<String,ImageIcon> loaded = get();
+                    for (String[] item : CLIENTS) {
+                        JLabel label = iconLabels.get(item[0]);
+                        if (label == null) continue;
+                        ImageIcon icon = loaded.get(item[0]);
+                        if (icon != null) {
+                            label.setText("");
+                            label.setIcon(icon);
+                        } else {
+                            label.setIcon(null);
+                            label.setText(item[0].equals("Near Reality") ? "NR" :
+                                item[0].equals("Roat Pkz") ? "RP" :
+                                item[0].equals("ReasonPS") ? "R" : item[0].substring(0,1));
+                            label.setForeground(new Color(215,177,255));
+                            label.setHorizontalAlignment(SwingConstants.CENTER);
+                            label.setOpaque(true);
+                            label.setBackground(new Color(47,28,72));
+                        }
                     }
-                } catch (Exception ignored) { }
+                } catch (Exception ex) {
+                    System.err.println("[Panda Scripts] Client logo loading failed: " + ex.getMessage());
+                }
             }
         }.execute();
+    }
+
+    private Image fetchClientIcon(String address) {
+        try {
+            HttpRequest request = HttpRequest.newBuilder(URI.create(address))
+                .timeout(Duration.ofSeconds(7))
+                .header("User-Agent","Mozilla/5.0 PandaScriptsLauncher/1.0")
+                .GET().build();
+            HttpResponse<byte[]> response = http.send(request,HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() != 200 || response.body().length < 100) return null;
+            try (ByteArrayInputStream input = new ByteArrayInputStream(response.body())) {
+                return ImageIO.read(input);
+            }
+        } catch (Exception ex) {
+            System.err.println("[Panda Scripts] Icon source failed (" + address + "): " + ex.getMessage());
+            return null;
+        }
     }
 
     private void loadSettings() {
