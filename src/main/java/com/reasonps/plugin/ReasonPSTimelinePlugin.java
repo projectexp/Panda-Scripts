@@ -121,7 +121,10 @@ public class ReasonPSTimelinePlugin extends Plugin
     {
         if (recorder != null && recorder.isRecording() && event.getProjectile() != null)
         {
-            recorder.recordEvent("projectile", "id=" + event.getProjectile().getId());
+            recorder.recordEvent("projectile", "id=" + event.getProjectile().getId()
+                + " x=" + event.getProjectile().getX()
+                + " y=" + event.getProjectile().getY()
+                + " z=" + event.getProjectile().getZ());
         }
     }
 
