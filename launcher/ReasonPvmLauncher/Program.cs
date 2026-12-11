@@ -18,17 +18,15 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private static readonly Color BackgroundColor = Color.FromArgb(11, 16, 27);
-    private static readonly Color SurfaceColor = Color.FromArgb(19, 27, 43);
-    private static readonly Color MutedColor = Color.FromArgb(151, 164, 185);
-    private static readonly Color AccentColor = Color.FromArgb(177, 92, 255);
+    private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
+    private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
+    private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
+    private static readonly Color AccentColor = Color.FromArgb(137, 157, 170);
 
     private readonly string reasonHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason");
     private readonly string javaPath;
     private readonly string clientJarPath;
     private readonly string pluginDirectory;
-    private readonly string settingsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PandaScripts");
-    private bool confirmUpdates = true;
     private readonly Label statusLabel = new()
     {
         AutoSize = false,
@@ -45,11 +43,14 @@ internal sealed class LauncherForm : Form
     private readonly Dictionary<string, Panel> clientCards = new();
     private readonly ProgressBar progress = new()
     {
-        Style = ProgressBarStyle.Marquee,
-        MarqueeAnimationSpeed = 28,
-        Visible = false,
-        Width = 180,
-        Height = 5
+        Style = ProgressBarStyle.Continuous, Minimum = 0, Maximum = 100, Value = 0,
+        Visible = false, Width = 650, Height = 7
+    };
+    private readonly Label progressPercentLabel = new()
+    {
+        Text = "0%", AutoSize = false, Width = 48, Height = 20,
+        ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold),
+        TextAlign = ContentAlignment.MiddleRight, Visible = false
     };
 
     public LauncherForm()
@@ -63,21 +64,21 @@ internal sealed class LauncherForm : Form
         Font = new Font("Segoe UI", 10);
         FormBorderStyle = FormBorderStyle.Sizable;
         DoubleBuffered = true;
+        Opacity = 0.97;
 
         javaPath = Path.Combine(reasonHome, "jre", "bin", "javaw.exe");
         clientJarPath = Path.Combine(reasonHome, "repository2", "client.jar");
         pluginDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason-local", ".runelite", "sideloaded-plugins");
-        LoadSettings();
         Icon = CreatePandaIcon();
 
         updateLaunchButton = MakeButton("INSTALL PLUGINS", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
-        launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
+        launchButton = MakeButton("PLAY", Color.FromArgb(55, 64, 73), Color.White, 150, 46);
         updateLaunchButton.Click += async (_, _) => await TogglePluginsAsync();
         launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
         BuildInterface();
         RefreshPluginButtonState();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); RefreshPluginButtonState(); };
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -183,9 +184,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(24, 30, 20, 24) };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(24, 30, 20, 24) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 142 };
-        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(30, 20, 45),
+        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(42, 49, 56),
             BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
@@ -197,8 +198,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
         sidebar.Controls.Add(navCaption);
-        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
-        var overviewNav = NavButton("⌂   Overview", true);
+        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };        var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My clients", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav);
@@ -215,7 +215,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var topBar = new Panel { Dock = DockStyle.Top, Height = 72 };
         topBar.Controls.Add(new Label { Text = "GAME HUB", Left = 0, Top = 0, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9, FontStyle.Bold) });
         topBar.Controls.Add(new Label { Text = "Your games. Your setup. One place.", Left = 0, Top = 22, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 13, FontStyle.Bold) });
-        var onlineDot = new Panel { Width = 8, Height = 8, BackColor = AccentColor, Left = 0, Top = 5 };
+        var onlineDot = new Panel { Width = 8, Height = 8, BackColor = Color.FromArgb(137, 157, 170), Left = 0, Top = 5 };
         var topStatus = new Label { Text = "LAUNCHER READY", AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), Left = 14, Top = 0 };
         var statusWrap = new Panel { Dock = DockStyle.Right, Width = 135 };
         statusWrap.Controls.Add(onlineDot);
@@ -287,27 +287,25 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var tools = new FlowLayoutPanel { Width = 780, Height = 76, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
         var folderButton = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
         folderButton.Click += (_, _) => OpenPluginFolder();
-        var clientFolderButton = MakeButton("OPEN CLIENT FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
+        var clientFolderButton = MakeButton("OPEN CLIENT FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 44);
         clientFolderButton.Click += (_, _) => OpenClientFolder();
-        tools.Controls.Add(folderButton);
-        tools.Controls.Add(clientFolderButton);
+        var readMeButton = MakeButton("UPDATE READ ME", Color.FromArgb(48, 57, 66), Color.White, 170, 44);
+        readMeButton.Click += async (_, _) => await ShowUpdateReadMeAsync();
+        tools.Controls.Add(folderButton); tools.Controls.Add(clientFolderButton); tools.Controls.Add(readMeButton);
 
-        var statusPanel = new Panel { Width = 780, Height = 54, BackColor = Color.FromArgb(15, 26, 39), Margin = new Padding(0, 4, 0, 0) };
-        statusLabel.Left = 14;
-        statusLabel.Top = 0;
-        statusLabel.Width = 720;
-        statusLabel.Height = 54;
+        var statusPanel = new Panel { Width = 780, Height = 58, BackColor = Color.FromArgb(34, 40, 47), Margin = new Padding(0, 0, 0, 24) };
+        statusLabel.Left = 14; statusLabel.Top = 2; statusLabel.Width = 720; statusLabel.Height = 25;
         statusPanel.Controls.Add(statusLabel);
-        progress.Left = 570;
-        progress.Top = 24;
-        statusPanel.Controls.Add(progress);
+        progress.Left = 14; progress.Top = 38; progress.Width = 650;
+        progressPercentLabel.Left = 674; progressPercentLabel.Top = 31;
+        statusPanel.Controls.Add(progress); statusPanel.Controls.Add(progressPercentLabel);
 
         content.Controls.Add(hero);
+        content.Controls.Add(statusPanel);
         content.Controls.Add(clientsTitle);
         content.Controls.Add(clientGrid);
         content.Controls.Add(toolsTitle);
         content.Controls.Add(tools);
-        content.Controls.Add(statusPanel);
 
         main.Controls.Add(content);
         main.Controls.Add(topBar);
@@ -397,8 +395,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private static void FindReasonLogoPictures(Control parent, Image logo)
     {
-        foreach (Control child in parent.Controls)
-        {
+        foreach (Control child in parent.Controls)        {
             if (child is PictureBox picture && picture.Image == null && picture.Width >= 70)
                 picture.Image = new Bitmap(logo);
             FindReasonLogoPictures(child, logo);
@@ -484,8 +481,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             ForeColor = MutedColor, Font = new Font("Segoe UI", 8),
         });
         var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
-            name == selectedClient ? Color.FromArgb(67, 42, 94) : Color.FromArgb(35, 48, 68),
-            name == selectedClient ? Color.FromArgb(215, 177, 255) : Color.White, 210, 32);
+            name == selectedClient ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66),
+            name == selectedClient ? Color.FromArgb(220, 227, 232) : Color.White, 210, 32);
         select.Left = 14;
         select.Top = 145;
         select.Click += (_, _) => SelectClient(name);
@@ -501,7 +498,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void SelectClient(string name)
     {
         selectedClient = name;
-        launchButton.Text = name == "ReasonPS" ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE";
+        launchButton.Text = name == "ReasonPS" ? "PLAY" : "OPEN DOWNLOAD PAGE";
         foreach (var pair in clientCards)
         {
             foreach (Control child in pair.Value.Controls)
@@ -509,8 +506,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 if (child is Button button)
                 {
                     button.Text = pair.Key == name ? "SELECTED" : "SELECT CLIENT";
-                    button.BackColor = pair.Key == name ? Color.FromArgb(67, 42, 94) : Color.FromArgb(35, 48, 68);
-                    button.ForeColor = pair.Key == name ? Color.FromArgb(215, 177, 255) : Color.White;
+                    button.BackColor = pair.Key == name ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66);
+                    button.ForeColor = pair.Key == name ? Color.FromArgb(220, 227, 232) : Color.White;
                 }
             }
             pair.Value.Invalidate();
@@ -541,71 +538,43 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         graphics.ResetTransform();
     }
 
-    private void LoadSettings()
-    {
-        try
-        {
-            Directory.CreateDirectory(settingsDirectory);
-            var file = Path.Combine(settingsDirectory, "launcher.properties");
-            if (!File.Exists(file)) return;
-            foreach (var line in File.ReadAllLines(file))
-            {
-                var parts = line.Split('=', 2);
-                if (parts.Length == 2 && parts[0].Trim().Equals("confirmUpdates", StringComparison.OrdinalIgnoreCase))
-                    confirmUpdates = bool.TryParse(parts[1].Trim(), out var value) ? value : true;
-            }
-        }
-        catch (Exception ex) { Debug.WriteLine("Launcher settings could not be loaded: " + ex.Message); }
-    }
-
-    private void SaveSettings()
-    {
-        try
-        {
-            Directory.CreateDirectory(settingsDirectory);
-            File.WriteAllText(Path.Combine(settingsDirectory, "launcher.properties"), "confirmUpdates=" + confirmUpdates.ToString().ToLowerInvariant());
-            SetStatus("SETTINGS SAVED");
-        }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, "Could not save settings: " + ex.Message, "Panda Scripts", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-    }
-
     private void ShowSettingsDialog()
     {
         using var dialog = new Form
         {
-            Text = "Panda Scripts Settings", Width = 430, Height = 230,
+            Text = "Settings", Width = 470, Height = 300,
             StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false, MinimizeBox = false, BackColor = BackgroundColor, ForeColor = Color.White
         };
-        var confirm = new CheckBox
+        dialog.Controls.Add(new Label
         {
-            Text = "Ask before installing plugin updates", Checked = confirmUpdates,
-            Left = 24, Top = 28, Width = 350, Height = 32,
-            ForeColor = Color.White, BackColor = BackgroundColor, Font = new Font("Segoe UI", 10)
-        };
-        var save = MakeButton("SAVE SETTINGS", AccentColor, Color.White, 150, 40);
-        save.Left = 24; save.Top = 92;
-        save.Click += (_, _) => { confirmUpdates = confirm.Checked; SaveSettings(); dialog.DialogResult = DialogResult.OK; dialog.Close(); };
-        dialog.Controls.Add(confirm);
-        dialog.Controls.Add(save);
+            Text = "LAUNCHER SETTINGS", Left = 24, Top = 24, Width = 400, Height = 28,
+            ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold)
+        });
+        dialog.Controls.Add(new Label
+        {
+            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\\n\\nUse Install / Uninstall Plugins to manage the ReasonPVM plugin set. Your other sideloaded plugins are not changed.\\n\\nUpdate Read Me shows the latest published plugin changes.",
+            Left = 24, Top = 66, Width = 405, Height = 155,
+            ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f)
+        });
+        var close = MakeButton("CLOSE", Color.FromArgb(48, 57, 66), Color.White, 110, 36);
+        close.Left = 24; close.Top = 224;
+        close.Click += (_, _) => dialog.Close();
+        dialog.Controls.Add(close);
         dialog.ShowDialog(this);
     }
 
     private static Button NavButton(string text, bool selected)
     {
         var button = new Button
-        {
-            Text = text,
+        {            Text = text,
             Width = 194,
             Height = 44,
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(10, 0, 0, 0),
-            BackColor = selected ? Color.FromArgb(47, 28, 72) : Color.Transparent,
-            ForeColor = selected ? AccentColor : MutedColor,
+            BackColor = selected ? Color.FromArgb(52, 61, 69) : Color.Transparent,
+            ForeColor = selected ? Color.FromArgb(190, 202, 211) : MutedColor,
             Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
             Margin = new Padding(0, 4, 0, 6),
             Cursor = Cursors.Hand
@@ -654,148 +623,177 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             : AccentColor;
     }
 
-    private async Task TogglePluginsAsync()
+    private async Task AutoUpdatePluginsAsync()
     {
-        if (AreAllPluginsInstalled())
-        {
-            var answer = MessageBox.Show(this,
-                "This will remove the ReasonPVM plugins installed by this launcher:\n\n" +
-                "• Argentavis\n• Timeline Recorder\n• Developer Tools\n\nContinue?",
-                "Uninstall ReasonPVM Plugins", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (answer != DialogResult.Yes) return;
-
-            SetBusy(true, "UNINSTALLING REASONPVM PLUGINS...");
-            try
-            {
-                if (Directory.Exists(pluginDirectory))
-                {
-                    foreach (var prefix in ManagedPluginPrefixes)
-                    {
-                        foreach (var file in Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar"))
-                            File.Delete(file);
-                    }
-                }
-
-                var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
-                var versionFile = Path.Combine(appData, "plugin-release.txt");
-                if (File.Exists(versionFile)) File.Delete(versionFile);
-
-                SetStatus("REASONPVM PLUGINS UNINSTALLED");
-                MessageBox.Show(this, "ReasonPVM plugins have been removed. Other plugins were left untouched.",
-                    "Plugins Uninstalled", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                SetStatus("UNINSTALL FAILED  •  CLOSE THE CLIENT FIRST");
-                MessageBox.Show(this, "Could not remove the plugins. Close the client and try again.\n\n" + ex.Message,
-                    "ReasonPVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                SetBusy(false, statusLabel.Text);
-                RefreshPluginButtonState();
-            }
-            return;
-        }
-
-        SetBusy(true, "CHECKING AVAILABLE PLUGINS...");
+        if (!AreAllPluginsInstalled()) return;
+        SetBusy(true, "CHECKING FOR PLUGIN UPDATES...");
         try
         {
             using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/3.0");
-            using var releaseResponse = await http.GetAsync(LatestReleaseApi);
-            releaseResponse.EnsureSuccessStatusCode();
-            using var release = await JsonDocument.ParseAsync(await releaseResponse.Content.ReadAsStreamAsync());
-
-            var releaseTag = release.RootElement.GetProperty("tag_name").GetString()
-                ?? throw new InvalidOperationException("The latest release tag is missing.");
-            var assets = release.RootElement.GetProperty("assets");
-            var requiredAssets = new List<(string Name, string Url, string Prefix)>();
-            foreach (var prefix in ManagedPluginPrefixes)
-            {
-                JsonElement found = default;
-                foreach (var candidate in assets.EnumerateArray())
-                {
-                    var name = candidate.GetProperty("name").GetString() ?? "";
-                    if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
-                        && name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
-                    {
-                        found = candidate;
-                        break;
-                    }
-                }
-
-                if (found.ValueKind == JsonValueKind.Undefined)
-                    throw new InvalidOperationException($"The latest release is missing the {prefix} plugin JAR.");
-
-                requiredAssets.Add((
-                    found.GetProperty("name").GetString()!,
-                    found.GetProperty("browser_download_url").GetString()!,
-                    prefix));
-            }
-
-            var missingAssets = requiredAssets
-                .Where(asset => !Directory.Exists(pluginDirectory)
-                    || !Directory.EnumerateFiles(pluginDirectory, asset.Prefix + "*.jar").Any())
-                .ToList();
-
-            if (missingAssets.Count == 0)
-            {
-                SetStatus("ALL REASONPVM PLUGINS ARE ALREADY INSTALLED");
-                RefreshPluginButtonState();
-                return;
-            }
-
-            var fileList = string.Join(Environment.NewLine, missingAssets.Select(a => "• " + a.Name));
-            if (confirmUpdates)
-            {
-                var answer = MessageBox.Show(this,
-                    $"Install the missing ReasonPVM plugins from {releaseTag}?\n\n{fileList}\n\nContinue?",
-                    "Install ReasonPVM Plugins", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-                if (answer != DialogResult.Yes)
-                {
-                    SetStatus("PLUGIN INSTALLATION CANCELLED");
-                    return;
-                }
-            }
-
-            Directory.CreateDirectory(pluginDirectory);
-            var downloadedFiles = new List<(string Name, string TempPath)>();
-            foreach (var item in missingAssets)
-            {
-                SetStatus($"DOWNLOADING {item.Name.ToUpperInvariant()}...");
-                var tempFile = Path.Combine(pluginDirectory, item.Name + ".download");
-                using var downloadResponse = await http.GetAsync(item.Url, HttpCompletionOption.ResponseHeadersRead);
-                downloadResponse.EnsureSuccessStatusCode();
-                await using (var output = File.Create(tempFile))
-                await using (var input = await downloadResponse.Content.ReadAsStreamAsync())
-                    await input.CopyToAsync(output);
-                downloadedFiles.Add((item.Name, tempFile));
-            }
-
-            foreach (var item in downloadedFiles)
-                File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
-
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/4.0");
+            using var response = await http.GetAsync(LatestReleaseApi);
+            response.EnsureSuccessStatusCode();
+            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var releaseTag = release.RootElement.GetProperty("tag_name").GetString();
+            if (string.IsNullOrWhiteSpace(releaseTag)) return;
             var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
-            Directory.CreateDirectory(appData);
-            await File.WriteAllTextAsync(Path.Combine(appData, "plugin-release.txt"), releaseTag);
-
-            SetStatus("REASONPVM PLUGINS INSTALLED");
-            MessageBox.Show(this,
-                $"Installed {missingAssets.Count} ReasonPVM plugin(s).\n\nRestart the client to load them.",
-                "Plugins Installed", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            var versionFile = Path.Combine(appData, "plugin-release.txt");
+            var installedTag = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
+            if (string.Equals(installedTag, releaseTag, StringComparison.OrdinalIgnoreCase)) return;
+            var assets = GetManagedPluginAssets(release.RootElement.GetProperty("assets"));
+            await DownloadPluginAssetsAsync(http, assets, releaseTag);
+            SetStatus("PLUGINS UPDATED  •  RESTART CLIENT TO LOAD");
         }
         catch (Exception ex)
         {
-            SetStatus("PLUGIN INSTALL FAILED");
-            MessageBox.Show(this,
-                "Could not install ReasonPVM plugins. Make sure the client is closed, then try again.\n\n" + ex.Message,
-                "ReasonPVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatus("PLUGIN UPDATE CHECK UNAVAILABLE");
+            Debug.WriteLine("ReasonPVM automatic plugin update failed: " + ex);
         }
-        finally
+        finally { SetBusy(false, statusLabel.Text); RefreshPluginButtonState(); }
+    }
+
+    private static List<(string Name, string Url, string Prefix, long Size)> GetManagedPluginAssets(JsonElement assets)
+    {
+        var required = new List<(string Name, string Url, string Prefix, long Size)>();
+        foreach (var prefix in ManagedPluginPrefixes)
         {
-            SetBusy(false, statusLabel.Text);
-            RefreshPluginButtonState();
+            JsonElement found = default;
+            foreach (var candidate in assets.EnumerateArray())
+            {
+                var name = candidate.GetProperty("name").GetString() ?? "";
+                if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+                { found = candidate; break; }
+            }
+            if (found.ValueKind == JsonValueKind.Undefined)
+                throw new InvalidOperationException($"The latest release is missing the {prefix} plugin JAR.");
+            required.Add((found.GetProperty("name").GetString()!,
+                found.GetProperty("browser_download_url").GetString()!, prefix,
+                found.TryGetProperty("size", out var size) ? size.GetInt64() : 0));
+        }
+        return required;
+    }
+
+    private async Task DownloadPluginAssetsAsync(HttpClient http,
+        List<(string Name, string Url, string Prefix, long Size)> assets, string releaseTag)
+    {
+        Directory.CreateDirectory(pluginDirectory);
+        var totalBytes = Math.Max(1, assets.Sum(asset => asset.Size));
+        long completedBytes = 0;
+        var downloadedFiles = new List<(string Name, string TempPath)>();
+        foreach (var asset in assets)
+        {
+            SetStatus("DOWNLOADING " + asset.Name.ToUpperInvariant());
+            var tempFile = Path.Combine(pluginDirectory, asset.Name + ".download");
+            using var response = await http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead);
+            response.EnsureSuccessStatusCode();
+            var expected = response.Content.Headers.ContentLength ?? asset.Size;
+            await using (var input = await response.Content.ReadAsStreamAsync())
+            await using (var output = File.Create(tempFile))
+            {
+                var buffer = new byte[81920];
+                int read;
+                long fileBytes = 0;
+                while ((read = await input.ReadAsync(buffer)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, read));
+                    fileBytes += read;
+                    var overall = completedBytes + Math.Min(fileBytes, expected > 0 ? expected : fileBytes);
+                    SetProgress((int)Math.Clamp(overall * 100.0 / totalBytes, 0, 99));
+                }
+            }
+            completedBytes += expected > 0 ? expected : asset.Size;
+            downloadedFiles.Add((asset.Name, tempFile));
+        }
+        foreach (var item in downloadedFiles)
+            File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+        Directory.CreateDirectory(appData);
+        await File.WriteAllTextAsync(Path.Combine(appData, "plugin-release.txt"), releaseTag);
+        SetProgress(100);
+    }
+
+    private async Task TogglePluginsAsync()
+    {
+        SetBusy(true, AreAllPluginsInstalled() ? "UNINSTALLING REASONPVM PLUGINS..." : "INSTALLING REASONPVM PLUGINS...");
+        try
+        {
+            if (AreAllPluginsInstalled())
+            {
+                foreach (var prefix in ManagedPluginPrefixes)
+                    foreach (var file in Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar"))
+                        File.Delete(file);
+                var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+                var versionFile = Path.Combine(appData, "plugin-release.txt");
+                if (File.Exists(versionFile)) File.Delete(versionFile);
+                SetStatus("REASONPVM PLUGINS UNINSTALLED");
+            }
+            else
+            {
+                using var http = new HttpClient();
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/4.0");
+                using var response = await http.GetAsync(LatestReleaseApi);
+                response.EnsureSuccessStatusCode();
+                using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+                var releaseTag = release.RootElement.GetProperty("tag_name").GetString()
+                    ?? throw new InvalidOperationException("The latest release tag is missing.");
+                await DownloadPluginAssetsAsync(http, GetManagedPluginAssets(release.RootElement.GetProperty("assets")), releaseTag);
+                SetStatus("REASONPVM PLUGINS INSTALLED  •  RESTART CLIENT TO LOAD");
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus("PLUGIN OPERATION FAILED  •  CHECK CLIENT IS CLOSED");
+            Debug.WriteLine("ReasonPVM plugin install/uninstall failed: " + ex);
+        }
+        finally { SetBusy(false, statusLabel.Text); RefreshPluginButtonState(); }
+    }
+
+    private async Task ShowUpdateReadMeAsync()
+    {
+        try
+        {
+            SetStatus("LOADING UPDATE NOTES...");
+            using var http = new HttpClient();
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/4.0");
+            using var response = await http.GetAsync(LatestReleaseApi);
+            response.EnsureSuccessStatusCode();
+            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "Latest release";
+            var published = release.RootElement.TryGetProperty("published_at", out var date) ? date.GetString() : null;
+            var notes = release.RootElement.TryGetProperty("body", out var body) ? body.GetString() : null;
+            if (string.IsNullOrWhiteSpace(notes)) notes = "No update notes have been published for this release yet.";
+            using var dialog = new Form
+            {
+                Text = "Update Read Me  •  " + tag, Width = 700, Height = 560,
+                StartPosition = FormStartPosition.CenterParent, BackColor = BackgroundColor,
+                ForeColor = Color.White, MinimumSize = new Size(560, 420)
+            };
+            dialog.Controls.Add(new Label
+            {
+                Text = "LATEST PLUGIN UPDATE", Left = 22, Top = 18, Width = 630, Height = 28,
+                ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold)
+            });
+            dialog.Controls.Add(new Label
+            {
+                Text = tag + (string.IsNullOrWhiteSpace(published) ? "" : "  •  " + published),
+                Left = 22, Top = 50, Width = 630, Height = 22, ForeColor = MutedColor,
+                Font = new Font("Segoe UI", 8.5f)
+            });
+            dialog.Controls.Add(new TextBox
+            {
+                Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true,
+                BorderStyle = BorderStyle.FixedSingle, Left = 22, Top = 84, Width = 640, Height = 410,
+                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
+                BackColor = Color.FromArgb(31, 37, 44), ForeColor = Color.FromArgb(220, 226, 231),
+                Font = new Font("Segoe UI", 9.5f), Text = notes
+            });
+            dialog.ShowDialog(this);
+            SetStatus("READY");
+        }
+        catch (Exception ex)
+        {
+            SetStatus("COULD NOT LOAD UPDATE NOTES");
+            Debug.WriteLine("Could not load ReasonPVM release notes: " + ex);
         }
     }
 
@@ -881,7 +879,16 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         updateLaunchButton.Enabled = !busy;
         launchButton.Enabled = !busy;
         progress.Visible = busy;
+        progressPercentLabel.Visible = busy;
+        if (!busy) SetProgress(0);
         SetStatus(message);
+    }
+
+    private void SetProgress(int value)
+    {
+        var safeValue = Math.Clamp(value, progress.Minimum, progress.Maximum);
+        progress.Value = safeValue;
+        progressPercentLabel.Text = safeValue + "%";
     }
 
     private void SetStatus(string message) => statusLabel.Text = message;
@@ -900,11 +907,11 @@ internal sealed class GradientPanel : Panel
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         using var brush = new LinearGradientBrush(ClientRectangle,
-            Color.FromArgb(45, 25, 69), Color.FromArgb(24, 22, 43), 12f);
+            Color.FromArgb(55, 63, 72), Color.FromArgb(34, 40, 47), 12f);
         e.Graphics.FillRectangle(brush, ClientRectangle);
-        using var glow = new SolidBrush(Color.FromArgb(28, 95, 220, 174));
+        using var glow = new SolidBrush(Color.FromArgb(22, 170, 185, 195));
         e.Graphics.FillEllipse(glow, Width - 260, -95, 320, 320);
-        using var pen = new Pen(Color.FromArgb(55, 95, 220, 174), 1);
+        using var pen = new Pen(Color.FromArgb(45, 150, 164, 175), 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 }
