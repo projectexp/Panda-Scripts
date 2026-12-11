@@ -712,8 +712,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 downloadedFiles.Add((item.Name, tempFile));
             }
 
-            foreach (var oldFile in Directory.EnumerateFiles(pluginDirectory, "*.jar"))
-                File.Delete(oldFile);
+            foreach (var pattern in new[] { "Argentavis-*.jar", "ReasonPSTimeline-*.jar" })
+                foreach (var oldFile in Directory.EnumerateFiles(pluginDirectory, pattern))
+                    File.Delete(oldFile);
 
             foreach (var item in downloadedFiles)
                 File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
@@ -740,9 +741,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void LaunchClient()
     {
-        if (!File.Exists(javaPath))
+        var javaExe = Path.Combine(Path.GetDirectoryName(javaPath)!, "java.exe");
+        var executable = File.Exists(javaExe) ? javaExe : javaPath;
+        if (!File.Exists(executable))
         {
-            MessageBox.Show(this, $"Java runtime was not found:\n{javaPath}", "Reason PVM Launcher",
+            MessageBox.Show(this, $"Java runtime was not found:\\n{javaExe}", "Panda Scripts",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("JAVA RUNTIME NOT FOUND");
             return;
@@ -750,7 +753,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         if (!File.Exists(clientJarPath))
         {
-            MessageBox.Show(this, $"Reason client JAR was not found:\n{clientJarPath}", "Reason PVM Launcher",
+            MessageBox.Show(this, $"ReasonPS client was not found:\\n{clientJarPath}", "Panda Scripts",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("CLIENT FILE NOT FOUND");
             return;
@@ -758,22 +761,38 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         try
         {
+            var logDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+            Directory.CreateDirectory(logDirectory);
+            var logPath = Path.Combine(logDirectory, "client-launch.log");
             var startInfo = new ProcessStartInfo
             {
-                FileName = javaPath,
+                FileName = executable,
                 WorkingDirectory = Path.GetDirectoryName(clientJarPath)!,
                 UseShellExecute = false,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true
             };
             startInfo.ArgumentList.Add("-jar");
             startInfo.ArgumentList.Add(clientJarPath);
-            Process.Start(startInfo);
-            SetStatus("REASONPS CLIENT LAUNCHED");
+            var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+            process.OutputDataReceived += (_, e) => { if (e.Data is not null) File.AppendAllText(logPath, e.Data + Environment.NewLine); };
+            process.ErrorDataReceived += (_, e) => { if (e.Data is not null) File.AppendAllText(logPath, e.Data + Environment.NewLine); };
+            process.Exited += (_, _) =>
+            {
+                try { File.AppendAllText(logPath, $"\\nClient process exited with code {process.ExitCode} at {DateTimeOffset.Now:o}\\n"); }
+                catch { }
+            };
+            File.AppendAllText(logPath, $"\\nLaunching {clientJarPath} at {DateTimeOffset.Now:o}\\n");
+            if (!process.Start()) throw new InvalidOperationException("Java did not start the client process.");
+            process.BeginOutputReadLine();
+            process.BeginErrorReadLine();
+            SetStatus("REASONPS CLIENT STARTED  •  LOGGING ENABLED");
         }
         catch (Exception ex)
         {
             SetStatus("CLIENT LAUNCH FAILED");
-            MessageBox.Show(this, ex.Message, "Reason PVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(this, ex.Message, "Panda Scripts", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
