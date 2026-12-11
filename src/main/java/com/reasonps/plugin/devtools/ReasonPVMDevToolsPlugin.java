@@ -17,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @PluginDescriptor(
-	name = "[P] ReasonPVM Developer Tools",
+	name = "[P] Developer Tools",
 	description = "Live diagnostic overlay and logging controls for ReasonPVM.",
 	tags = {"reasonpvm", "developer", "debug", "diagnostics"},
 	enabledByDefault = false
