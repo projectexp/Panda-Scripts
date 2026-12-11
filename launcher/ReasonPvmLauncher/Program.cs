@@ -37,6 +37,8 @@ internal sealed class LauncherForm : Form
     };
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
+    private string selectedClient = "ReasonPS";
+    private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly ProgressBar progress = new()
     {
         Style = ProgressBarStyle.Marquee,
@@ -66,10 +68,10 @@ internal sealed class LauncherForm : Form
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
         updateLaunchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
-        launchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
+        launchButton.Click += (_, _) => LaunchSelectedClient();
 
         BuildInterface();
-        Shown += async (_, _) => { await LoadReasonLogoAsync(); await CheckForLauncherUpdateAsync(); };
+        Shown += async (_, _) => { await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -246,15 +248,23 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsTitle.Controls.Add(new Label { Text = "YOUR CLIENTS", Left = 0, Top = 0, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
         clientsTitle.Controls.Add(new Label { Text = "1 CONFIGURED", Left = 650, Top = 3, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
 
-        var clientCard = new Panel { Width = 780, Height = 112, BackColor = SurfaceColor, Margin = new Padding(0, 0, 0, 30), Padding = new Padding(20) };
-        var clientLogo = CreateReasonLogo(72, 72);
-        clientLogo.Left = 20;
-        clientLogo.Top = 20;
-        clientCard.Controls.Add(clientLogo);
-        clientCard.Controls.Add(new Label { Text = "ReasonPS", Left = 112, Top = 26, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
-        clientCard.Controls.Add(new Label { Text = "Default client  •  Local installation detected", Left = 112, Top = 56, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8.5f) });
-        var active = new Label { Text = "READY", Left = 680, Top = 43, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) };
-        clientCard.Controls.Add(active);
+        var clientGrid = new FlowLayoutPanel
+        {
+            Width = 780, Height = 430, Margin = new Padding(0, 0, 0, 28),
+            FlowDirection = FlowDirection.LeftToRight, WrapContents = true,
+            AutoScroll = false, BackColor = BackgroundColor, Padding = new Padding(0, 2, 0, 2)
+        };
+        var clientDefinitions = new[]
+        {
+            ("ReasonPS", "reasonps.com", "https://reasonps.com/", "Your current default client"),
+            ("Ferox", "ferox.is", "https://ferox.is/download", "Official Windows downloads"),
+            ("Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Official launcher downloads"),
+            ("Orion", "orion.ps", "https://orion.ps/", "Official website"),
+            ("Roat Pkz", "roatpkz.com", "https://roatpkz.com/download/", "Official client downloads"),
+            ("Amascut", "amascut.com", "https://amascut.com/play", "Official client downloads")
+        };
+        foreach (var client in clientDefinitions)
+            clientGrid.Controls.Add(CreateClientCard(client.Item1, client.Item2, client.Item3, client.Item4));
 
         var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 18) };
         var tools = new FlowLayoutPanel { Width = 780, Height = 76, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
@@ -277,7 +287,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         content.Controls.Add(hero);
         content.Controls.Add(clientsTitle);
-        content.Controls.Add(clientCard);
+        content.Controls.Add(clientGrid);
         content.Controls.Add(toolsTitle);
         content.Controls.Add(tools);
         content.Controls.Add(statusPanel);
@@ -292,11 +302,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var width = Math.Max(700, main.ClientSize.Width - 80);
             hero.Width = width;
             clientsTitle.Width = width;
-            clientCard.Width = width;
+            clientGrid.Width = width;
             tools.Width = width;
             statusPanel.Width = width;
             emblem.Left = Math.Max(470, hero.ClientSize.Width - 230);
-            active.Left = Math.Max(560, clientCard.ClientSize.Width - 100);
+
         };
     }
 
