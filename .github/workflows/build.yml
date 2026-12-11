@@ -65,6 +65,19 @@ jobs:
         with:
           dotnet-version: '8.0.x'
 
+      - name: Set up Java for JAR launcher
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - name: Build Java launcher JAR
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force launcher/java/build | Out-Null
+          javac -encoding UTF-8 -d launcher/java/build launcher/java/ReasonPvmLauncher.java
+          jar --create --file launcher/java/ReasonPvmLauncher.jar --main-class ReasonPvmLauncher -C launcher/java/build .
+
       - name: Publish self-contained Windows launcher
         run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
 
@@ -84,7 +97,9 @@ jobs:
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Reason PVM build ${{ github.run_number }}
-          files: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
+          files: |
+            launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/ReasonPvmLauncher.exe
+            launcher/java/ReasonPvmLauncher.jar
           fail_on_unmatched_files: true
           overwrite_files: true
           make_latest: true
