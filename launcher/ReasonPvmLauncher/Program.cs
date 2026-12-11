@@ -27,6 +27,8 @@ internal sealed class LauncherForm : Form
     private readonly string javaPath;
     private readonly string clientJarPath;
     private readonly string pluginDirectory;
+    private readonly string settingsDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PandaScripts");
+    private bool confirmUpdates = true;
     private readonly Label statusLabel = new()
     {
         AutoSize = false,
@@ -65,6 +67,7 @@ internal sealed class LauncherForm : Form
         javaPath = Path.Combine(reasonHome, "jre", "bin", "javaw.exe");
         clientJarPath = Path.Combine(reasonHome, "repository2", "client.jar");
         pluginDirectory = Path.Combine(reasonHome, "sideloaded-plugins");
+        LoadSettings();
         Icon = CreatePandaIcon();
 
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
@@ -73,7 +76,7 @@ internal sealed class LauncherForm : Form
         launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
         BuildInterface();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -180,21 +183,26 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void BuildInterface()
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(24, 30, 20, 24) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 142 };
         var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(30, 20, 45),
             BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
         brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
         brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
+        var brandArtwork = new PictureBox { Left = 0, Top = 58, Width = 194, Height = 72, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+        brand.Controls.Add(brandArtwork);
         sidebar.Controls.Add(brand);
 
         var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
         sidebar.Controls.Add(navCaption);
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
-        nav.Controls.Add(NavButton("⌂   Overview", true));
-        nav.Controls.Add(NavButton("▦   My clients", false));
-        nav.Controls.Add(NavButton("⚙   Settings", false));
+        var overviewNav = NavButton("⌂   Overview", true);
+        var clientsNav = NavButton("▦   My clients", false);
+        var settingsNav = NavButton("⚙   Settings", false);
+        nav.Controls.Add(overviewNav);
+        nav.Controls.Add(clientsNav);
+        nav.Controls.Add(settingsNav);
         sidebar.Controls.Add(nav);
 
         var sidebarBottom = new Panel { Dock = DockStyle.Bottom, Height = 78 };
@@ -270,6 +278,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         foreach (var client in clientDefinitions)
             clientGrid.Controls.Add(CreateClientCard(client.Item1, client.Item2, client.Item3, client.Item4));
 
+        overviewNav.Click += (_, _) => main.AutoScrollPosition = Point.Empty;
+        clientsNav.Click += (_, _) => main.ScrollControlIntoView(clientGrid);
+        settingsNav.Click += (_, _) => ShowSettingsDialog();
+
         var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 18) };
         var tools = new FlowLayoutPanel { Width = 780, Height = 76, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
         var folderButton = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
@@ -336,6 +348,31 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             Icon = Icon.FromHandle(bitmap.GetHicon());
         }
         catch (Exception ex) { Debug.WriteLine("Panda mascot load failed: " + ex.Message); }
+    }
+
+    private async Task LoadBrandArtworkAsync()
+    {
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            var bytes = await http.GetByteArrayAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png");
+            using var stream = new MemoryStream(bytes);
+            using var decoded = Image.FromStream(stream);
+            var picture = FindControl<PictureBox>(this, p => p.Width == 194 && p.Height == 72);
+            if (picture is not null) picture.Image = new Bitmap(decoded);
+        }
+        catch (Exception ex) { Debug.WriteLine("Transparent Panda Scripts artwork load failed: " + ex.Message); }
+    }
+
+    private static T? FindControl<T>(Control parent, Func<T, bool> predicate) where T : Control
+    {
+        foreach (Control child in parent.Controls)
+        {
+            if (child is T match && predicate(match)) return match;
+            var nested = FindControl(child, predicate);
+            if (nested is not null) return nested;
+        }
+        return null;
     }
 
     private static PictureBox CreateReasonLogo(int width, int height)
@@ -503,6 +540,59 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         graphics.ResetTransform();
     }
 
+    private void LoadSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(settingsDirectory);
+            var file = Path.Combine(settingsDirectory, "launcher.properties");
+            if (!File.Exists(file)) return;
+            foreach (var line in File.ReadAllLines(file))
+            {
+                var parts = line.Split('=', 2);
+                if (parts.Length == 2 && parts[0].Trim().Equals("confirmUpdates", StringComparison.OrdinalIgnoreCase))
+                    confirmUpdates = bool.TryParse(parts[1].Trim(), out var value) ? value : true;
+            }
+        }
+        catch (Exception ex) { Debug.WriteLine("Launcher settings could not be loaded: " + ex.Message); }
+    }
+
+    private void SaveSettings()
+    {
+        try
+        {
+            Directory.CreateDirectory(settingsDirectory);
+            File.WriteAllText(Path.Combine(settingsDirectory, "launcher.properties"), "confirmUpdates=" + confirmUpdates.ToString().ToLowerInvariant());
+            SetStatus("SETTINGS SAVED");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Could not save settings: " + ex.Message, "Panda Scripts", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void ShowSettingsDialog()
+    {
+        using var dialog = new Form
+        {
+            Text = "Panda Scripts Settings", Width = 430, Height = 230,
+            StartPosition = FormStartPosition.CenterParent, FormBorderStyle = FormBorderStyle.FixedDialog,
+            MaximizeBox = false, MinimizeBox = false, BackColor = BackgroundColor, ForeColor = Color.White
+        };
+        var confirm = new CheckBox
+        {
+            Text = "Ask before installing plugin updates", Checked = confirmUpdates,
+            Left = 24, Top = 28, Width = 350, Height = 32,
+            ForeColor = Color.White, BackColor = BackgroundColor, Font = new Font("Segoe UI", 10)
+        };
+        var save = MakeButton("SAVE SETTINGS", AccentColor, Color.White, 150, 40);
+        save.Left = 24; save.Top = 92;
+        save.Click += (_, _) => { confirmUpdates = confirm.Checked; SaveSettings(); dialog.DialogResult = DialogResult.OK; dialog.Close(); };
+        dialog.Controls.Add(confirm);
+        dialog.Controls.Add(save);
+        dialog.ShowDialog(this);
+    }
+
     private static Button NavButton(string text, bool selected)
     {
         var button = new Button
@@ -595,14 +685,16 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
 
             var fileList = string.Join(Environment.NewLine, requiredAssets.Select(a => "• " + a.Name));
-            var answer = MessageBox.Show(this,
-                $"Reason PVM plugin updates are available.\\n\\nVersion: {releaseTag}\\n\\nThe following plugins will be installed:\\n{fileList}\\n\\nContinue?",
-                "Reason PVM Updates Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-
-            if (answer != DialogResult.Yes)
+            if (confirmUpdates)
             {
-                SetStatus("PLUGIN UPDATES AVAILABLE  •  NOT INSTALLED");
-                return;
+                var answer = MessageBox.Show(this,
+                    $"Reason PVM plugin updates are available.\\n\\nVersion: {releaseTag}\\n\\nThe following plugins will be installed:\\n{fileList}\\n\\nContinue?",
+                    "Reason PVM Updates Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                if (answer != DialogResult.Yes)
+                {
+                    SetStatus("PLUGIN UPDATES AVAILABLE  •  NOT INSTALLED");
+                    return;
+                }
             }
 
             Directory.CreateDirectory(pluginDirectory);
