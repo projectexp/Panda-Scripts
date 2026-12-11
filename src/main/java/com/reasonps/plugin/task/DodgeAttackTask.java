@@ -79,6 +79,7 @@ public final class DodgeAttackTask implements Task
 	private final Set<WorldPoint> failedEscapeTiles = new HashSet<>();
 	private int tickCounter;
 	private int lastHitpoints = -1;
+	private boolean playerHitSinceLastTick;
 	private int movingHazards;
 	private int staticHazards;
 	private boolean galveksEyeExpired;
@@ -181,6 +182,11 @@ public final class DodgeAttackTask implements Task
 		}
 	}
 
+	public void onPlayerHit()
+	{
+		playerHitSinceLastTick = true;
+	}
+
 	public void onChatMessage(String message)
 	{
 		if (message == null) return;
@@ -222,7 +228,9 @@ public final class DodgeAttackTask implements Task
 
 		WorldPoint here = me.getWorldLocation();
 		int currentHitpoints = client.getBoostedSkillLevel(Skill.HITPOINTS);
-		boolean tookDamage = lastHitpoints >= 0 && currentHitpoints < lastHitpoints;
+		boolean tookDamage = playerHitSinceLastTick
+			|| (lastHitpoints >= 0 && currentHitpoints < lastHitpoints);
+		playerHitSinceLastTick = false;
 		lastHitpoints = currentHitpoints;
 		handleConsumables();
 		applyProjectilePrayers();
@@ -1258,12 +1266,10 @@ public final class DodgeAttackTask implements Task
 	 */
 	private boolean insideBoundary(WorldPoint point, List<WorldPoint> boundaryObjects)
 	{
-		// Reject tiles directly beside the perimeter, but don't let the nearest
-		// boundary object alone decide the route: open-space scoring below also
-		// steers away from corners when several safe tiles are equally distant.
-		// A tile beside a perimeter tree can still be a valid escape tile.
-		// Collision flags and the actual object tile prevent walking through it.
-		return boundaryClearance(point, boundaryObjects) > 1;
+		// Only the tree's occupied footprint is excluded here. The previous
+		// one-tile buffer could seal narrow corners and leave no escape route;
+		// collision flags still prevent stepping through blocked tree edges.
+		return boundaryClearance(point, boundaryObjects) > 0;
 	}
 
 	private boolean isBoundaryBlocked(WorldPoint point, List<WorldPoint> boundaryObjects)
@@ -1275,7 +1281,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint boundary : boundaryObjects)
 		{
 			if (boundary != null && boundary.getPlane() == point.getPlane()
-								&& chebyshevDistance(point, boundary) <= 1)
+								&& chebyshevDistance(point, boundary) == 0)
 			{
 				return true;
 			}
