@@ -427,10 +427,10 @@ public final class DodgeAttackTask implements Task
 						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
-						// The RSPS ground-item menu's first entry is "Take".
-						// Use its first option slot and pass the exact menu label.
+						// On this client, ground-item "Take" is the third menu option.
+						// Send the third ground-item option slot, not the first.
 						compat.menuAction(local.getSceneX(), local.getSceneY(),
-							MenuAction.GROUND_ITEM_FIRST_OPTION, item.getId(), 0,
+							MenuAction.GROUND_ITEM_THIRD_OPTION, item.getId(), 0,
 							"Take", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
 						return true;
