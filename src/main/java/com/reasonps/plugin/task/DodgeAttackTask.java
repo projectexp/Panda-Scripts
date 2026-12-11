@@ -280,7 +280,6 @@ public final class DodgeAttackTask implements Task
 				// Re-plan from the player's live position every game tick. The tornado
 				// moves independently, so a destination selected on an earlier tick
 				// must never be treated as permanently safe.
-				WorldPoint previousTarget = escapeTarget;
 				WorldPoint nextTarget = findSafeTile(me, danger, failedEscapeTiles);
 				if (nextTarget != null)
 				{
@@ -871,17 +870,18 @@ public final class DodgeAttackTask implements Task
 				}
 				Integer firstMovedAt = firstNpcMoveTick.get(idx);
 				Integer lastMovedAt = lastNpcMoveTick.get(idx);
-				// Static copies of the tornado NPC are not hazards. Once this NPC has
-				// demonstrably moved, keep tracking that same live NPC until it
-				// despawns. A pause must not make the tornado disappear from dodge
-				// decisions while it is still in the arena.
-				boolean trackedMovingHazard = lastMovedAt != null;
-				if (!trackedMovingHazard)
+				// A configured hazard NPC is dangerous from the moment it appears.
+				// Do not wait for a movement sample: that misses the first approach
+				// and can leave the player standing in the initial attack lane.
+				// Movement samples are used only to predict its next position.
+				if (lastMovedAt == null)
 				{
 					staticHazards++;
-					continue;
 				}
-				movingHazards++;
+				else
+				{
+					movingHazards++;
+				}
 				// Count game ticks since this tornado began its current movement sequence.
 				int ticksMoving = firstMovedAt == null ? 1 : tickCounter - firstMovedAt + 1;
 				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksMoving);
@@ -1016,6 +1016,15 @@ public final class DodgeAttackTask implements Task
 	 * Breadth first search over walkable tiles (cardinal steps, using the
 	 * scene collision map) and returns the closest tile that is not dangerous.
 	 */
+	/**
+	 * Per-tick dodge planner. It deliberately chooses only the next reachable
+	 * tile, then recalculates on the next game tick using the live player and
+	 * tornado positions. This avoids stale multi-tile destinations.
+	 *
+	 * The four legal cardinal moves are scored against the tornado's projected
+	 * position for the next three ticks. Immediate danger and collision are hard
+	 * constraints; future separation and available exits determine the choice.
+	 */
 	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger, Set<WorldPoint> failedTiles)
 	{
 		CollisionData[] maps = compat.collisionMaps();
@@ -1030,97 +1039,117 @@ public final class DodgeAttackTask implements Task
 			return null;
 		}
 		int[][] flags = maps[plane].getFlags();
-
-		// widen the search if the danger zone is bigger than the configured radius
 		int sx = start.getSceneX();
 		int sy = start.getSceneY();
-		// Keep the search window centred on the player's current tile. Anchoring
-		// it to the original dodge position can strand the search at arena corners.
-		int anchorX = sx;
-		int anchorY = sy;
-		int radius = Math.min(6, Math.max(5, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
-		// Search a wider area so a nearby hazard does not force the player
-		// into a short route along the arena wall.
-		int minSearchX = anchorX - 5;
-		int maxSearchX = anchorX + 5;
-		int minSearchY = anchorY - 5;
-		int maxSearchY = anchorY + 5;
 		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
-
-		Map<Long, Integer> dist = new HashMap<>();
-		ArrayDeque<int[]> queue = new ArrayDeque<>();
-		dist.put(key(sx, sy), 0);
-		queue.add(new int[]{sx, sy});
-
-		// dx, dy, flag on the *destination* tile that blocks entering from our side
 		int[][] steps = {
-			{1, 0, CollisionDataFlag.BLOCK_MOVEMENT_WEST},
-			{-1, 0, CollisionDataFlag.BLOCK_MOVEMENT_EAST},
-			{0, 1, CollisionDataFlag.BLOCK_MOVEMENT_SOUTH},
-			{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH},
+			{1, 0, CollisionDataFlag.BLOCK_MOVEMENT_WEST, CollisionDataFlag.BLOCK_MOVEMENT_EAST},
+			{-1, 0, CollisionDataFlag.BLOCK_MOVEMENT_EAST, CollisionDataFlag.BLOCK_MOVEMENT_WEST},
+			{0, 1, CollisionDataFlag.BLOCK_MOVEMENT_SOUTH, CollisionDataFlag.BLOCK_MOVEMENT_NORTH},
+			{0, -1, CollisionDataFlag.BLOCK_MOVEMENT_NORTH, CollisionDataFlag.BLOCK_MOVEMENT_SOUTH}
 		};
 
-		List<WorldPoint> candidates = new ArrayList<>();
-
-		while (!queue.isEmpty())
+		WorldPoint tornado = tornadoDisplayLocation;
+		int velocityX = 0;
+		int velocityY = 0;
+		if (tornado != null)
 		{
-			int[] cur = queue.poll();
-			int d = dist.get(key(cur[0], cur[1]));
-
-			if (d > 0)
+			for (Map.Entry<Integer, WorldPoint> entry : lastNpcPos.entrySet())
 			{
-				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (d >= 1 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
-					&& atLeastThreeFromTornado(wp)
-					&& insideBoundary(wp, boundaryObjects))
+				WorldPoint tracked = entry.getValue();
+				if (tracked != null && tracked.equals(tornado))
 				{
-					candidates.add(wp);
+					velocityX = lastNpcStepX.getOrDefault(entry.getKey(), 0);
+					velocityY = lastNpcStepY.getOrDefault(entry.getKey(), 0);
+					break;
 				}
 			}
-			if (d >= radius)
+		}
+
+		WorldPoint best = null;
+		double bestScore = -Double.MAX_VALUE;
+		for (int[] step : steps)
+		{
+			int nx = sx + step[0];
+			int ny = sy + step[1];
+			if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length)
+			{
+				continue;
+			}
+			if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | step[2])) != 0
+				|| (flags[sx][sy] & step[3]) != 0)
+			{
+				continue;
+			}
+			WorldPoint candidate = WorldPoint.fromScene(client, nx, ny, plane);
+			if (candidate == null || danger.contains(candidate) || failedTiles.contains(candidate)
+				|| isBoundaryBlocked(candidate, boundaryObjects))
 			{
 				continue;
 			}
 
-			for (int[] s : steps)
+			// Score the tile against several future tornado positions. The NPC's
+			// damaging centre is two tiles ahead of its base tile, matching
+			// collectDanger(). A pause/turn naturally reduces the prediction.
+			double minimumClearance = 99.0;
+			if (tornado != null)
 			{
-				int nx = cur[0] + s[0];
-				int ny = cur[1] + s[1];
-				if (nx < 0 || ny < 0 || nx >= flags.length || ny >= flags[nx].length
-					|| nx < minSearchX || nx > maxSearchX || ny < minSearchY || ny > maxSearchY)
+				for (int tick = 1; tick <= 3; tick++)
+				{
+					WorldPoint futureBase = new WorldPoint(tornado.getX() + velocityX * tick,
+						tornado.getY() + velocityY * tick, plane);
+					WorldPoint futureDamage = new WorldPoint(futureBase.getX() + velocityX * 2,
+						futureBase.getY() + velocityY * 2, plane);
+					minimumClearance = Math.min(minimumClearance, candidate.distanceTo2D(futureBase));
+					minimumClearance = Math.min(minimumClearance, candidate.distanceTo2D(futureDamage));
+				}
+			}
+			else
+			{
+				for (WorldPoint hazard : hazardCentres)
+				{
+					minimumClearance = Math.min(minimumClearance, candidate.distanceTo2D(hazard));
+				}
+			}
+
+			int openExits = 0;
+			for (int[] exit : steps)
+			{
+				int ex = nx + exit[0];
+				int ey = ny + exit[1];
+				if (ex < 0 || ey < 0 || ex >= flags.length || ey >= flags[ex].length)
 				{
 					continue;
 				}
-				if (dist.containsKey(key(nx, ny)))
+				if ((flags[ex][ey] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | exit[2])) == 0
+					&& (flags[nx][ny] & exit[3]) == 0)
 				{
-					continue;
+					WorldPoint exitPoint = WorldPoint.fromScene(client, ex, ey, plane);
+					if (exitPoint != null && !danger.contains(exitPoint)
+						&& !isBoundaryBlocked(exitPoint, boundaryObjects))
+					{
+						openExits++;
+					}
 				}
-				WorldPoint nextWorld = WorldPoint.fromScene(client, nx, ny, plane);
-				// Treat the arena trees as an impassable wall during the search,
-				// not merely as tiles to avoid choosing as the final destination.
-				// This prevents the planner from considering the far side of the
-				// barrier reachable when the RSPS collision map is incomplete.
-				if (isBoundaryBlocked(nextWorld, boundaryObjects))
-				{
-					continue;
-				}
-				int currentBlock = s[0] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_EAST
-					: s[0] < 0 ? CollisionDataFlag.BLOCK_MOVEMENT_WEST
-					: s[1] > 0 ? CollisionDataFlag.BLOCK_MOVEMENT_NORTH
-					: CollisionDataFlag.BLOCK_MOVEMENT_SOUTH;
-				if ((flags[nx][ny] & (CollisionDataFlag.BLOCK_MOVEMENT_FULL | s[2])) != 0
-					|| (flags[cur[0]][cur[1]] & currentBlock) != 0)
-				{
-					continue;
-				}
-				dist.put(key(nx, ny), d + 1);
-				queue.add(new int[]{nx, ny});
+			}
+			int clearance = boundaryClearance(candidate, boundaryObjects);
+			// Survival distance dominates. Prefer tiles with multiple follow-up
+			// exits, then modestly prefer space from the arena perimeter.
+			double score = minimumClearance * 100.0 + openExits * 8.0
+				+ Math.min(clearance, 8) * 2.0;
+			if (candidate.equals(lastEscapeTarget))
+			{
+				score -= 0.5;
+			}
+			if (score > bestScore)
+			{
+				bestScore = score;
+				best = candidate;
 			}
 		}
-		return pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
+		return best;
 	}
 
-	/** Escape destinations must be at least three tiles from the tornado's current true tile. */
 	private boolean atLeastThreeFromTornado(WorldPoint candidate)
 	{
 		WorldPoint tornado = tornadoDisplayLocation;
