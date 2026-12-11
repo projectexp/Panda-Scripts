@@ -408,7 +408,7 @@ public final class DodgeAttackTask implements Task
 							continue;
 						}
 						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
-							item.getId(), -1, "Take", definition == null ? "" : definition.getName());
+							item.getId(), 0, "Take", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
 						return true;
 					}
@@ -479,7 +479,60 @@ public final class DodgeAttackTask implements Task
 			type = type.getSuperclass();
 		}
 
-		// Do not guess: the first ground-item option is Examine on some RSPSes.
+		// Some custom clients expose ground actions on an interface rather than
+		// the concrete ItemComposition implementation. Inspect those accessors too.
+		for (Class<?> iface : type.getInterfaces())
+		{
+			MenuAction found = groundItemTakeActionFromType(definition, iface, options);
+			if (found != null) return found;
+		}
+		// Last-resort scan of String[] fields: forks sometimes rename the backing
+		// ground-action field, but the Take label remains authoritative.
+		for (Class<?> current = type; current != null; current = current.getSuperclass())
+		{
+			for (java.lang.reflect.Field field : current.getDeclaredFields())
+			{
+				try
+				{
+					field.setAccessible(true);
+					MenuAction found = menuActionForTake(field.get(definition), options);
+					if (found != null) return found;
+				}
+				catch (ReflectiveOperationException | RuntimeException ignored)
+				{
+					// Keep looking for the actual ground action array.
+				}
+			}
+		}
+		return null;
+	}
+
+	private MenuAction groundItemTakeActionFromType(ItemComposition definition, Class<?> type, MenuAction[] options)
+	{
+		for (Method method : type.getDeclaredMethods())
+		{
+			String methodName = method.getName().toLowerCase(Locale.ROOT);
+			if (!(methodName.equals("getgroundactions") || methodName.equals("getgrounditemactions")
+				|| methodName.equals("getgroundoptions")) || method.getParameterCount() != 0)
+			{
+				continue;
+			}
+			try
+			{
+				method.setAccessible(true);
+				MenuAction found = menuActionForTake(method.invoke(definition), options);
+				if (found != null) return found;
+			}
+			catch (ReflectiveOperationException | RuntimeException ignored)
+			{
+				// Try the next interface accessor.
+			}
+		}
+		for (Class<?> parent : type.getInterfaces())
+		{
+			MenuAction found = groundItemTakeActionFromType(definition, parent, options);
+			if (found != null) return found;
+		}
 		return null;
 	}
 
