@@ -38,6 +38,7 @@ internal sealed class LauncherForm : Form
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
     private string selectedClient = "ReasonPS";
+    private Panel? brandMark;
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly Dictionary<string, Panel> clientCards = new();
     private readonly ProgressBar progress = new()
@@ -72,7 +73,7 @@ internal sealed class LauncherForm : Form
         launchButton.Click += (_, _) => LaunchSelectedClient();
 
         BuildInterface();
-        Shown += async (_, _) => { await LoadBrandAssetsAsync(mark); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -180,6 +181,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
         var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(30, 20, 45),
             BackgroundImageLayout = ImageLayout.Zoom };
+        brandMark = mark;
         brand.Controls.Add(mark);
         brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
         brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
