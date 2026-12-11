@@ -858,7 +858,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             replayTimer?.Stop();
             return;
         }
+        var previousTime = replayFrames[replayFrameIndex].ElapsedMs;
         replayFrameIndex++;
+        var nextTime = replayFrames[replayFrameIndex].ElapsedMs;
+        if (replayTimer is not null)
+            replayTimer.Interval = (int)Math.Clamp(nextTime - previousTime, 40, 2000);
         if (replayTrackBar is not null) replayTrackBar.Value = Math.Min(replayTrackBar.Maximum, replayFrameIndex);
         ShowReplayFrame();
     }
