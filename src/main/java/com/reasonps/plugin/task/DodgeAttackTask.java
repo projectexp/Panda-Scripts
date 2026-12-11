@@ -425,7 +425,9 @@ public final class DodgeAttackTask implements Task
 					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()
 						|| itemLocation.getRegionID() != LOOT_ARENA_REGION_ID) continue;
 					int distance = playerLocation.distanceTo(itemLocation);
-					if (distance > 12 || distance >= nearestDistance) continue;
+					// Search the whole loaded arena scene; a boss can die more than
+					// twelve tiles from the player, and the old radius silently skipped it.
+					if (distance >= nearestDistance) continue;
 					for (TileItem item : tile.getGroundItems())
 					{
 						if (item == null || item.getId() <= 0) continue;
