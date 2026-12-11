@@ -70,7 +70,7 @@ internal sealed class LauncherForm : Form
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
         updateLaunchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
-        launchButton.Click += (_, _) => LaunchSelectedClient();
+        launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
         BuildInterface();
         Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
@@ -368,11 +368,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     }
 
 
-    private void LaunchSelectedClient()
+    private async Task LaunchSelectedClientAsync()
     {
         if (string.Equals(selectedClient, "ReasonPS", StringComparison.OrdinalIgnoreCase))
         {
-            LaunchClient();
+            await UpdateAndLaunchAsync();
             return;
         }
 
