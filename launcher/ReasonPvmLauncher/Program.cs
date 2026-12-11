@@ -21,7 +21,7 @@ internal sealed class LauncherForm : Form
     private static readonly Color BackgroundColor = Color.FromArgb(11, 16, 27);
     private static readonly Color SurfaceColor = Color.FromArgb(19, 27, 43);
     private static readonly Color MutedColor = Color.FromArgb(151, 164, 185);
-    private static readonly Color AccentColor = Color.FromArgb(95, 220, 174);
+    private static readonly Color AccentColor = Color.FromArgb(177, 92, 255);
 
     private readonly string reasonHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason");
     private readonly string javaPath;
@@ -174,14 +174,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 218, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(20, 24, 18, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 94 };
-        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(25, 55, 52) };
+        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(47, 28, 72) };
         mark.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var pen = new Pen(AccentColor, 2.5f);
             e.Graphics.DrawEllipse(pen, 5, 5, 33, 33);
             using var font = new Font("Segoe UI Black", 17, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 6, 44, 34), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 20), new Rectangle(0, 4, 44, 38), AccentColor,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         brand.Controls.Add(mark);
@@ -242,7 +242,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         hero.Controls.Add(updateLaunchButton);
         hero.Controls.Add(launchButton);
 
-        var emblem = new Panel { Width = 150, Height = 150, Left = 565, Top = 48, BackColor = Color.FromArgb(24, 52, 54), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        var emblem = new Panel { Width = 150, Height = 150, Left = 565, Top = 48, BackColor = Color.FromArgb(43, 25, 68), Anchor = AnchorStyles.Top | AnchorStyles.Right };
         emblem.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -251,7 +251,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var inner = new Pen(AccentColor, 3);
             e.Graphics.DrawEllipse(inner, 25, 25, 100, 100);
             using var font = new Font("Segoe UI Black", 54, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 35, 150, 80), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 58), new Rectangle(0, 28, 150, 95), Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         hero.Controls.Add(emblem);
@@ -261,12 +261,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsTitle.Controls.Add(new Label { Text = "1 CONFIGURED", Left = 650, Top = 3, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
 
         var clientCard = new Panel { Width = 780, Height = 96, BackColor = SurfaceColor, Margin = new Padding(0, 0, 0, 22), Padding = new Padding(16) };
-        var clientLogo = new Panel { Left = 16, Top = 16, Width = 62, Height = 62, BackColor = Color.FromArgb(28, 57, 54) };
+        var clientLogo = new Panel { Left = 16, Top = 16, Width = 62, Height = 62, BackColor = Color.FromArgb(47, 28, 72) };
         clientLogo.Paint += (_, e) =>
         {
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             using var font = new Font("Segoe UI Black", 27, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "P", font, new Rectangle(0, 4, 62, 55), AccentColor,
+            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 34), new Rectangle(0, 2, 62, 58), Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         };
         clientCard.Controls.Add(clientLogo);
@@ -329,7 +329,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(10, 0, 0, 0),
-            BackColor = selected ? Color.FromArgb(27, 49, 53) : Color.Transparent,
+            BackColor = selected ? Color.FromArgb(47, 28, 72) : Color.Transparent,
             ForeColor = selected ? AccentColor : MutedColor,
             Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
             Margin = new Padding(0, 2, 0, 4),
@@ -533,7 +533,7 @@ internal sealed class GradientPanel : Panel
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         using var brush = new LinearGradientBrush(ClientRectangle,
-            Color.FromArgb(23, 47, 55), Color.FromArgb(24, 32, 52), 12f);
+            Color.FromArgb(45, 25, 69), Color.FromArgb(24, 22, 43), 12f);
         e.Graphics.FillRectangle(brush, ClientRectangle);
         using var glow = new SolidBrush(Color.FromArgb(28, 95, 220, 174));
         e.Graphics.FillEllipse(glow, Width - 260, -95, 320, 320);
