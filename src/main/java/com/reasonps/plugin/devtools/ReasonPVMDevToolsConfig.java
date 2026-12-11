@@ -24,4 +24,10 @@ public interface ReasonPVMDevToolsConfig extends Config
 
 	@ConfigItem(keyName = "npcLimit", name = "NPC display limit", description = "Maximum number of NPCs shown in the debug overlay", position = 5)
 	default int npcLimit() { return 8; }
+
+	@ConfigItem(keyName = "showProjectiles", name = "Projectile IDs", description = "Show projectile IDs as they spawn", position = 6)
+	default boolean showProjectiles() { return true; }
+
+	@ConfigItem(keyName = "projectileLimit", name = "Projectile history limit", description = "Maximum number of recent projectile spawns shown", position = 7)
+	default int projectileLimit() { return 12; }
 }
