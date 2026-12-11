@@ -67,7 +67,4 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "lootItems", name = "Loot item IDs / names", description = "Item IDs or exact item names to loot, separated by commas or new lines", position = 19)
 	default String lootItems() { return ""; }
 
-	@ConfigItem(keyName = "timelineRecording", name = "Timeline recorder", description = "Record game ticks, player and NPC positions and animations for boss analysis", position = 21)
-	default boolean timelineRecording() { return false; }
-
 }
