@@ -7,8 +7,7 @@ import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import org.jcodec.api.SequenceEncoder;
-import org.jcodec.scale.AWTUtil;
+import org.jcodec.api.awt.AWTSequenceEncoder;
 import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.Toolkit;
@@ -367,14 +366,14 @@ public class TimelineRecorder
         if (sessionFolder == null || frameNumber.get() == 0) return;
         try
         {
-            SequenceEncoder encoder = SequenceEncoder.createSequenceEncoder(sessionFolder.resolve("recording.mp4").toFile(), videoFps);
+            AWTSequenceEncoder encoder = AWTSequenceEncoder.createSequenceEncoder(sessionFolder.resolve("recording.mp4").toFile(), videoFps);
             Path frames = sessionFolder.resolve("frames");
             for (long i = 1; i <= frameNumber.get(); i++)
             {
                 Path framePath = frames.resolve(String.format("frame-%06d.jpg", i));
                 if (!Files.exists(framePath)) continue;
                 BufferedImage frame = ImageIO.read(framePath.toFile());
-                if (frame != null) encoder.encodeImage(AWTUtil.fromBufferedImage(frame));
+                if (frame != null) encoder.encodeImage(frame);
             }
             encoder.finish();
         }
