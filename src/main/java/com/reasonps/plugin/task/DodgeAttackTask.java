@@ -277,26 +277,29 @@ public final class DodgeAttackTask implements Task
 			if (!dodgeRequired) dodgeAnchor = null;
 			if (dodgeRequired)
 			{
-				if (escapeTarget == null)
+				// Re-plan from the player's live position every game tick. The tornado
+				// moves independently, so a destination selected on an earlier tick
+				// must never be treated as permanently safe.
+				WorldPoint previousTarget = escapeTarget;
+				WorldPoint nextTarget = findSafeTile(me, danger, failedEscapeTiles);
+				if (nextTarget != null)
 				{
-					escapeTarget = findSafeTile(me, danger, failedEscapeTiles);
-				}
-				if (escapeTarget == null)
-				{
-					lastAction = "danger active; no safe route found";
-				}
-				else
-				{
-					// Click the destination once and let the client pathfinder finish
-					// the route. Re-clicking every tick can reset movement repeatedly.
-					if (!escapeTarget.equals(lastWalkClickTarget) && walkTo(escapeTarget))
+					escapeTarget = nextTarget;
+					// Only send a new walk command when the chosen waypoint changes;
+					// repeatedly clicking the same tile can reset the client's path.
+					if (!nextTarget.equals(lastWalkClickTarget) && walkTo(nextTarget))
 					{
-						lastWalkClickTarget = escapeTarget;
+						lastWalkClickTarget = nextTarget;
 					}
-					lastAction = "dodging to safe tile";
+					lastAction = "replanning dodge route";
 					ticksSinceAttackClick = Integer.MAX_VALUE / 2;
 					return;
 				}
+				// If the strict safe-tile search fails, don't keep walking toward an
+				// obsolete waypoint. Report the lack of a currently safe route.
+				escapeTarget = null;
+				lastWalkClickTarget = null;
+				lastAction = "danger active; no safe route found";
 			}
 		}
 
@@ -1031,9 +1034,10 @@ public final class DodgeAttackTask implements Task
 		// widen the search if the danger zone is bigger than the configured radius
 		int sx = start.getSceneX();
 		int sy = start.getSceneY();
-		LocalPoint anchorLocal = dodgeAnchor == null ? null : LocalPoint.fromWorld(client, dodgeAnchor);
-		int anchorX = anchorLocal == null ? sx : anchorLocal.getSceneX();
-		int anchorY = anchorLocal == null ? sy : anchorLocal.getSceneY();
+		// Keep the search window centred on the player's current tile. Anchoring
+		// it to the original dodge position can strand the search at arena corners.
+		int anchorX = sx;
+		int anchorY = sy;
 		int radius = Math.min(6, Math.max(5, Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
 		// Search a wider area so a nearby hazard does not force the player
 		// into a short route along the arena wall.
@@ -1066,9 +1070,9 @@ public final class DodgeAttackTask implements Task
 			if (d > 0)
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
-				if (d >= 3 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
+				if (d >= 1 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
 					&& atLeastThreeFromTornado(wp)
-					&& insideBoundary(wp, boundaryObjects) && !wp.equals(lastEscapeTarget))
+					&& insideBoundary(wp, boundaryObjects))
 				{
 					candidates.add(wp);
 				}
@@ -1134,7 +1138,9 @@ public final class DodgeAttackTask implements Task
 		// Reject tiles directly beside the perimeter, but don't let the nearest
 		// boundary object alone decide the route: open-space scoring below also
 		// steers away from corners when several safe tiles are equally distant.
-		return boundaryClearance(point, boundaryObjects) > 2;
+		// A tile beside a perimeter tree can still be a valid escape tile.
+		// Collision flags and the actual object tile prevent walking through it.
+		return boundaryClearance(point, boundaryObjects) > 0;
 	}
 
 	private boolean isBoundaryBlocked(WorldPoint point, List<WorldPoint> boundaryObjects)
@@ -1146,8 +1152,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint boundary : boundaryObjects)
 		{
 			if (boundary != null && boundary.getPlane() == point.getPlane()
-				&& Math.max(Math.abs(point.getX() - boundary.getX()),
-					Math.abs(point.getY() - boundary.getY())) <= 2)
+								&& point.equals(boundary))
 			{
 				return true;
 			}
