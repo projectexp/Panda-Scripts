@@ -7,7 +7,7 @@ import net.runelite.api.NPC;
 import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.ProjectileSpawned;
+import net.runelite.api.events.ProjectileMoved;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -59,7 +59,7 @@ public class ReasonPVMDevToolsPlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onProjectileSpawned(ProjectileSpawned event)
+	public void onProjectileMoved(ProjectileMoved event)
 	{
 		if (!config.showProjectiles() || event.getProjectile() == null)
 		{
@@ -69,7 +69,7 @@ public class ReasonPVMDevToolsPlugin extends Plugin
 		overlay.onProjectileSpawned(projectileId);
 		if (config.verboseLogging())
 		{
-			log.info("[ReasonPVM DevTools] projectile spawned id={}", projectileId);
+			log.info("[ReasonPVM DevTools] projectile moved id={}", projectileId);
 		}
 	}
 
