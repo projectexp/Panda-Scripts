@@ -126,8 +126,8 @@ public class TimelineRecorder
         {
             return;
         }
-        enqueue("{\\"type\\":\\"event\\",\\"tick\\":" + tick + ",\\"event\\":\\"" + escape(eventType)
-            + "\\",\\"detail\\":\\"" + escape(detail) + "\\"}");
+        enqueue("{\"type\":\"event\",\"tick\":" + tick + ",\"event\":\"" + escape(eventType)
+            + "\",\"detail\":\"" + escape(detail) + "\"}");
     }
 
     private void enqueue(String line)
