@@ -164,9 +164,17 @@ public class ReasonPSTimelinePlugin extends Plugin
     {
         if (recorder != null && recorder.isRecording() && event.getActor() != null)
         {
-            int id = event.getActor().getGraphic();
+            net.runelite.api.Actor actor = event.getActor();
+            int id = actor.getGraphic();
             recorder.recordGraphic(id);
-            recorder.recordEvent("graphic", "id=" + id);
+            net.runelite.api.coords.WorldPoint point = actor.getWorldLocation();
+            String detail = "id=" + id + " actor=" + actor.getName()
+                + " animation=" + actor.getAnimation();
+            if (point != null)
+            {
+                detail += " x=" + point.getX() + " y=" + point.getY() + " plane=" + point.getPlane();
+            }
+            recorder.recordEvent("graphic", detail);
         }
     }
 

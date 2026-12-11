@@ -4,8 +4,11 @@ import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 import org.jcodec.api.awt.AWTSequenceEncoder;
 import java.awt.Rectangle;
@@ -58,6 +61,10 @@ public class TimelineRecorder
     private volatile boolean overlayProjectileIds = true, overlayGraphicIds = true;
     private volatile boolean overlayCoordinates = true, overlayAnimations = true;
     private volatile int lastProjectileId = -1, lastGraphicId = -1;
+    private final Deque<DiagnosticId> recentProjectileIds = new ArrayDeque<>();
+    private final Deque<DiagnosticId> recentGraphicIds = new ArrayDeque<>();
+    private static final int DIAGNOSTIC_HISTORY_TICKS = 5;
+    private static final int DIAGNOSTIC_OVERLAY_LIMIT = 4;
 
     public TimelineRecorder(Client client)
     {
@@ -172,8 +179,65 @@ public class TimelineRecorder
         overlayProjectileIds = projectiles; overlayGraphicIds = graphics;
         overlayCoordinates = coordinates; overlayAnimations = animations;
     }
-    public void recordGraphic(int id) { lastGraphicId = id; }
-    public void recordProjectile(int id) { lastProjectileId = id; }
+    public void recordGraphic(int id)
+    {
+        if (id < 0) return;
+        lastGraphicId = id;
+        addDiagnosticId(recentGraphicIds, id);
+    }
+
+    public void recordProjectile(int id)
+    {
+        if (id < 0) return;
+        lastProjectileId = id;
+        addDiagnosticId(recentProjectileIds, id);
+    }
+
+    private void addDiagnosticId(Deque<DiagnosticId> history, int id)
+    {
+        history.addLast(new DiagnosticId(tick, id));
+        while (history.size() > 30) history.removeFirst();
+    }
+
+    private void expireDiagnosticHistory()
+    {
+        expireDiagnosticHistory(recentProjectileIds);
+        expireDiagnosticHistory(recentGraphicIds);
+    }
+
+    private void expireDiagnosticHistory(Deque<DiagnosticId> history)
+    {
+        while (!history.isEmpty() && tick - history.peekFirst().tick > DIAGNOSTIC_HISTORY_TICKS)
+        {
+            history.removeFirst();
+        }
+    }
+
+    private void appendDiagnosticOverlayLines(List<String> lines, Deque<DiagnosticId> history, String heading)
+    {
+        if (history.isEmpty()) return;
+        lines.add(heading);
+        Iterator<DiagnosticId> iterator = history.descendingIterator();
+        int shown = 0;
+        while (iterator.hasNext() && shown < DIAGNOSTIC_OVERLAY_LIMIT)
+        {
+            DiagnosticId entry = iterator.next();
+            lines.add("  ID " + entry.id + " (tick " + entry.tick + ")");
+            shown++;
+        }
+    }
+
+    private static final class DiagnosticId
+    {
+        private final long tick;
+        private final int id;
+
+        private DiagnosticId(long tick, int id)
+        {
+            this.tick = tick;
+            this.id = id;
+        }
+    }
     private void drawDebugOverlay(BufferedImage frame)
     {
         List<String> lines = overlayLines;
@@ -223,6 +287,7 @@ public class TimelineRecorder
         }
         json.append("]}");
         enqueue(json.toString());
+        expireDiagnosticHistory();
         List<String> lines = new ArrayList<>();
         if (overlayTick) lines.add("Game tick: " + tick);
         if (player != null && overlayPlayer)
@@ -235,8 +300,8 @@ public class TimelineRecorder
                 lines.add("Player tile: " + point.getX() + ", " + point.getY() + ", plane " + point.getPlane());
             }
         }
-        if (overlayGraphicIds && lastGraphicId >= 0) lines.add("Graphic ID: " + lastGraphicId);
-        if (overlayProjectileIds && lastProjectileId >= 0) lines.add("Projectile ID: " + lastProjectileId);
+        if (overlayGraphicIds) appendDiagnosticOverlayLines(lines, recentGraphicIds, "Graphic IDs (recent):");
+        if (overlayProjectileIds) appendDiagnosticOverlayLines(lines, recentProjectileIds, "Projectile IDs (recent):");
         if (overlayNpcIds)
         {
             int shown = 0;
