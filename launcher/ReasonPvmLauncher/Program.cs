@@ -306,6 +306,23 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             else { if (replayFrameIndex >= replayFrames.Count - 1) replayFrameIndex = 0; replayTimer ??= new System.Windows.Forms.Timer { Interval = 200 }; replayTimer.Tick -= ReplayTimerTick; replayTimer.Tick += ReplayTimerTick; replayTimer.Start(); replayPlay.Text = "PAUSE"; }
         };
         replayPage.Controls.Add(replayPlay);
+        var openVideo = MakeButton("OPEN MP4 VIDEO", Color.FromArgb(48, 57, 66), Color.White, 160, 34);
+        openVideo.Left = 336; openVideo.Top = 500;
+        openVideo.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(activeReplayFolder)) return;
+            var videoPath = Path.Combine(activeReplayFolder, "recording.mp4");
+            if (File.Exists(videoPath))
+            {
+                try { Process.Start(new ProcessStartInfo { FileName = videoPath, UseShellExecute = true }); }
+                catch (Exception ex) { MessageBox.Show("Could not open the MP4 video: " + ex.Message, "Replay Viewer", MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            }
+            else
+            {
+                MessageBox.Show("This recording has no MP4 export yet. Stop the recording first so the video can be generated.", "Replay Viewer", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        };
+        replayPage.Controls.Add(openVideo);
         var reloadSessions = MakeButton("REFRESH RECORDINGS", Color.FromArgb(48, 57, 66), Color.White, 170, 34);
         reloadSessions.Left = 0; reloadSessions.Top = 548; reloadSessions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         reloadSessions.Click += (_, _) => LoadReplaySessions();
