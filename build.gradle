@@ -30,9 +30,24 @@ java {
 tasks.named('jar', Jar) {
     archiveBaseName = 'Argentavis'
     archiveVersion = '0.5.2'
-    exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin.class'
-    exclude 'com/reasonps/plugin/ReasonPSTimelineConfig.class'
-    exclude 'com/reasonps/plugin/TimelineRecorder.class'
+    exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
+    exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
+    exclude 'com/reasonps/plugin/TimelineRecorder*.class'
+
+    doLast {
+        def required = [
+            'com/reasonps/plugin/ReasonPSPlugin.class',
+            'com/reasonps/plugin/ReasonPSConfig.class',
+            'com/reasonps/plugin/TornadoOverlay.class',
+            'com/reasonps/plugin/task/DodgeAttackTask.class',
+            'com/reasonps/plugin/task/TaskManager.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Argentavis JAR is missing required plugin classes: ${missing}")
+        }
+    }
 }
 
 tasks.register('timelineJar', Jar) {
