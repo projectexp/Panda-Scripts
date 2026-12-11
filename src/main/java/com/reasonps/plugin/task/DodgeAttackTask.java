@@ -78,6 +78,7 @@ public final class DodgeAttackTask implements Task
 	private int stalledTicks;
 	private final Set<WorldPoint> failedEscapeTiles = new HashSet<>();
 	private int tickCounter;
+	private int lastHitpoints = -1;
 	private int movingHazards;
 	private int staticHazards;
 	private boolean galveksEyeExpired;
@@ -220,9 +221,27 @@ public final class DodgeAttackTask implements Task
 		}
 
 		WorldPoint here = me.getWorldLocation();
+		int currentHitpoints = client.getBoostedSkillLevel(Skill.HITPOINTS);
+		boolean tookDamage = lastHitpoints >= 0 && currentHitpoints < lastHitpoints;
+		lastHitpoints = currentHitpoints;
 		handleConsumables();
 		applyProjectilePrayers();
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
+		// If damage lands while the player has not changed tiles, discard the
+		// stale walk command and force the dodge planner to issue a fresh route.
+		// Restrict this recovery to an active nearby tornado so ordinary combat
+		// damage does not cause unnecessary movement.
+		boolean damagedWhileStationary = tookDamage && config.dodgeEnabled()
+			&& lastPlayerLocation != null && here.equals(lastPlayerLocation)
+			&& (danger.contains(here) || anyTornadoWithinThreeTiles(here));
+		if (damagedWhileStationary)
+		{
+			escapeTarget = null;
+			lastWalkClickTarget = null;
+			stalledTicks = 0;
+			failedEscapeTiles.clear();
+			lastAction = "damage detected while stationary; forcing dodge";
+		}
 		// Do not keep following an old escape destination after the tornado (and
 		// any other tracked hazard) has expired or disappeared.
 		// A tornado that has disappeared/expired must immediately cancel its
