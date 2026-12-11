@@ -1144,7 +1144,7 @@ public final class DodgeAttackTask implements Task
 				// tile, or a tile occupied by an arena boundary object.
 				// Never route through one of these tiles, even if the final
 				// destination beyond it would be safe.
-				if (danger.contains(nextWorld) || failedTiles.contains(nextWorld)
+				if (failedTiles.contains(nextWorld)
 					|| isBoundaryBlocked(nextWorld, boundaryObjects))
 				{
 					continue;
@@ -1169,8 +1169,8 @@ public final class DodgeAttackTask implements Task
 				// tracked tornado (true and projected centres), not just the
 				// nearest tornado. Intermediate tiles may be outside the actual
 				// damage footprint while the player is escaping its edge.
-				if (nextDistance <= 5 && atLeastThreeFromTornado(nextWorld)
-					&& insideBoundary(nextWorld, boundaryObjects))
+				if (nextDistance <= 5 && !danger.contains(nextWorld)
+					&& atLeastThreeFromTornado(nextWorld) && insideBoundary(nextWorld, boundaryObjects))
 				{
 					return firstStep;
 				}
