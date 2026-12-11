@@ -1,11 +1,10 @@
-// Point runeliteVersion / the dependency lines at whatever your client fork publishes
-// (or swap them for a files('libs/your-client.jar') dependency).
+// Point runeliteVersion at the API version published by your client fork.
 plugins {
     id 'java'
 }
 
 group = 'com.reasonps'
-version = '0.5.0'
+version = '0.5.1'
 
 repositories {
     mavenLocal()
@@ -25,4 +24,23 @@ dependencies {
 java {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
+}
+
+// Argentavis and Timeline Recorder are delivered as independent plugins/JARs.
+tasks.named('jar', Jar) {
+    archiveBaseName = 'Argentavis'
+    archiveVersion = '0.5.1'
+    exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin.class'
+    exclude 'com/reasonps/plugin/ReasonPSTimelineConfig.class'
+    exclude 'com/reasonps/plugin/TimelineRecorder.class'
+}
+
+tasks.register('timelineJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'ReasonPSTimeline'
+    archiveVersion = '0.1.0'
+    from sourceSets.main.output
+    include 'com/reasonps/plugin/ReasonPSTimelinePlugin.class'
+    include 'com/reasonps/plugin/ReasonPSTimelineConfig.class'
+    include 'com/reasonps/plugin/TimelineRecorder.class'
 }
