@@ -84,6 +84,15 @@ jobs:
       - name: Publish self-contained Windows launcher
         run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
 
+      - name: Rename published Windows launcher
+        shell: pwsh
+        run: |
+          $publishDir = "launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish"
+          $oldExe = Join-Path $publishDir "ReasonPvmLauncher.exe"
+          $newExe = Join-Path $publishDir "PandaLauncher.exe"
+          if (Test-Path $oldExe) { Move-Item -LiteralPath $oldExe -Destination $newExe -Force }
+          if (!(Test-Path $newExe)) { throw "PandaLauncher.exe was not produced by dotnet publish." }
+
       - name: Upload launcher EXE as workflow artifact
         uses: actions/upload-artifact@v4
         with:
