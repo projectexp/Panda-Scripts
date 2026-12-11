@@ -72,7 +72,7 @@ internal sealed class LauncherForm : Form
         launchButton.Click += (_, _) => LaunchSelectedClient();
 
         BuildInterface();
-        Shown += async (_, _) => { await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
+        Shown += async (_, _) => { await LoadBrandAssetsAsync(mark); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -178,9 +178,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(24, 30, 20, 24) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
-        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(47, 28, 72) };
-        mark.BackColor = Color.FromArgb(30, 20, 45);
-        mark.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, mark.Width, mark.Height));
+        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(30, 20, 45),
+            BackgroundImageLayout = ImageLayout.Zoom };
         brand.Controls.Add(mark);
         brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
         brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
@@ -318,6 +317,21 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         using (var graphics = Graphics.FromImage(bitmap))
             DrawPanda(graphics, new Rectangle(0, 0, 64, 64));
         return Icon.FromHandle(bitmap.GetHicon());
+    }
+
+    private async Task LoadBrandAssetsAsync(Panel mark)
+    {
+        try
+        {
+            using var http = new HttpClient();
+            var bytes = await http.GetByteArrayAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png");
+            using var stream = new MemoryStream(bytes);
+            using var decoded = Image.FromStream(stream);
+            using var bitmap = new Bitmap(decoded);
+            mark.BackgroundImage = new Bitmap(bitmap);
+            Icon = Icon.FromHandle(bitmap.GetHicon());
+        }
+        catch (Exception ex) { Debug.WriteLine("Panda mascot load failed: " + ex.Message); }
     }
 
     private static PictureBox CreateReasonLogo(int width, int height)
