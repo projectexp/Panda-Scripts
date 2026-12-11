@@ -68,7 +68,7 @@ internal sealed class LauncherForm : Form
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
         updateLaunchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
-        launchButton.Click += (_, _) => LaunchClient();
+        launchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
 
         BuildInterface();
         Shown += async (_, _) => await CheckForLauncherUpdateAsync();
@@ -376,63 +376,73 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var pluginVersionFile = Path.Combine(appData, "plugin-release.txt");
             var installedPluginTag = File.Exists(pluginVersionFile) ? File.ReadAllText(pluginVersionFile).Trim() : "";
             var assets = release.RootElement.GetProperty("assets");
-            JsonElement asset = default;
-            foreach (var candidate in assets.EnumerateArray())
+            var requiredAssets = new List<(string Name, string Url)>();
+            foreach (var prefix in new[] { "Argentavis-", "ReasonPSTimeline-" })
             {
-                var name = candidate.GetProperty("name").GetString() ?? "";
-                if (name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase) &&
-                    name.StartsWith("Argentavis-", StringComparison.OrdinalIgnoreCase))
+                JsonElement found = default;
+                foreach (var candidate in assets.EnumerateArray())
                 {
-                    asset = candidate;
-                    break;
+                    var name = candidate.GetProperty("name").GetString() ?? "";
+                    if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                        && name.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+                    {
+                        found = candidate;
+                        break;
+                    }
                 }
+
+                if (found.ValueKind == JsonValueKind.Undefined)
+                    throw new InvalidOperationException($"The latest release is missing the required {prefix} plugin JAR.");
+
+                requiredAssets.Add((
+                    found.GetProperty("name").GetString()!,
+                    found.GetProperty("browser_download_url").GetString()!));
             }
 
-            if (asset.ValueKind == JsonValueKind.Undefined)
-                throw new InvalidOperationException("The latest release did not contain an Argentavis plugin JAR.");
-
-            var assetName = asset.GetProperty("name").GetString()!;
-            var downloadUrl = asset.GetProperty("browser_download_url").GetString()!;
             var releaseName = release.RootElement.TryGetProperty("name", out var rn) ? rn.GetString() : "latest release";
-            var targetFile = Path.Combine(pluginDirectory, assetName);
+            var targetsExist = requiredAssets.All(a => File.Exists(Path.Combine(pluginDirectory, a.Name)));
             var hasInstalledRelease = string.Equals(installedPluginTag, releaseTag, StringComparison.OrdinalIgnoreCase)
-                && File.Exists(targetFile);
+                && targetsExist;
 
             if (hasInstalledRelease)
             {
-                SetStatus("PLUGIN UP TO DATE  •  STARTING REASONPS...");
+                SetStatus("PLUGINS UP TO DATE  •  STARTING REASONPS...");
                 LaunchClient();
                 return;
             }
 
+            var fileList = string.Join(Environment.NewLine, requiredAssets.Select(a => "• " + a.Name));
             var answer = MessageBox.Show(this,
-                $"A Reason PVM plugin update is available.\\n\\nVersion: {releaseTag}\\nFile: {assetName}\\n\\nWould you like to download and install it now?",
-                "Reason PVM Update Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                $"Reason PVM plugin updates are available.\\n\\nVersion: {releaseTag}\\n\\nThe following plugins will be installed:\\n{fileList}\\n\\nContinue?",
+                "Reason PVM Updates Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
 
             if (answer != DialogResult.Yes)
             {
-                SetStatus("PLUGIN UPDATE AVAILABLE  •  NOT INSTALLED");
+                SetStatus("PLUGIN UPDATES AVAILABLE  •  NOT INSTALLED");
                 return;
             }
 
-            SetStatus($"DOWNLOADING {assetName.ToUpperInvariant()}  •  {releaseName?.ToUpperInvariant()}");
             Directory.CreateDirectory(pluginDirectory);
             Directory.CreateDirectory(appData);
-            var tempFile = Path.Combine(pluginDirectory, assetName + ".download");
-
-            using var downloadResponse = await http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
-            downloadResponse.EnsureSuccessStatusCode();
-            await using (var output = File.Create(tempFile))
-            await using (var input = await downloadResponse.Content.ReadAsStreamAsync())
-                await input.CopyToAsync(output);
-
-            foreach (var oldFile in Directory.EnumerateFiles(pluginDirectory, "Argentavis-*.jar"))
+            var downloadedFiles = new List<(string Name, string TempPath)>();
+            foreach (var item in requiredAssets)
             {
-                if (!string.Equals(oldFile, targetFile, StringComparison.OrdinalIgnoreCase))
-                    File.Delete(oldFile);
+                SetStatus($"DOWNLOADING {item.Name.ToUpperInvariant()}...");
+                var tempFile = Path.Combine(pluginDirectory, item.Name + ".download");
+                using var downloadResponse = await http.GetAsync(item.Url, HttpCompletionOption.ResponseHeadersRead);
+                downloadResponse.EnsureSuccessStatusCode();
+                await using (var output = File.Create(tempFile))
+                await using (var input = await downloadResponse.Content.ReadAsStreamAsync())
+                    await input.CopyToAsync(output);
+                downloadedFiles.Add((item.Name, tempFile));
             }
 
-            File.Move(tempFile, targetFile, overwrite: true);
+            foreach (var oldFile in Directory.EnumerateFiles(pluginDirectory, "*.jar"))
+                File.Delete(oldFile);
+
+            foreach (var item in downloadedFiles)
+                File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
+
             await File.WriteAllTextAsync(pluginVersionFile, releaseTag);
             MessageBox.Show(this,
                 $"Reason PVM plugin updated successfully to {releaseTag}.",
