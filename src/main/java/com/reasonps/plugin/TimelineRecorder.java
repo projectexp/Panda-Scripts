@@ -120,7 +120,7 @@ public class TimelineRecorder
         }
     }
 
-    private void enqueue(String line)
+    public void recordEvent(String eventType, String detail)\n    {\n        if (!recording)\n        {\n            return;\n        }\n        enqueue("{\\"type\\":\\"event\\",\\"tick\\":" + tick + ",\\"event\\":\\"" + escape(eventType)\n            + "\\\",\\"detail\\":\\"" + escape(detail) + "\\"}");\n    }\n\n    private void enqueue(String line)
     {
         ExecutorService executor = writerExecutor;
         if (executor != null && !executor.isShutdown())
