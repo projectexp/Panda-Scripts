@@ -385,11 +385,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         catch (Exception ex) { Debug.WriteLine("ReasonPS logo load failed: " + ex.Message); }
     }
 
-    private static void FindReasonLogoPictures(Control parent, Image logo)
+    private void FindReasonLogoPictures(Control parent, Image logo)
     {
-        foreach (Control child in parent.Controls)        {
-            if (child is PictureBox picture && picture.Image == null && picture.Width >= 70)
-                picture.Image = new Bitmap(logo);            FindReasonLogoPictures(child, logo);
+        foreach (Control child in parent.Controls)
+        {
+            if (child is PictureBox picture && picture != livePreviewPicture && picture.Image == null && picture.Width >= 70)
+                picture.Image = new Bitmap(logo);
+            FindReasonLogoPictures(child, logo);
         }
     }
 
