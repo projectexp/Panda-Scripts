@@ -1068,6 +1068,8 @@ public final class DodgeAttackTask implements Task
 
 		WorldPoint best = null;
 		double bestScore = -Double.MAX_VALUE;
+		WorldPoint emergency = null;
+		double emergencyScore = -Double.MAX_VALUE;
 		for (int[] step : steps)
 		{
 			int nx = sx + step[0];
@@ -1082,8 +1084,7 @@ public final class DodgeAttackTask implements Task
 				continue;
 			}
 			WorldPoint candidate = WorldPoint.fromScene(client, nx, ny, plane);
-			if (candidate == null || danger.contains(candidate) || failedTiles.contains(candidate)
-				|| isBoundaryBlocked(candidate, boundaryObjects))
+			if (candidate == null || isBoundaryBlocked(candidate, boundaryObjects))
 			{
 				continue;
 			}
@@ -1141,13 +1142,24 @@ public final class DodgeAttackTask implements Task
 			{
 				score -= 0.5;
 			}
-			if (score > bestScore)
+			// Prefer any presently safe tile over an emergency tile. If every
+			// adjacent tile is threatened or previously stalled, still choose
+			// the least-bad legal move instead of standing still in the hazard.
+			if (danger.contains(candidate) || failedTiles.contains(candidate))
+			{
+				if (score > emergencyScore)
+				{
+					emergencyScore = score;
+					emergency = candidate;
+				}
+			}
+			else if (score > bestScore)
 			{
 				bestScore = score;
 				best = candidate;
 			}
 		}
-		return best;
+		return best != null ? best : emergency;
 	}
 
 	private boolean atLeastThreeFromTornado(WorldPoint candidate)
