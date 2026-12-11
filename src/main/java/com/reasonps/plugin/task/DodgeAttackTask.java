@@ -89,6 +89,7 @@ public final class DodgeAttackTask implements Task
 	private int bossAbsentTicks;
 	private int lootTicksRemaining;
 	private int lastLootClickTick = -100;
+	private static final int LOOT_ARENA_REGION_ID = 8534;
 
 	public DodgeAttackTask(Client client, ReasonPSConfig config)
 	{
@@ -397,6 +398,13 @@ public final class DodgeAttackTask implements Task
 		}
 		Tile[][][] planes = client.getScene().getTiles();
 		WorldPoint playerLocation = me.getWorldLocation();
+		// This loot list is intended for the boss arena only. Restrict both the
+		// player and candidate drops to region 8534 (33_86) so nearby items from
+		// other areas can never trigger an automated pickup.
+		if (playerLocation == null || playerLocation.getRegionID() != LOOT_ARENA_REGION_ID)
+		{
+			return false;
+		}
 		for (Tile[][] planeTiles : planes)
 		{
 			if (planeTiles == null) continue;
@@ -408,6 +416,7 @@ public final class DodgeAttackTask implements Task
 					if (tile == null || tile.getGroundItems() == null) continue;
 					WorldPoint itemLocation = tile.getWorldLocation();
 					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()
+						|| itemLocation.getRegionID() != LOOT_ARENA_REGION_ID
 						|| playerLocation.distanceTo(itemLocation) > 12) continue;
 					for (TileItem item : tile.getGroundItems())
 					{
