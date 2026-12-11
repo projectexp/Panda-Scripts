@@ -152,12 +152,10 @@ public final class ReasonPvmLauncher {
         JPanel p = page("Settings");
         JCheckBox confirm = new JCheckBox("Ask before installing plugin updates", setting("confirmUpdates",true));
         JCheckBox launchAfter = new JCheckBox("Launch ReasonPS after installing updates", setting("launchAfterUpdate",true));
-        JCheckBox minimize = new JCheckBox("Start launcher minimized", setting("startMinimized",false));
-        styleCheck(confirm); styleCheck(launchAfter); styleCheck(minimize);
+        styleCheck(confirm); styleCheck(launchAfter);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
         launchAfter.addActionListener(e -> saveSetting("launchAfterUpdate",launchAfter.isSelected()));
-        minimize.addActionListener(e -> saveSetting("startMinimized",minimize.isSelected()));
-        p.add(confirm); p.add(Box.createVerticalStrut(14)); p.add(launchAfter); p.add(Box.createVerticalStrut(14)); p.add(minimize);
+        p.add(confirm); p.add(Box.createVerticalStrut(14)); p.add(launchAfter);
         p.add(Box.createVerticalStrut(25));
         JButton save = button("SAVE SETTINGS",new Color(177,92,255),Color.BLACK);
         save.addActionListener(e -> { saveSettings(); status.setText("SETTINGS SAVED"); });
@@ -240,7 +238,6 @@ public final class ReasonPvmLauncher {
                 return null;
             }
             protected void process(java.util.List<String> chunks){if(!chunks.isEmpty())status.setText(chunks.get(chunks.size()-1));}
-            private void publish(String s){publish(s);}
             protected void done(){updatePlay.setEnabled(true);play.setEnabled(true);try{get();}catch(Exception ex){status.setText("UPDATE FAILED");JOptionPane.showMessageDialog(frame,ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),"Update error",JOptionPane.ERROR_MESSAGE);}}
         }.execute();
     }
