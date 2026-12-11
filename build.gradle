@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.reasonps'
-version = '0.5.1'
+version = '0.5.2'
 
 repositories {
     mavenLocal()
@@ -29,7 +29,7 @@ java {
 // Argentavis and Timeline Recorder are delivered as independent plugins/JARs.
 tasks.named('jar', Jar) {
     archiveBaseName = 'Argentavis'
-    archiveVersion = '0.5.1'
+    archiveVersion = '0.5.2'
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig.class'
     exclude 'com/reasonps/plugin/TimelineRecorder.class'
@@ -38,9 +38,26 @@ tasks.named('jar', Jar) {
 tasks.register('timelineJar', Jar) {
     dependsOn tasks.named('classes')
     archiveBaseName = 'ReasonPSTimeline'
-    archiveVersion = '0.1.0'
+    archiveVersion = '0.1.1'
     from sourceSets.main.output
-    include 'com/reasonps/plugin/ReasonPSTimelinePlugin.class'
-    include 'com/reasonps/plugin/ReasonPSTimelineConfig.class'
-    include 'com/reasonps/plugin/TimelineRecorder.class'
+    include 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
+    include 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
+    include 'com/reasonps/plugin/TimelineRecorder*.class'
+    include 'META-INF/**'
+}
+
+
+tasks.named('timelineJar', Jar) {
+    doLast {
+        def required = [
+            'com/reasonps/plugin/ReasonPSTimelinePlugin.class',
+            'com/reasonps/plugin/ReasonPSTimelineConfig.class',
+            'com/reasonps/plugin/TimelineRecorder.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Timeline Recorder JAR is missing required plugin classes: ${missing}")
+        }
+    }
 }
