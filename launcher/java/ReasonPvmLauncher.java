@@ -424,7 +424,7 @@ public final class ReasonPvmLauncher {
                 Path tagFile=SETTINGS_DIR.resolve("plugin-release.txt");
                 boolean current=Files.exists(tagFile)&&Files.readString(tagFile).trim().equals(tag)
                     &&assets.keySet().stream().allMatch(n->Files.exists(PLUGINS.resolve(n)));
-                if(current) { publish("PLUGINS UP TO DATE"); return null; }
+                if(current) { publish("PLUGINS UP TO DATE  •  STARTING REASONPS"); SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient); return null; }
                 if(setting("confirmUpdates",true)) {
                     int answer=JOptionPane.showConfirmDialog(frame,
                         "Install Reason PVM updates?\n\n"+String.join("\n",assets.keySet()),
@@ -450,8 +450,7 @@ public final class ReasonPvmLauncher {
                 Files.createDirectories(SETTINGS_DIR);
                 Files.writeString(tagFile,tag);
                 publish("PLUGINS UPDATED: "+tag);
-                if(setting("launchAfterUpdate",true))
-                    SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient);
+                SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient);
                 return null;
             }
             protected void process(List<String> chunks) {
@@ -483,7 +482,7 @@ public final class ReasonPvmLauncher {
 
     private void launchSelectedClient() {
         if (selectedClient.equals("ReasonPS")) {
-            launchClient();
+            updateAndLaunch();
             return;
         }
         for (String[] item : CLIENTS) {
