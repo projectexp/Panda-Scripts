@@ -563,7 +563,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         });
         dialog.Controls.Add(new Label
         {
-            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\\n\\nUse Install / Uninstall Plugins to manage the ReasonPVM plugin set. Your other sideloaded plugins are not changed.\\n\\nUpdate Read Me shows the latest published plugin changes.",
+            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\n\nUse Install / Uninstall Plugins to manage the ReasonPVM plugin set. Your other sideloaded plugins are not changed.\n\nUpdate Read Me shows the latest published plugin changes.",
             Left = 24, Top = 66, Width = 405, Height = 155,
             ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f)
         });
