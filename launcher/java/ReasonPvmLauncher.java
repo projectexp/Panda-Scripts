@@ -207,11 +207,11 @@ public final class ReasonPvmLauncher {
             protected Void doInBackground() throws Exception {
                 HttpRequest req=HttpRequest.newBuilder(URI.create(API)).header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
-                String tag=match(json,"\\"tag_name\\"\\s*:\\s*\\"([^\\"]+)\\"");
+                String tag=match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                 String[] prefixes={"Argentavis-","ReasonPSTimeline-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
-                    Matcher m=Pattern.compile("\\"name\\"\\s*:\\s*\\"("+Pattern.quote(prefix)+"[^\\"]+\\.jar)\\".*?\\"browser_download_url\\"\\s*:\\s*\\"([^\\"]+)\\"",Pattern.DOTALL).matcher(json);
+                    Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
                     if(!m.find()) throw new IOException("Latest release is missing "+prefix+" plugin JAR.");
                     assets.put(m.group(1),m.group(2));
                 }
