@@ -118,7 +118,7 @@ internal sealed class LauncherForm : Form
             if (launcherAsset.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidOperationException("The latest release does not contain the launcher EXE.");
 
-            SetStatus("NEW LAUNCHER VERSION FOUND  •  DOWNLOADING...");
+            SetBusy(true, "DOWNLOADING LAUNCHER UPDATE...");
             Directory.CreateDirectory(appData);
             var downloadedExe = Path.Combine(appData, "PandaLauncher.update.exe");
             var downloadUrl = launcherAsset.GetProperty("browser_download_url").GetString()
@@ -127,9 +127,20 @@ internal sealed class LauncherForm : Form
             using (var download = await http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
             {
                 download.EnsureSuccessStatusCode();
+                var total = download.Content.Headers.ContentLength
+                    ?? (launcherAsset.TryGetProperty("size", out var assetSize) ? assetSize.GetInt64() : 0);
+                long received = 0;
                 await using var output = File.Create(downloadedExe);
                 await using var input = await download.Content.ReadAsStreamAsync();
-                await input.CopyToAsync(output);
+                var buffer = new byte[1024 * 256];
+                int read;
+                while ((read = await input.ReadAsync(buffer)) > 0)
+                {
+                    await output.WriteAsync(buffer.AsMemory(0, read));
+                    received += read;
+                    if (total > 0) SetProgress((int)Math.Clamp(received * 100.0 / total, 0, 99));
+                }
+                SetProgress(100);
             }
 
             var targetExe = Environment.ProcessPath
@@ -176,7 +187,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
         catch (Exception ex)
         {
-            SetStatus("AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
+            SetBusy(false, "AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
             // Keep the existing launcher usable if GitHub is unavailable or an update cannot be applied.
             Debug.WriteLine("Reason PVM launcher update check failed: " + ex);
         }
@@ -197,8 +208,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         sidebar.Controls.Add(brand);
 
         var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
-        sidebar.Controls.Add(navCaption);
-        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };        var overviewNav = NavButton("⌂   Overview", true);
+        sidebar.Controls.Add(navCaption);        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };        var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My clients", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav);
@@ -397,8 +407,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         foreach (Control child in parent.Controls)        {
             if (child is PictureBox picture && picture.Image == null && picture.Width >= 70)
-                picture.Image = new Bitmap(logo);
-            FindReasonLogoPictures(child, logo);
+                picture.Image = new Bitmap(logo);            FindReasonLogoPictures(child, logo);
         }
     }
 
@@ -597,8 +606,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(back, 0.12f);
-        return button;
+        button.FlatAppearance.MouseOverBackColor = ControlPaint.Light(back, 0.12f);        return button;
     }
 
     private static readonly string[] ManagedPluginPrefixes =
@@ -641,6 +649,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var installedTag = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
             if (string.Equals(installedTag, releaseTag, StringComparison.OrdinalIgnoreCase)) return;
             var assets = GetManagedPluginAssets(release.RootElement.GetProperty("assets"));
+            if (assets.All(asset => File.Exists(Path.Combine(pluginDirectory, asset.Name))))
+            {
+                Directory.CreateDirectory(appData);
+                await File.WriteAllTextAsync(versionFile, releaseTag);
+                return;
+            }
             await DownloadPluginAssetsAsync(http, assets, releaseTag);
             SetStatus("PLUGINS UPDATED  •  RESTART CLIENT TO LOAD");
         }
@@ -703,6 +717,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             completedBytes += expected > 0 ? expected : asset.Size;
             downloadedFiles.Add((asset.Name, tempFile));
+        }
+        foreach (var prefix in ManagedPluginPrefixes)
+        {
+            foreach (var existing in Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar"))
+            {
+                if (!downloadedFiles.Any(item => string.Equals(item.Name, Path.GetFileName(existing), StringComparison.OrdinalIgnoreCase)))
+                    File.Delete(existing);
+            }
         }
         foreach (var item in downloadedFiles)
             File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
@@ -797,8 +819,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
     }
 
-    private void LaunchClient()
-    {
+    private void LaunchClient()    {
         var javaExe = Path.Combine(Path.GetDirectoryName(javaPath)!, "java.exe");
         var executable = File.Exists(javaExe) ? javaExe : javaPath;
         if (!File.Exists(executable))
