@@ -102,7 +102,24 @@ final class ClientCompat
 						{
 							if (object != null && ids.contains(object.getId()) && object.getWorldLocation() != null)
 							{
-								out.add(object.getWorldLocation());
+								// Game objects can occupy several tiles. Recording only
+								// their anchor tile lets the route planner walk into the
+								// side of a large tree even though its origin is clear.
+								WorldPoint origin = object.getWorldLocation();
+								int sizeX = Math.max(1, object.getSizeX());
+								int sizeY = Math.max(1, object.getSizeY());
+								for (int dx = 0; dx < sizeX; dx++)
+								{
+									for (int dy = 0; dy < sizeY; dy++)
+									{
+										WorldPoint occupied = new WorldPoint(origin.getX() + dx,
+											origin.getY() + dy, origin.getPlane());
+										if (!out.contains(occupied))
+										{
+											out.add(occupied);
+										}
+									}
+								}
 							}
 						}
 					}
