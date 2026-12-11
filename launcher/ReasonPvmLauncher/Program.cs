@@ -31,7 +31,7 @@ internal sealed class LauncherForm : Form
     private readonly Label statusLabel = new()
     {
         AutoSize = false,
-        Text = "READY TO PLAY",
+        Text = "",
         ForeColor = AccentColor,
         Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
         TextAlign = ContentAlignment.MiddleLeft
@@ -489,6 +489,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void SelectClient(string name)
     {
         selectedClient = name;
+        if (selectedClientLabel is not null) selectedClientLabel.Text = name;
         launchButton.Text = name == "ReasonPS" ? "PLAY" : "OPEN DOWNLOAD PAGE";
         foreach (var pair in clientCards)
         {
@@ -743,6 +744,152 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             Debug.WriteLine("ReasonPVM plugin install/uninstall failed: " + ex);
         }
         finally { SetBusy(false, statusLabel.Text); RefreshPluginButtonState(); }
+    }
+
+    private async Task LoadUpdateNotesIntoPageAsync()
+    {
+        if (updateNotesTextBox is null) return;
+        updateNotesTextBox.Text = "Loading the latest plugin changes...";
+        try
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/5.0");
+            using var response = await http.GetAsync(LatestReleaseApi);
+            response.EnsureSuccessStatusCode();
+            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "Latest release";
+            var published = release.RootElement.TryGetProperty("published_at", out var date) ? date.GetString() : null;
+            var notes = release.RootElement.TryGetProperty("body", out var body) ? body.GetString() : "";
+            updateNotesTextBox.Text = FormatReleaseNotes(notes ?? "", tag, published);
+            SetStatus("UPDATE NOTES LOADED");
+        }
+        catch (Exception ex)
+        {
+            updateNotesTextBox.Text = "The latest update notes could not be loaded. Check your internet connection and try Refresh.";
+            SetStatus("UPDATE NOTES UNAVAILABLE");
+            Debug.WriteLine("Could not load update notes: " + ex);
+        }
+    }
+
+    private static string FormatReleaseNotes(string notes, string tag, string? published)
+    {
+        var groups = new Dictionary<string, List<string>>
+        {
+            ["[P] Argentavis"] = new(),
+            ["[P] Timeline Recorder"] = new(),
+            ["[P] Developer Tools"] = new(),
+            ["Launcher"] = new()
+        };
+        foreach (var raw in notes.Replace("\r", "").Split('\n'))
+        {
+            var line = raw.Trim().TrimStart('-', '*', ' ');
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (line.StartsWith("#") || line.Contains("source commit", StringComparison.OrdinalIgnoreCase)) continue;
+            if (line.Length > 0 && line.All(c => Uri.IsHexDigit(c) || c == ' ') && line.Length >= 7) continue;
+            var category = line.Contains("timeline", StringComparison.OrdinalIgnoreCase) || line.Contains("record", StringComparison.OrdinalIgnoreCase) || line.Contains("replay", StringComparison.OrdinalIgnoreCase)
+                ? "[P] Timeline Recorder"
+                : line.Contains("developer", StringComparison.OrdinalIgnoreCase) || line.Contains("debug", StringComparison.OrdinalIgnoreCase) || line.Contains("projectile", StringComparison.OrdinalIgnoreCase)
+                    ? "[P] Developer Tools"
+                    : line.Contains("launcher", StringComparison.OrdinalIgnoreCase) || line.Contains("install", StringComparison.OrdinalIgnoreCase) || line.Contains("update", StringComparison.OrdinalIgnoreCase)
+                        ? "Launcher"
+                        : "[P] Argentavis";
+            if (!groups[category].Contains(line)) groups[category].Add(line);
+        }
+
+        var output = new List<string>
+        {
+            "LATEST RELEASE  •  " + tag,
+            string.IsNullOrWhiteSpace(published) ? "" : "Published: " + published,
+            "",
+            "FEATURES ADDED / CHANGED",
+            "Changes are grouped by plugin. Commit identifiers are hidden."
+        };
+        foreach (var group in groups)
+        {
+            if (group.Value.Count == 0) continue;
+            output.Add("");
+            output.Add(group.Key);
+            output.Add(new string('─', 28));
+            output.AddRange(group.Value.Select(item => "• " + item));
+        }
+        if (groups.Values.All(items => items.Count == 0))
+        {
+            output.Add("");
+            output.Add("No detailed feature notes have been published for this release yet.");
+        }
+        return string.Join(Environment.NewLine, output);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetWindowRect(IntPtr handle, out NativeRect rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool PrintWindow(IntPtr handle, IntPtr deviceContext, uint flags);
+
+    private void UpdateClientPreview()
+    {
+        if (livePreviewPicture is null || previewStatusLabel is null || livePreviewPicture.IsDisposed) return;
+        Process? selected = null;
+        try
+        {
+            var candidates = Process.GetProcesses()
+                .Where(p =>
+                {
+                    try { return p.MainWindowHandle != IntPtr.Zero && !string.IsNullOrWhiteSpace(p.MainWindowTitle); }
+                    catch { return false; }
+                })
+                .ToList();
+            selected = candidates
+                .OrderByDescending(p => p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
+                    || p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase)
+                    || p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase))
+                .FirstOrDefault(p =>
+                    p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
+                    || p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase)
+                    || p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase));
+            foreach (var process in candidates)
+                if (process != selected) process.Dispose();
+
+            if (selected is null || !GetWindowRect(selected.MainWindowHandle, out var rect))
+            {
+                previewStatusLabel.Text = "No open game client detected";
+                if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
+                return;
+            }
+
+            var width = rect.Right - rect.Left;
+            var height = rect.Bottom - rect.Top;
+            if (width < 80 || height < 60 || width > 10000 || height > 10000) return;
+            using var bitmap = new Bitmap(width, height);
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                var hdc = graphics.GetHdc();
+                bool captured;
+                try { captured = PrintWindow(selected.MainWindowHandle, hdc, 2) || PrintWindow(selected.MainWindowHandle, hdc, 0); }
+                finally { graphics.ReleaseHdc(hdc); }
+                if (!captured) graphics.CopyFromScreen(rect.Left, rect.Top, 0, 0, new Size(width, height));
+            }
+            var preview = new Bitmap(bitmap);
+            var previous = livePreviewPicture.Image;
+            livePreviewPicture.Image = preview;
+            previous?.Dispose();
+            previewStatusLabel.Text = selected.MainWindowTitle;
+        }
+        catch (Exception ex)
+        {
+            previewStatusLabel.Text = "Client preview unavailable";
+            Debug.WriteLine("Client preview capture failed: " + ex.Message);
+        }
+        finally { selected?.Dispose(); }
     }
 
     private async Task ShowUpdateReadMeAsync()
