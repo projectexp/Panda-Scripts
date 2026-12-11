@@ -427,17 +427,12 @@ public final class DodgeAttackTask implements Task
 						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
-						MenuAction takeAction = groundItemTakeAction(definition);
-						// On several RSPS forks the ground-action metadata is missing
-						// from ItemComposition even though the normal ground-item menu
-						// still uses the first option for Take. Do not silently skip
-						// configured drops when that metadata is unavailable.
-						if (takeAction == null)
-						{
-							takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
-						}
-						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
-							item.getId(), 0, "Take", definition == null ? "" : definition.getName());
+						// This RSPS labels the first ground-item menu option "Pick"
+						// rather than the standard RuneLite "Take" action.
+						// Use the first ground-item option and send the exact menu label.
+						compat.menuAction(local.getSceneX(), local.getSceneY(),
+							MenuAction.GROUND_ITEM_FIRST_OPTION, item.getId(), 0,
+							"Pick", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
 						return true;
 					}
