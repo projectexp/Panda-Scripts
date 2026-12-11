@@ -445,29 +445,47 @@ public final class DodgeAttackTask implements Task
 				try
 				{
 					method.setAccessible(true);
-					Object value = method.invoke(definition);
-					if (value instanceof String[])
-					{
-						String[] actions = (String[]) value;
-						for (int i = 0; i < actions.length && i < options.length; i++)
-						{
-							if ("Take".equalsIgnoreCase(actions[i]))
-							{
-								return options[i];
-							}
-						}
-						return null;
-					}
+					MenuAction found = menuActionForTake(method.invoke(definition), options);
+					if (found != null) return found;
 				}
 				catch (ReflectiveOperationException | RuntimeException ignored)
 				{
 					// Try another supported accessor before giving up safely.
 				}
 			}
+			// Some RSPS definitions store the action array in a field instead
+			// of exposing an accessor.
+			for (java.lang.reflect.Field field : type.getDeclaredFields())
+			{
+				String fieldName = field.getName().toLowerCase(Locale.ROOT);
+				if (!(fieldName.equals("groundactions") || fieldName.equals("grounditemactions")
+					|| fieldName.equals("groundoptions"))) continue;
+				try
+				{
+					field.setAccessible(true);
+					MenuAction found = menuActionForTake(field.get(definition), options);
+					if (found != null) return found;
+				}
+				catch (ReflectiveOperationException | RuntimeException ignored)
+				{
+					// Continue looking through the class hierarchy.
+				}
+			}
 			type = type.getSuperclass();
 		}
 
 		// Do not guess: the first ground-item option is Examine on some RSPSes.
+		return null;
+	}
+
+	private MenuAction menuActionForTake(Object value, MenuAction[] options)
+	{
+		if (!(value instanceof String[])) return null;
+		String[] actions = (String[]) value;
+		for (int i = 0; i < actions.length && i < options.length; i++)
+		{
+			if ("Take".equalsIgnoreCase(actions[i])) return options[i];
+		}
 		return null;
 	}
 
