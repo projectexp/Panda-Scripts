@@ -16,7 +16,7 @@ import net.runelite.client.plugins.PluginDescriptor;
  * Standalone encounter timeline recorder. It is independent of Argentavis automation.
  */
 @PluginDescriptor(
-    name = "[B] Timeline Recorder",
+    name = "Timeline Recorder",
     description = "Records tick-synchronised player and NPC data for boss encounter analysis.",
     tags = {"reasonps", "timeline", "recorder", "pvm", "boss"},
     enabledByDefault = false
