@@ -8,4 +8,7 @@
     <AssemblyName>ReasonPvmLauncher</AssemblyName>
     <RootNamespace>ReasonPvmLauncher</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\PandaMascot.jpg.b64" />
+  </ItemGroup>
 </Project>
