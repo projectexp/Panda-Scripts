@@ -71,6 +71,7 @@ public final class DodgeAttackTask implements Task
 	private WorldPoint tornadoDisplayLocation;
 	private int tornadoTicksRemaining;
 	private WorldPoint escapeTarget;
+	private WorldPoint lastWalkClickTarget;
 	private WorldPoint lastEscapeTarget;
 	private WorldPoint dodgeAnchor;
 	private WorldPoint lastPlayerLocation;
@@ -226,6 +227,7 @@ public final class DodgeAttackTask implements Task
 		if (tornadoDisplayLocation == null)
 		{
 			escapeTarget = null;
+			lastWalkClickTarget = null;
 			dodgeAnchor = null;
 			stalledTicks = 0;
 			failedEscapeTiles.clear();
@@ -241,6 +243,7 @@ public final class DodgeAttackTask implements Task
 			{
 				lastEscapeTarget = escapeTarget;
 				escapeTarget = null;
+				lastWalkClickTarget = null;
 				failedEscapeTiles.clear();
 				stalledTicks = 0;
 			}
@@ -258,6 +261,7 @@ public final class DodgeAttackTask implements Task
 			{
 				failedEscapeTiles.add(escapeTarget);
 				escapeTarget = null;
+				lastWalkClickTarget = null;
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
@@ -278,8 +282,14 @@ public final class DodgeAttackTask implements Task
 				{
 					lastAction = "danger active; no safe route found";
 				}
-				else if (walkTo(escapeTarget))
+				else
 				{
+					// Click the destination once and let the client pathfinder finish
+					// the route. Re-clicking every tick can reset movement repeatedly.
+					if (!escapeTarget.equals(lastWalkClickTarget) && walkTo(escapeTarget))
+					{
+						lastWalkClickTarget = escapeTarget;
+					}
 					lastAction = "dodging to safe tile";
 					ticksSinceAttackClick = Integer.MAX_VALUE / 2;
 					return;
@@ -325,6 +335,14 @@ public final class DodgeAttackTask implements Task
 			return;
 		}
 
+		// Loot configured drops as soon as they appear; do not wait for every
+		// configured NPC to despawn (some encounters keep a secondary NPC alive).
+		if (tryLootConfiguredItem(me))
+		{
+			lastAction = "looting configured boss drop";
+			return;
+		}
+
 		Set<Integer> bossIds = parseIds(Settings.npcIds());
 		Set<String> bossNames = parseNames(Settings.npcNames());
 		boolean bossAlive = false;
@@ -359,10 +377,6 @@ public final class DodgeAttackTask implements Task
 		if (lootTicksRemaining > 0)
 		{
 			lootTicksRemaining--;
-			if (tryLootConfiguredItem(me))
-			{
-				lastAction = "looting configured boss drop";
-			}
 		}
 	}
 
@@ -436,7 +450,8 @@ public final class DodgeAttackTask implements Task
 		// RSPS clients often expose ground actions on an implementation class
 		// rather than the RuneLite ItemComposition interface. Search declared
 		// methods as well as inherited public methods to find the real Take slot.
-		Class<?> type = definition.getClass();
+		Class<?> rootType = definition.getClass();
+		Class<?> type = rootType;
 		while (type != null)
 		{
 			for (Method method : type.getDeclaredMethods())
@@ -481,14 +496,14 @@ public final class DodgeAttackTask implements Task
 
 		// Some custom clients expose ground actions on an interface rather than
 		// the concrete ItemComposition implementation. Inspect those accessors too.
-		for (Class<?> iface : type.getInterfaces())
+		for (Class<?> iface : rootType.getInterfaces())
 		{
 			MenuAction found = groundItemTakeActionFromType(definition, iface, options);
 			if (found != null) return found;
 		}
 		// Last-resort scan of String[] fields: forks sometimes rename the backing
 		// ground-action field, but the Take label remains authoritative.
-		for (Class<?> current = type; current != null; current = current.getSuperclass())
+		for (Class<?> current = rootType; current != null; current = current.getSuperclass())
 		{
 			for (java.lang.reflect.Field field : current.getDeclaredFields())
 			{
