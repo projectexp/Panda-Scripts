@@ -6,6 +6,7 @@ import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ProjectileMoved;
+import net.runelite.api.events.GraphicChanged;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -47,6 +48,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     protected void startUp()
     {
         recorder = new TimelineRecorder(client);
+        applyOverlayOptions();
         if (config.recordingEnabled())
         {
             recorder.start(config.recordVideo(), config.videoFps());
@@ -79,6 +81,7 @@ public class ReasonPSTimelinePlugin extends Plugin
         {
             if (config.recordingEnabled())
             {
+                applyOverlayOptions();
                 recorder.start(config.recordVideo(), config.videoFps());
             }
             else
@@ -102,6 +105,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     {
         if (recorder != null && recorder.isRecording())
         {
+            applyOverlayOptions();
             recorder.recordTick();
         }
     }
@@ -125,6 +129,28 @@ public class ReasonPSTimelinePlugin extends Plugin
                 + " x=" + event.getProjectile().getX()
                 + " y=" + event.getProjectile().getY()
                 + " z=" + event.getProjectile().getZ());
+            recorder.recordProjectile(event.getProjectile().getId());
+        }
+    }
+
+
+    @Subscribe
+    public void onGraphicChanged(GraphicChanged event)
+    {
+        if (recorder != null && recorder.isRecording() && event.getActor() != null)
+        {
+            int id = event.getActor().getGraphic();
+            recorder.recordGraphic(id);
+            recorder.recordEvent("graphic", "id=" + id);
+        }
+    }
+
+    private void applyOverlayOptions()
+    {
+        if (recorder != null)
+        {
+            recorder.setOverlayOptions(config.overlayTick(), config.overlayPlayer(), config.overlayNpcIds(),
+                config.overlayProjectileIds(), config.overlayGraphicIds(), config.overlayCoordinates(), config.overlayAnimations());
         }
     }
 

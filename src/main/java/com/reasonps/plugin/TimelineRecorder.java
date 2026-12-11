@@ -1,6 +1,12 @@
 package com.reasonps.plugin;
 
 import java.awt.Canvas;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import org.jcodec.api.SequenceEncoder;
 import org.jcodec.scale.AWTUtil;
 import java.awt.Rectangle;
@@ -48,6 +54,11 @@ public class TimelineRecorder
     private volatile long startedNanos;
     private Path sessionFolder;
     private volatile int videoFps = 5;
+    private volatile List<String> overlayLines = Collections.emptyList();
+    private volatile boolean overlayTick = true, overlayPlayer = true, overlayNpcIds = true;
+    private volatile boolean overlayProjectileIds = true, overlayGraphicIds = true;
+    private volatile boolean overlayCoordinates = true, overlayAnimations = true;
+    private volatile int lastProjectileId = -1, lastGraphicId = -1;
 
     public TimelineRecorder(Client client)
     {
@@ -128,6 +139,7 @@ public class TimelineRecorder
             Rectangle bounds = new Rectangle(canvas.getLocationOnScreen(), canvas.getSize());
             if (bounds.width < 2 || bounds.height < 2) return;
             BufferedImage frame = new Robot().createScreenCapture(bounds);
+            drawDebugOverlay(frame);
             long number = frameNumber.incrementAndGet();
             long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
             String filename = String.format("frame-%06d.jpg", number);
@@ -152,6 +164,34 @@ public class TimelineRecorder
             ScheduledExecutorService executor = videoExecutor;
             if (executor != null) executor.shutdown();
         }
+    }
+
+
+    public void setOverlayOptions(boolean tick, boolean player, boolean npcs, boolean projectiles, boolean graphics, boolean coordinates, boolean animations)
+    {
+        overlayTick = tick; overlayPlayer = player; overlayNpcIds = npcs;
+        overlayProjectileIds = projectiles; overlayGraphicIds = graphics;
+        overlayCoordinates = coordinates; overlayAnimations = animations;
+    }
+    public void recordGraphic(int id) { lastGraphicId = id; }
+    public void recordProjectile(int id) { lastProjectileId = id; }
+    private void drawDebugOverlay(BufferedImage frame)
+    {
+        List<String> lines = overlayLines;
+        if (lines.isEmpty()) return;
+        Graphics2D g = frame.createGraphics();
+        try
+        {
+            g.setFont(new Font("SansSerif", Font.BOLD, 13));
+            int lineHeight = g.getFontMetrics().getHeight(), width = 0;
+            for (String line : lines) width = Math.max(width, g.getFontMetrics().stringWidth(line));
+            int pad = 8;
+            g.setColor(new Color(0, 0, 0, 185));
+            g.fillRoundRect(10, 10, width + pad * 2, lines.size() * lineHeight + pad * 2, 10, 10);
+            int baseline = 10 + pad + g.getFontMetrics().getAscent();
+            for (String line : lines) { g.setColor(new Color(255, 210, 110)); g.drawString(line, 10 + pad, baseline); baseline += lineHeight; }
+        }
+        finally { g.dispose(); }
     }
 
     public void recordTick()
@@ -184,6 +224,38 @@ public class TimelineRecorder
         }
         json.append("]}");
         enqueue(json.toString());
+        List<String> lines = new ArrayList<>();
+        if (overlayTick) lines.add("Game tick: " + tick);
+        if (player != null && overlayPlayer)
+        {
+            lines.add("Player: " + player.getName());
+            if (overlayAnimations) lines.add("Player animation: " + player.getAnimation() + " | pose: " + player.getPoseAnimation());
+            if (overlayCoordinates && player.getWorldLocation() != null)
+            {
+                WorldPoint point = player.getWorldLocation();
+                lines.add("Player tile: " + point.getX() + ", " + point.getY() + ", plane " + point.getPlane());
+            }
+        }
+        if (overlayGraphicIds && lastGraphicId >= 0) lines.add("Graphic ID: " + lastGraphicId);
+        if (overlayProjectileIds && lastProjectileId >= 0) lines.add("Projectile ID: " + lastProjectileId);
+        if (overlayNpcIds)
+        {
+            int shown = 0;
+            for (NPC npc : client.getNpcs())
+            {
+                if (npc == null) continue;
+                String line = "NPC " + npc.getName() + " [ID " + npc.getId() + ", index " + npc.getIndex() + "]";
+                if (overlayAnimations) line += " anim " + npc.getAnimation();
+                if (overlayCoordinates && npc.getWorldLocation() != null)
+                {
+                    WorldPoint point = npc.getWorldLocation();
+                    line += " @ " + point.getX() + "," + point.getY() + ",p" + point.getPlane();
+                }
+                lines.add(line);
+                if (++shown >= 8) break;
+            }
+        }
+        overlayLines = Collections.unmodifiableList(lines);
     }
 
     private static void appendActor(StringBuilder json, String type, String name, int animation, int pose, WorldPoint point)

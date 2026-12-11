@@ -40,4 +40,19 @@ public interface ReasonPSTimelineConfig extends Config
         return 5;
     }
 
+
+    @ConfigItem(keyName = "overlayTick", name = "Overlay: game tick", description = "Show the game tick in recorded video.", position = 10)
+    default boolean overlayTick() { return true; }
+    @ConfigItem(keyName = "overlayPlayer", name = "Overlay: player", description = "Show player animation and position.", position = 11)
+    default boolean overlayPlayer() { return true; }
+    @ConfigItem(keyName = "overlayNpcIds", name = "Overlay: NPC IDs", description = "Show NPC IDs and indexes.", position = 12)
+    default boolean overlayNpcIds() { return true; }
+    @ConfigItem(keyName = "overlayProjectileIds", name = "Overlay: projectile IDs", description = "Show the latest projectile ID.", position = 13)
+    default boolean overlayProjectileIds() { return true; }
+    @ConfigItem(keyName = "overlayGraphicIds", name = "Overlay: graphic IDs", description = "Show the latest actor graphic ID.", position = 14)
+    default boolean overlayGraphicIds() { return true; }
+    @ConfigItem(keyName = "overlayCoordinates", name = "Overlay: coordinates", description = "Include world coordinates in the video overlay.", position = 15)
+    default boolean overlayCoordinates() { return true; }
+    @ConfigItem(keyName = "overlayAnimations", name = "Overlay: animations", description = "Include player and NPC animation IDs in the video overlay.", position = 16)
+    default boolean overlayAnimations() { return true; }
 }
