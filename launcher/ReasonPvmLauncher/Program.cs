@@ -37,6 +37,7 @@ internal sealed class LauncherForm : Form
     };
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
+    private readonly Image pandaArtwork;
     private readonly ProgressBar progress = new()
     {
         Style = ProgressBarStyle.Marquee,
@@ -49,8 +50,8 @@ internal sealed class LauncherForm : Form
     public LauncherForm()
     {
         Text = "Panda Scripts";
-        MinimumSize = new Size(900, 620);
-        Size = new Size(1080, 700);
+        MinimumSize = new Size(980, 680);
+        Size = new Size(1160, 780);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = BackgroundColor;
         ForeColor = Color.White;
@@ -61,6 +62,8 @@ internal sealed class LauncherForm : Form
         javaPath = Path.Combine(reasonHome, "jre", "bin", "javaw.exe");
         clientJarPath = Path.Combine(reasonHome, "repository2", "client.jar");
         pluginDirectory = Path.Combine(reasonHome, "sideloaded-plugins");
+        pandaArtwork = LoadPandaArtwork();
+        FormClosed += (_, _) => pandaArtwork.Dispose();
 
         updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
@@ -172,26 +175,19 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 218, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(20, 24, 18, 20) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 94 };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(14, 21, 34), Padding = new Padding(24, 30, 20, 24) };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
         var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(47, 28, 72) };
-        mark.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pen = new Pen(AccentColor, 2.5f);
-            e.Graphics.DrawEllipse(pen, 5, 5, 33, 33);
-            using var font = new Font("Segoe UI Black", 17, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 20), new Rectangle(0, 4, 44, 38), AccentColor,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
+        mark.BackColor = Color.FromArgb(30, 20, 45);
+        mark.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, mark.Width, mark.Height));
         brand.Controls.Add(mark);
         brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
         brand.Controls.Add(new Label { Text = "S C R I P T S   •   GAME HUB", Left = 57, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold), ForeColor = MutedColor });
         sidebar.Controls.Add(brand);
 
-        var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 30, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
+        var navCaption = new Label { Text = "WORKSPACE", Dock = DockStyle.Top, Height = 38, ForeColor = Color.FromArgb(104, 120, 145), Font = new Font("Segoe UI", 8, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
         sidebar.Controls.Add(navCaption);
-        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 116, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
+        var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 150, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
         nav.Controls.Add(NavButton("⌂   Overview", true));
         nav.Controls.Add(NavButton("▦   My clients", false));
         nav.Controls.Add(NavButton("⚙   Settings", false));
@@ -202,8 +198,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         sidebarBottom.Controls.Add(new Label { Text = "Built for your next adventure.", Left = 0, Top = 25, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8) });
         sidebar.Controls.Add(sidebarBottom);
 
-        var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(30, 24, 30, 24), AutoScroll = true };
-        var topBar = new Panel { Dock = DockStyle.Top, Height = 58 };
+        var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(40, 30, 40, 30), AutoScroll = true };
+        var topBar = new Panel { Dock = DockStyle.Top, Height = 72 };
         topBar.Controls.Add(new Label { Text = "GAME HUB", Left = 0, Top = 0, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9, FontStyle.Bold) });
         topBar.Controls.Add(new Label { Text = "Your games. Your setup. One place.", Left = 0, Top = 22, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 13, FontStyle.Bold) });
         var onlineDot = new Panel { Width = 8, Height = 8, BackColor = AccentColor, Left = 0, Top = 5 };
@@ -220,63 +216,49 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             WrapContents = false,
             AutoScroll = true,
             BackColor = BackgroundColor,
-            Padding = new Padding(0, 8, 0, 12)
+            Padding = new Padding(0, 16, 0, 18)
         };
 
         var hero = new GradientPanel
         {
             Width = 780,
-            Height = 250,
-            Margin = new Padding(0, 0, 0, 25),
-            Padding = new Padding(28),
+            Height = 282,
+            Margin = new Padding(0, 0, 0, 30),
+            Padding = new Padding(36),
             Radius = 18
         };
-        hero.Controls.Add(new Label { Text = "FEATURED CLIENT", Left = 28, Top = 25, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-        hero.Controls.Add(new Label { Text = "ReasonPS", Left = 27, Top = 58, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 27, FontStyle.Bold) });
-        hero.Controls.Add(new Label { Text = "Your current RuneScape private server setup.", Left = 30, Top = 105, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 10) });
-        hero.Controls.Add(new Label { Text = "PLUGIN UPDATES  •  CLIENT LAUNCH", Left = 30, Top = 143, AutoSize = true, ForeColor = Color.FromArgb(139, 160, 179), Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-        updateLaunchButton.Left = 28;
-        updateLaunchButton.Top = 184;
-        launchButton.Left = 216;
-        launchButton.Top = 184;
+        hero.Controls.Add(new Label { Text = "FEATURED CLIENT", Left = 36, Top = 34, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
+        hero.Controls.Add(new Label { Text = "ReasonPS", Left = 35, Top = 78, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 27, FontStyle.Bold) });
+        hero.Controls.Add(new Label { Text = "Your current RuneScape private server setup.", Left = 38, Top = 132, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 10) });
+        hero.Controls.Add(new Label { Text = "PLUGIN UPDATES  •  CLIENT LAUNCH", Left = 38, Top = 170, AutoSize = true, ForeColor = Color.FromArgb(139, 160, 179), Font = new Font("Segoe UI", 8, FontStyle.Bold) });
+        updateLaunchButton.Left = 36;
+        updateLaunchButton.Top = 218;
+        launchButton.Left = 228;
+        launchButton.Top = 218;
         hero.Controls.Add(updateLaunchButton);
         hero.Controls.Add(launchButton);
 
-        var emblem = new Panel { Width = 150, Height = 150, Left = 565, Top = 48, BackColor = Color.FromArgb(43, 25, 68), Anchor = AnchorStyles.Top | AnchorStyles.Right };
-        emblem.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var pen = new Pen(Color.FromArgb(80, AccentColor), 2);
-            e.Graphics.DrawEllipse(pen, 10, 10, 130, 130);
-            using var inner = new Pen(AccentColor, 3);
-            e.Graphics.DrawEllipse(inner, 25, 25, 100, 100);
-            using var font = new Font("Segoe UI Black", 54, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 58), new Rectangle(0, 28, 150, 95), Color.White,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
+        var emblem = new Panel { Width = 190, Height = 190, Left = 560, Top = 44, BackColor = Color.FromArgb(43, 25, 68), Anchor = AnchorStyles.Top | AnchorStyles.Right };
+        emblem.BackColor = Color.FromArgb(30, 20, 45);
+        emblem.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, emblem.Width, emblem.Height));
         hero.Controls.Add(emblem);
 
-        var clientsTitle = new Panel { Width = 780, Height = 38, Margin = new Padding(0, 0, 0, 8) };
+        var clientsTitle = new Panel { Width = 780, Height = 46, Margin = new Padding(0, 0, 0, 14) };
         clientsTitle.Controls.Add(new Label { Text = "YOUR CLIENTS", Left = 0, Top = 0, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
         clientsTitle.Controls.Add(new Label { Text = "1 CONFIGURED", Left = 650, Top = 3, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
 
-        var clientCard = new Panel { Width = 780, Height = 96, BackColor = SurfaceColor, Margin = new Padding(0, 0, 0, 22), Padding = new Padding(16) };
-        var clientLogo = new Panel { Left = 16, Top = 16, Width = 62, Height = 62, BackColor = Color.FromArgb(47, 28, 72) };
-        clientLogo.Paint += (_, e) =>
-        {
-            e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            using var font = new Font("Segoe UI Black", 27, FontStyle.Bold);
-            TextRenderer.DrawText(e.Graphics, "🐼", new Font("Segoe UI Emoji", 34), new Rectangle(0, 2, 62, 58), Color.White,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-        };
+        var clientCard = new Panel { Width = 780, Height = 112, BackColor = SurfaceColor, Margin = new Padding(0, 0, 0, 30), Padding = new Padding(20) };
+        var clientLogo = new Panel { Left = 20, Top = 20, Width = 72, Height = 72, BackColor = Color.FromArgb(47, 28, 72) };
+        clientLogo.BackColor = Color.FromArgb(30, 20, 45);
+        clientLogo.Paint += (_, e) => DrawPanda(e.Graphics, new Rectangle(0, 0, clientLogo.Width, clientLogo.Height));
         clientCard.Controls.Add(clientLogo);
-        clientCard.Controls.Add(new Label { Text = "ReasonPS", Left = 94, Top = 22, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
-        clientCard.Controls.Add(new Label { Text = "Default client  •  Local installation detected", Left = 94, Top = 48, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8.5f) });
-        var active = new Label { Text = "READY", Left = 680, Top = 35, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) };
+        clientCard.Controls.Add(new Label { Text = "ReasonPS", Left = 112, Top = 26, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) });
+        clientCard.Controls.Add(new Label { Text = "Default client  •  Local installation detected", Left = 112, Top = 56, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 8.5f) });
+        var active = new Label { Text = "READY", Left = 680, Top = 43, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) };
         clientCard.Controls.Add(active);
 
-        var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 12) };
-        var tools = new FlowLayoutPanel { Width = 780, Height = 88, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
+        var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 18) };
+        var tools = new FlowLayoutPanel { Width = 780, Height = 76, FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = BackgroundColor };
         var folderButton = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
         folderButton.Click += (_, _) => OpenPluginFolder();
         var clientFolderButton = MakeButton("OPEN CLIENT FOLDER", Color.FromArgb(29, 42, 61), Color.White, 190, 44);
@@ -284,14 +266,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         tools.Controls.Add(folderButton);
         tools.Controls.Add(clientFolderButton);
 
-        var statusPanel = new Panel { Width = 780, Height = 44, BackColor = Color.FromArgb(15, 26, 39), Margin = new Padding(0, 4, 0, 0) };
+        var statusPanel = new Panel { Width = 780, Height = 54, BackColor = Color.FromArgb(15, 26, 39), Margin = new Padding(0, 4, 0, 0) };
         statusLabel.Left = 14;
         statusLabel.Top = 0;
         statusLabel.Width = 720;
-        statusLabel.Height = 44;
+        statusLabel.Height = 54;
         statusPanel.Controls.Add(statusLabel);
         progress.Left = 570;
-        progress.Top = 19;
+        progress.Top = 24;
         statusPanel.Controls.Add(progress);
 
         content.Controls.Add(hero);
@@ -308,15 +290,34 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         main.Resize += (_, _) =>
         {
-            var width = Math.Max(650, main.ClientSize.Width - 60);
+            var width = Math.Max(700, main.ClientSize.Width - 80);
             hero.Width = width;
             clientsTitle.Width = width;
             clientCard.Width = width;
             tools.Width = width;
             statusPanel.Width = width;
-            emblem.Left = Math.Max(450, hero.ClientSize.Width - 185);
-            active.Left = Math.Max(560, clientCard.ClientSize.Width - 82);
+            emblem.Left = Math.Max(470, hero.ClientSize.Width - 230);
+            active.Left = Math.Max(560, clientCard.ClientSize.Width - 100);
         };
+    }
+
+
+    private static Image LoadPandaArtwork()
+    {
+        using var stream = typeof(LauncherForm).Assembly.GetManifestResourceStream("ReasonPvmLauncher.Assets.PandaMascot.jpg.b64")
+            ?? throw new InvalidOperationException("Panda Scripts artwork is missing from the launcher.");
+        using var reader = new StreamReader(stream);
+        var bytes = Convert.FromBase64String(reader.ReadToEnd());
+        using var imageStream = new MemoryStream(bytes);
+        using var decoded = Image.FromStream(imageStream);
+        return new Bitmap(decoded);
+    }
+
+    private void DrawPanda(Graphics graphics, Rectangle bounds)
+    {
+        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.DrawImage(pandaArtwork, bounds);
     }
 
     private static Button NavButton(string text, bool selected)
@@ -324,15 +325,15 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var button = new Button
         {
             Text = text,
-            Width = 176,
-            Height = 38,
+            Width = 194,
+            Height = 44,
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(10, 0, 0, 0),
             BackColor = selected ? Color.FromArgb(47, 28, 72) : Color.Transparent,
             ForeColor = selected ? AccentColor : MutedColor,
             Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
-            Margin = new Padding(0, 2, 0, 4),
+            Margin = new Padding(0, 4, 0, 6),
             Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
