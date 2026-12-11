@@ -68,6 +68,106 @@ internal sealed class LauncherForm : Form
         launchButton.Click += (_, _) => LaunchClient();
 
         BuildInterface();
+        Shown += async (_, _) => await CheckForLauncherUpdateAsync();
+    }
+
+    private async Task CheckForLauncherUpdateAsync()
+    {
+        var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+        var versionFile = Path.Combine(appData, "launcher-version.txt");
+        try
+        {
+            SetStatus("CHECKING FOR LAUNCHER UPDATES...");
+            using var http = new HttpClient();
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/2.1");
+            using var response = await http.GetAsync(LatestReleaseApi);
+            response.EnsureSuccessStatusCode();
+            using var release = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+            var tag = release.RootElement.GetProperty("tag_name").GetString();
+            if (string.IsNullOrWhiteSpace(tag))
+                return;
+
+            var installedTag = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
+            if (string.Equals(installedTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                SetStatus("LAUNCHER UP TO DATE  •  READY TO PLAY");
+                return;
+            }
+
+            JsonElement launcherAsset = default;
+            foreach (var asset in release.RootElement.GetProperty("assets").EnumerateArray())
+            {
+                if (string.Equals(asset.GetProperty("name").GetString(), "ReasonPvmLauncher.exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    launcherAsset = asset;
+                    break;
+                }
+            }
+
+            if (launcherAsset.ValueKind == JsonValueKind.Undefined)
+                throw new InvalidOperationException("The latest release does not contain the launcher EXE.");
+
+            SetStatus("NEW LAUNCHER VERSION FOUND  •  DOWNLOADING...");
+            Directory.CreateDirectory(appData);
+            var downloadedExe = Path.Combine(appData, "ReasonPvmLauncher.update.exe");
+            var downloadUrl = launcherAsset.GetProperty("browser_download_url").GetString()
+                ?? throw new InvalidOperationException("The launcher download URL is missing.");
+
+            using (var download = await http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead))
+            {
+                download.EnsureSuccessStatusCode();
+                await using var output = File.Create(downloadedExe);
+                await using var input = await download.Content.ReadAsStreamAsync();
+                await input.CopyToAsync(output);
+            }
+
+            var targetExe = Environment.ProcessPath
+                ?? throw new InvalidOperationException("Could not determine the current launcher path.");
+            var updaterScript = Path.Combine(appData, "update-launcher.ps1");
+            await File.WriteAllTextAsync(updaterScript, """
+param([int]$WaitPid, [string]$Downloaded, [string]$Target, [string]$VersionFile, [string]$Version)
+while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
+Copy-Item -LiteralPath $Downloaded -Destination $Target -Force
+Set-Content -LiteralPath $VersionFile -Value $Version
+Start-Process -FilePath $Target
+Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
+""");
+
+            var powershell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+            var updater = new ProcessStartInfo
+            {
+                FileName = powershell,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            updater.ArgumentList.Add("-NoProfile");
+            updater.ArgumentList.Add("-ExecutionPolicy");
+            updater.ArgumentList.Add("Bypass");
+            updater.ArgumentList.Add("-File");
+            updater.ArgumentList.Add(updaterScript);
+            updater.ArgumentList.Add("-WaitPid");
+            updater.ArgumentList.Add(Environment.ProcessId.ToString());
+            updater.ArgumentList.Add("-Downloaded");
+            updater.ArgumentList.Add(downloadedExe);
+            updater.ArgumentList.Add("-Target");
+            updater.ArgumentList.Add(targetExe);
+            updater.ArgumentList.Add("-VersionFile");
+            updater.ArgumentList.Add(versionFile);
+            updater.ArgumentList.Add("-Version");
+            updater.ArgumentList.Add(tag);
+
+            Process.Start(updater);
+            SetStatus("UPDATE READY  •  RESTARTING LAUNCHER...");
+            Application.Exit();
+        }
+        catch (Exception ex)
+        {
+            SetStatus("AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
+            // Keep the existing launcher usable if GitHub is unavailable or an update cannot be applied.
+            Debug.WriteLine("Reason PVM launcher update check failed: " + ex);
+        }
     }
 
     private void BuildInterface()
