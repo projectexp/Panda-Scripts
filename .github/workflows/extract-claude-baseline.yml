@@ -55,3 +55,43 @@ jobs:
             git commit -m "Extract Claude 0.7.5 source baseline"
             git push origin claude-working-baseline
           fi
+
+      - name: Inspect matching compiled JAR
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import hashlib
+
+          jar = Path("reference/claude-baseline/P-Argentavis-0.7.5.jar")
+          out = Path("reference/claude-baseline/jar-inspection.txt")
+          with ZipFile(jar) as zf:
+              names = sorted(n for n in zf.namelist() if n.endswith(".class"))
+              manifest = zf.read("META-INF/MANIFEST.MF").decode("utf-8", "replace") if "META-INF/MANIFEST.MF" in zf.namelist() else "(no manifest)"
+          lines = [
+              f"JAR: {jar.name}",
+              f"Size: {jar.stat().st_size} bytes",
+              f"SHA256: {hashlib.sha256(jar.read_bytes()).hexdigest()}",
+              f"Compiled class count: {len(names)}",
+              "",
+              "Manifest:",
+              manifest,
+              "",
+              "Compiled classes:",
+              *names,
+          ]
+          out.write_text("\n".join(lines), encoding="utf-8")
+          print(out.read_text(encoding="utf-8"))
+          PY
+
+      - name: Commit JAR inspection report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/claude-baseline/jar-inspection.txt
+          if git diff --cached --quiet; then
+            echo "No JAR inspection changes to commit."
+          else
+            git commit -m "Record Claude 0.7.5 JAR inspection"
+            git push origin claude-working-baseline
+          fi
