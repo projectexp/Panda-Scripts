@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.ProjectileMoved;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -48,7 +49,7 @@ public class ReasonPSTimelinePlugin extends Plugin
         recorder = new TimelineRecorder(client);
         if (config.recordingEnabled())
         {
-            recorder.start();
+            recorder.start(config.recordVideo(), config.videoFps());
         }
     }
 
@@ -69,7 +70,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Subscribe
     public void onConfigChanged(ConfigChanged event)
     {
-        if (!GROUP.equals(event.getGroup()) || !"recordingEnabled".equals(event.getKey()) || recorder == null)
+        if (!GROUP.equals(event.getGroup()) || recorder == null)
         {
             return;
         }
@@ -100,6 +101,15 @@ public class ReasonPSTimelinePlugin extends Plugin
             && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
         {
             recorder.recordEvent("chat", event.getMessage());
+        }
+    }
+
+    @Subscribe
+    public void onProjectileMoved(ProjectileMoved event)
+    {
+        if (recorder != null && recorder.isRecording() && event.getProjectile() != null)
+        {
+            recorder.recordEvent("projectile", "id=" + event.getProjectile().getId());
         }
     }
 
