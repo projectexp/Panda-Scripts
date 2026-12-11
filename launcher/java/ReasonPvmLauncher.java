@@ -1,13 +1,15 @@
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.*;
 import java.io.*;
 import java.net.URI;
+import java.net.URL;
 import java.net.http.*;
 import java.nio.file.*;
 import java.time.Duration;
 import java.util.*;
+import java.util.List;
 import java.util.regex.*;
 import java.util.stream.*;
 
@@ -19,15 +21,33 @@ public final class ReasonPvmLauncher {
     private static final Path PLUGINS = HOME.resolve("sideloaded-plugins");
     private static final Path SETTINGS_DIR = Paths.get(System.getenv("APPDATA") == null ? System.getProperty("user.home") : System.getenv("APPDATA"), "PandaScripts");
     private static final Path SETTINGS_FILE = SETTINGS_DIR.resolve("launcher.properties");
+    private static final Color BACKGROUND = new Color(11,16,27);
+    private static final Color SURFACE = new Color(19,27,43);
+    private static final Color MUTED = new Color(151,164,185);
+    private static final Color ACCENT = new Color(177,92,255);
+
+    private static final String[][] CLIENTS = {
+        {"ReasonPS", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Reason PVM plugins."},
+        {"Ferox", "ferox.is", "https://ferox.is/download", "Explore the official Ferox client download."},
+        {"Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Open the official Near Reality game page."},
+        {"Orion", "orion.ps", "https://orion.ps/", "Explore the official Orion client and game."},
+        {"Roat Pkz", "roatpkz.com", "https://roatpkz.com/download/", "Open the official Roat Pkz download page."},
+        {"Amascut", "amascut.com", "https://amascut.com/play", "Open the official Amascut play page."}
+    };
+
     private final Properties settings = new Properties();
     private final JFrame frame = new JFrame("Panda Scripts");
     private final JLabel status = new JLabel("READY TO PLAY");
     private final JLabel clientState = new JLabel("CHECKING CLIENT...");
+    private final JLabel selectedName = new JLabel("ReasonPS");
     private final CardLayout cards = new CardLayout();
     private final JPanel pages = new JPanel(cards);
-    private final JButton updatePlay = button("UPDATE & PLAY", new Color(177,92,255), Color.BLACK);
+    private final JButton updatePlay = button("UPDATE & PLAY", ACCENT, Color.BLACK);
     private final JButton play = button("PLAY CLIENT", new Color(38,52,73), Color.WHITE);
+    private final Map<String,JButton> selectionButtons = new LinkedHashMap<>();
+    private final Map<String,JLabel> iconLabels = new LinkedHashMap<>();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+    private String selectedClient = "ReasonPS";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new ReasonPvmLauncher().show());
@@ -36,46 +56,47 @@ public final class ReasonPvmLauncher {
     private ReasonPvmLauncher() {
         loadSettings();
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        frame.setMinimumSize(new Dimension(900, 650));
-        frame.setSize(1080, 720);
+        frame.setMinimumSize(new Dimension(980, 700));
+        frame.setSize(1120, 780);
         frame.setLocationRelativeTo(null);
-        frame.getContentPane().setBackground(new Color(11,16,27));
+        frame.getContentPane().setBackground(BACKGROUND);
         buildUi();
         new javax.swing.Timer(2000, e -> refreshClientStatus()).start();
         refreshClientStatus();
+        loadClientIconsAsync();
     }
 
     private void show() { frame.setVisible(true); }
 
     private void buildUi() {
         JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(new Color(11,16,27));
+        root.setBackground(BACKGROUND);
         JPanel side = new JPanel();
         side.setBackground(new Color(14,21,34));
-        side.setPreferredSize(new Dimension(220, 0));
+        side.setPreferredSize(new Dimension(220,0));
         side.setBorder(new EmptyBorder(28,18,20,18));
-        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
         JLabel brand = new JLabel("<html><b style='font-size:22px'>PANDA</b><br><span style='color:#aebbd0'>S C R I P T S</span></html>");
         brand.setForeground(Color.WHITE);
         brand.setBorder(new EmptyBorder(4,8,34,0));
         side.add(brand);
-        side.add(nav("⌂   Overview", "overview"));
-        side.add(nav("▦   My clients", "clients"));
-        side.add(nav("⚙   Settings", "settings"));
+        side.add(nav("⌂   Overview","overview"));
+        side.add(nav("▦   My clients","clients"));
+        side.add(nav("⚙   Settings","settings"));
         side.add(Box.createVerticalGlue());
         JLabel footer = new JLabel("PANDA SCRIPTS  •  GAME HUB");
-        footer.setForeground(new Color(151,164,185));
+        footer.setForeground(MUTED);
         side.add(footer);
 
-        pages.add(overviewPage(), "overview");
-        pages.add(clientsPage(), "clients");
-        pages.add(settingsPage(), "settings");
-        root.add(side, BorderLayout.WEST);
-        root.add(pages, BorderLayout.CENTER);
+        pages.add(overviewPage(),"overview");
+        pages.add(clientsPage(),"clients");
+        pages.add(settingsPage(),"settings");
+        root.add(side,BorderLayout.WEST);
+        root.add(pages,BorderLayout.CENTER);
         frame.setContentPane(root);
     }
 
-    private JButton nav(String label, String page) {
+    private JButton nav(String label,String page) {
         JButton b = new JButton(label);
         b.setAlignmentX(Component.LEFT_ALIGNMENT);
         b.setMaximumSize(new Dimension(190,44));
@@ -84,21 +105,22 @@ public final class ReasonPvmLauncher {
         b.setForeground(Color.WHITE);
         b.setBackground(new Color(30,38,57));
         b.setBorder(new EmptyBorder(8,12,8,8));
+        b.setFocusPainted(false);
         b.addActionListener(e -> cards.show(pages,page));
         return b;
     }
 
     private JPanel page(String title) {
         JPanel p = new JPanel();
-        p.setBackground(new Color(11,16,27));
-        p.setBorder(new EmptyBorder(28,34,28,34));
+        p.setBackground(BACKGROUND);
+        p.setBorder(new EmptyBorder(28,30,24,30));
         p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
         JLabel heading = new JLabel(title);
         heading.setForeground(Color.WHITE);
         heading.setFont(new Font("Segoe UI",Font.BOLD,25));
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(heading);
-        p.add(Box.createVerticalStrut(22));
+        p.add(Box.createVerticalStrut(20));
         return p;
     }
 
@@ -106,58 +128,149 @@ public final class ReasonPvmLauncher {
         JPanel p = page("Panda Scripts  •  Game Hub");
         JPanel hero = panel();
         hero.setLayout(new BoxLayout(hero,BoxLayout.Y_AXIS));
-        JLabel name = new JLabel("ReasonPS");
-        name.setForeground(Color.WHITE); name.setFont(new Font("Segoe UI",Font.BOLD,30));
-        JLabel desc = new JLabel("Your RuneScape private server client and plugins.");
+        selectedName.setForeground(Color.WHITE);
+        selectedName.setFont(new Font("Segoe UI",Font.BOLD,30));
+        JLabel desc = new JLabel("Choose a client and launch your game.");
         desc.setForeground(new Color(190,202,218));
-        hero.add(name); hero.add(Box.createVerticalStrut(8)); hero.add(desc); hero.add(Box.createVerticalStrut(22));
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0)); actions.setOpaque(false);
-        actions.add(updatePlay); actions.add(play);
+        hero.add(selectedName);
+        hero.add(Box.createVerticalStrut(8));
+        hero.add(desc);
+        hero.add(Box.createVerticalStrut(22));
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        actions.setOpaque(false);
+        actions.add(updatePlay);
+        actions.add(play);
         hero.add(actions);
         p.add(hero);
-        p.add(Box.createVerticalStrut(20));
-        JPanel active = panel(); active.setLayout(new BorderLayout());
-        JLabel activeTitle = new JLabel("REASONPS CLIENT");
-        activeTitle.setForeground(Color.WHITE); activeTitle.setFont(new Font("Segoe UI",Font.BOLD,15));
-        clientState.setForeground(new Color(177,92,255));
-        active.add(activeTitle,BorderLayout.WEST); active.add(clientState,BorderLayout.EAST);
+        p.add(Box.createVerticalStrut(18));
+
+        JPanel active = panel();
+        active.setLayout(new BorderLayout());
+        JLabel activeTitle = new JLabel("REASONPS CLIENT STATUS");
+        activeTitle.setForeground(Color.WHITE);
+        activeTitle.setFont(new Font("Segoe UI",Font.BOLD,14));
+        clientState.setForeground(ACCENT);
+        active.add(activeTitle,BorderLayout.WEST);
+        active.add(clientState,BorderLayout.EAST);
         p.add(active);
-        p.add(Box.createVerticalStrut(20));
+        p.add(Box.createVerticalStrut(18));
+
+        JPanel quick = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        quick.setOpaque(false);
         JButton folders = button("OPEN PLUGIN FOLDER",new Color(29,42,61),Color.WHITE);
         folders.addActionListener(e -> open(PLUGINS));
         JButton clientFolder = button("OPEN CLIENT FOLDER",new Color(29,42,61),Color.WHITE);
         clientFolder.addActionListener(e -> open(CLIENT.getParent()));
-        JPanel quick = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0)); quick.setOpaque(false);
-        quick.add(folders); quick.add(clientFolder); p.add(quick);
+        JButton choose = button("CHOOSE CLIENT",new Color(47,28,72),new Color(215,177,255));
+        choose.addActionListener(e -> cards.show(pages,"clients"));
+        quick.add(folders);
+        quick.add(clientFolder);
+        quick.add(choose);
+        p.add(quick);
         p.add(Box.createVerticalGlue());
+        status.setForeground(ACCENT);
+        status.setFont(new Font("Segoe UI",Font.BOLD,11));
         p.add(status);
+
         updatePlay.addActionListener(e -> updateAndLaunch());
-        play.addActionListener(e -> launchClient());
+        play.addActionListener(e -> launchSelectedClient());
         return p;
     }
 
     private JPanel clientsPage() {
         JPanel p = page("My clients");
-        JPanel card = panel(); card.setLayout(new BorderLayout());
-        JLabel n = new JLabel("ReasonPS"); n.setForeground(Color.WHITE); n.setFont(new Font("Segoe UI",Font.BOLD,20));
-        card.add(n,BorderLayout.WEST); card.add(clientState,BorderLayout.EAST);
-        p.add(card);
-        p.add(Box.createVerticalStrut(14));
-        JButton start = button("PLAY REASONPS",new Color(177,92,255),Color.BLACK);
-        start.addActionListener(e -> launchClient()); p.add(start);
+        JLabel intro = new JLabel("Select a client to make it your active launch option.");
+        intro.setForeground(MUTED);
+        intro.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(intro);
+        p.add(Box.createVerticalStrut(18));
+
+        JPanel grid = new JPanel(new GridLayout(2,3,14,14));
+        grid.setOpaque(false);
+        for (String[] item : CLIENTS) grid.add(createClientCard(item));
+        p.add(grid);
+        p.add(Box.createVerticalStrut(16));
+
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        actions.setOpaque(false);
+        JButton launch = button("LAUNCH SELECTED CLIENT",ACCENT,Color.BLACK);
+        launch.addActionListener(e -> launchSelectedClient());
+        actions.add(launch);
+        p.add(actions);
+        p.add(Box.createVerticalGlue());
         return p;
+    }
+
+    private JPanel createClientCard(String[] item) {
+        String name = item[0];
+        JPanel card = new JPanel(new BorderLayout(8,8));
+        card.setBackground(SURFACE);
+        card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(37,49,69),1),
+            new EmptyBorder(14,14,12,14)));
+        card.setPreferredSize(new Dimension(240,190));
+
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        top.setOpaque(false);
+        JLabel icon = new JLabel("●");
+        icon.setForeground(ACCENT);
+        icon.setFont(new Font("Segoe UI",Font.BOLD,26));
+        icon.setPreferredSize(new Dimension(42,42));
+        iconLabels.put(name,icon);
+        JLabel title = new JLabel(name);
+        title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI",Font.BOLD,16));
+        top.add(icon);
+        top.add(title);
+        card.add(top,BorderLayout.NORTH);
+
+        JLabel description = new JLabel("<html><div style='width:190px;color:#aebbd0'>" + item[3] + "</div></html>");
+        description.setFont(new Font("Segoe UI",Font.PLAIN,11));
+        card.add(description,BorderLayout.CENTER);
+
+        JButton select = button(name.equals(selectedClient) ? "SELECTED" : "SELECT CLIENT",
+            name.equals(selectedClient) ? new Color(67,42,94) : new Color(35,48,68),
+            name.equals(selectedClient) ? new Color(215,177,255) : Color.WHITE);
+        select.setPreferredSize(new Dimension(190,34));
+        select.addActionListener(e -> selectClient(name));
+        selectionButtons.put(name,select);
+        card.add(select,BorderLayout.SOUTH);
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        card.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseClicked(java.awt.event.MouseEvent e) { selectClient(name); }
+        });
+        return card;
+    }
+
+    private void selectClient(String name) {
+        selectedClient = name;
+        selectedName.setText(name);
+        play.setText(name.equals("ReasonPS") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
+        updatePlay.setEnabled(name.equals("ReasonPS"));
+        updatePlay.setToolTipText(name.equals("ReasonPS") ? null : "Plugin updates are for ReasonPS only.");
+        for (Map.Entry<String,JButton> entry : selectionButtons.entrySet()) {
+            boolean selected = entry.getKey().equals(name);
+            entry.getValue().setText(selected ? "SELECTED" : "SELECT CLIENT");
+            entry.getValue().setBackground(selected ? new Color(67,42,94) : new Color(35,48,68));
+            entry.getValue().setForeground(selected ? new Color(215,177,255) : Color.WHITE);
+        }
+        status.setText(name.equals("ReasonPS") ? "REASONPS SELECTED  •  READY TO PLAY" :
+            name.toUpperCase(Locale.ROOT) + " SELECTED  •  OFFICIAL CLIENT PAGE");
     }
 
     private JPanel settingsPage() {
         JPanel p = page("Settings");
-        JCheckBox confirm = new JCheckBox("Ask before installing plugin updates", setting("confirmUpdates",true));
-        JCheckBox launchAfter = new JCheckBox("Launch ReasonPS after installing updates", setting("launchAfterUpdate",true));
-        styleCheck(confirm); styleCheck(launchAfter);
+        JCheckBox confirm = new JCheckBox("Ask before installing plugin updates",setting("confirmUpdates",true));
+        JCheckBox launchAfter = new JCheckBox("Launch ReasonPS after installing updates",setting("launchAfterUpdate",true));
+        styleCheck(confirm);
+        styleCheck(launchAfter);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
         launchAfter.addActionListener(e -> saveSetting("launchAfterUpdate",launchAfter.isSelected()));
-        p.add(confirm); p.add(Box.createVerticalStrut(14)); p.add(launchAfter);
+        p.add(confirm);
+        p.add(Box.createVerticalStrut(14));
+        p.add(launchAfter);
         p.add(Box.createVerticalStrut(25));
-        JButton save = button("SAVE SETTINGS",new Color(177,92,255),Color.BLACK);
+        JButton save = button("SAVE SETTINGS",ACCENT,Color.BLACK);
         save.addActionListener(e -> { saveSettings(); status.setText("SETTINGS SAVED"); });
         p.add(save);
         p.add(Box.createVerticalGlue());
@@ -165,31 +278,83 @@ public final class ReasonPvmLauncher {
     }
 
     private void styleCheck(JCheckBox c) {
-        c.setOpaque(false); c.setForeground(Color.WHITE); c.setFont(new Font("Segoe UI",Font.PLAIN,14));
+        c.setOpaque(false);
+        c.setForeground(Color.WHITE);
+        c.setFont(new Font("Segoe UI",Font.PLAIN,14));
         c.setAlignmentX(Component.LEFT_ALIGNMENT);
     }
 
     private JPanel panel() {
-        JPanel p = new JPanel(); p.setBackground(new Color(19,27,43));
-        p.setBorder(new EmptyBorder(24,24,24,24)); p.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JPanel p = new JPanel();
+        p.setBackground(SURFACE);
+        p.setBorder(new EmptyBorder(22,22,22,22));
+        p.setAlignmentX(Component.LEFT_ALIGNMENT);
         return p;
     }
 
-    private static JButton button(String text, Color bg, Color fg) {
-        JButton b = new JButton(text); b.setFocusPainted(false); b.setForeground(fg); b.setBackground(bg);
-        b.setFont(new Font("Segoe UI",Font.BOLD,12)); b.setBorder(new EmptyBorder(13,18,13,18));
+    private static JButton button(String text,Color bg,Color fg) {
+        JButton b = new JButton(text);
+        b.setFocusPainted(false);
+        b.setForeground(fg);
+        b.setBackground(bg);
+        b.setFont(new Font("Segoe UI",Font.BOLD,11));
+        b.setBorder(new EmptyBorder(12,16,12,16));
+        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
     }
 
-    private void loadSettings() {
-        try { Files.createDirectories(SETTINGS_DIR); if(Files.exists(SETTINGS_FILE)) try(InputStream in=Files.newInputStream(SETTINGS_FILE)){settings.load(in);} }
-        catch(IOException ex) { status.setText("SETTINGS COULD NOT BE LOADED"); }
+    private void loadClientIconsAsync() {
+        new SwingWorker<Map<String,ImageIcon>,Void>() {
+            protected Map<String,ImageIcon> doInBackground() throws Exception {
+                Map<String,ImageIcon> result = new LinkedHashMap<>();
+                for (String[] item : CLIENTS) {
+                    try {
+                        URI uri = URI.create("https://www.google.com/s2/favicons?domain=" + item[1] + "&sz=128");
+                        HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
+                            .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
+                        HttpResponse<byte[]> response = http.send(request,HttpResponse.BodyHandlers.ofByteArray());
+                        if (response.statusCode() == 200) {
+                            Image image = ImageIO.read(new ByteArrayInputStream(response.body()));
+                            if (image != null) result.put(item[0],new ImageIcon(image.getScaledInstance(38,38,Image.SCALE_SMOOTH)));
+                        }
+                    } catch (Exception ignored) { }
+                }
+                return result;
+            }
+            protected void done() {
+                try {
+                    for (Map.Entry<String,ImageIcon> entry : get().entrySet()) {
+                        JLabel label = iconLabels.get(entry.getKey());
+                        if (label != null) { label.setText(""); label.setIcon(entry.getValue()); }
+                    }
+                } catch (Exception ignored) { }
+            }
+        }.execute();
     }
-    private boolean setting(String key, boolean fallback) { return Boolean.parseBoolean(settings.getProperty(key,Boolean.toString(fallback))); }
-    private void saveSetting(String key, boolean value) { settings.setProperty(key,Boolean.toString(value)); saveSettings(); }
+
+    private void loadSettings() {
+        try {
+            Files.createDirectories(SETTINGS_DIR);
+            if (Files.exists(SETTINGS_FILE))
+                try (InputStream in=Files.newInputStream(SETTINGS_FILE)) { settings.load(in); }
+        } catch(IOException ex) { status.setText("SETTINGS COULD NOT BE LOADED"); }
+    }
+    private boolean setting(String key,boolean fallback) {
+        return Boolean.parseBoolean(settings.getProperty(key,Boolean.toString(fallback)));
+    }
+    private void saveSetting(String key,boolean value) {
+        settings.setProperty(key,Boolean.toString(value));
+        saveSettings();
+    }
     private void saveSettings() {
-        try { Files.createDirectories(SETTINGS_DIR); try(OutputStream out=Files.newOutputStream(SETTINGS_FILE)){settings.store(out,"Panda Scripts launcher settings");} }
-        catch(IOException ex) { JOptionPane.showMessageDialog(frame,"Could not save settings: "+ex.getMessage()); }
+        try {
+            Files.createDirectories(SETTINGS_DIR);
+            try(OutputStream out=Files.newOutputStream(SETTINGS_FILE)) {
+                settings.store(out,"Panda Scripts launcher settings");
+            }
+        } catch(IOException ex) {
+            JOptionPane.showMessageDialog(frame,"Could not save settings: "+ex.getMessage());
+        }
     }
 
     private void refreshClientStatus() {
@@ -198,16 +363,23 @@ public final class ReasonPvmLauncher {
             return cmd.contains("client.jar") && cmd.contains(".reason");
         });
         clientState.setText(running ? "● ACTIVE  •  RUNNING" : "○ NOT RUNNING");
-        clientState.setForeground(running ? new Color(95,220,174) : new Color(151,164,185));
+        clientState.setForeground(running ? new Color(95,220,174) : MUTED);
     }
 
     private void updateAndLaunch() {
-        updatePlay.setEnabled(false); play.setEnabled(false); status.setText("CHECKING FOR PLUGIN UPDATES...");
+        if (!selectedClient.equals("ReasonPS")) {
+            status.setText("PLUGIN UPDATES ARE ONLY AVAILABLE FOR REASONPS");
+            return;
+        }
+        updatePlay.setEnabled(false);
+        play.setEnabled(false);
+        status.setText("CHECKING FOR PLUGIN UPDATES...");
         new SwingWorker<Void,String>() {
             protected Void doInBackground() throws Exception {
-                HttpRequest req=HttpRequest.newBuilder(URI.create(API)).header("User-Agent","PandaScripts-JAR/1.0").GET().build();
+                HttpRequest req=HttpRequest.newBuilder(URI.create(API))
+                    .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
-                String tag=match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
                 String[] prefixes={"Argentavis-","ReasonPSTimeline-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
@@ -216,43 +388,109 @@ public final class ReasonPvmLauncher {
                     assets.put(m.group(1),m.group(2));
                 }
                 Path tagFile=SETTINGS_DIR.resolve("plugin-release.txt");
-                boolean current=Files.exists(tagFile)&&Files.readString(tagFile).trim().equals(tag)&&assets.keySet().stream().allMatch(n->Files.exists(PLUGINS.resolve(n)));
-                if(current){publish("PLUGINS UP TO DATE");return null;}
+                boolean current=Files.exists(tagFile)&&Files.readString(tagFile).trim().equals(tag)
+                    &&assets.keySet().stream().allMatch(n->Files.exists(PLUGINS.resolve(n)));
+                if(current) { publish("PLUGINS UP TO DATE"); return null; }
                 if(setting("confirmUpdates",true)) {
-                    int answer=JOptionPane.showConfirmDialog(frame,"Install Reason PVM updates?\n\n"+String.join("\n",assets.keySet()),"Plugin updates available",JOptionPane.YES_NO_OPTION);
-                    if(answer!=JOptionPane.YES_OPTION){publish("UPDATE CANCELLED");return null;}
+                    int answer=JOptionPane.showConfirmDialog(frame,
+                        "Install Reason PVM updates?\n\n"+String.join("\n",assets.keySet()),
+                        "Plugin updates available",JOptionPane.YES_NO_OPTION);
+                    if(answer!=JOptionPane.YES_OPTION) { publish("UPDATE CANCELLED"); return null; }
                 }
                 Files.createDirectories(PLUGINS);
-                for(Map.Entry<String,String> a:assets.entrySet()){
+                for(Map.Entry<String,String> a:assets.entrySet()) {
                     publish("DOWNLOADING "+a.getKey());
-                    HttpRequest dl=HttpRequest.newBuilder(URI.create(a.getValue())).header("User-Agent","PandaScripts-JAR/1.0").GET().build();
+                    HttpRequest dl=HttpRequest.newBuilder(URI.create(a.getValue()))
+                        .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                     HttpResponse<byte[]> response=http.send(dl,HttpResponse.BodyHandlers.ofByteArray());
                     if(response.statusCode()!=200) throw new IOException("Download failed: "+a.getKey());
                     Files.write(PLUGINS.resolve(a.getKey()+".download"),response.body());
                 }
-                try(Stream<Path> files=Files.list(PLUGINS)){files.filter(f->f.toString().endsWith(".jar")).forEach(f->{try{Files.deleteIfExists(f);}catch(IOException ignored){}});}
-                for(String name:assets.keySet()) Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
-                Files.createDirectories(SETTINGS_DIR); Files.writeString(tagFile,tag);
+                try(Stream<Path> files=Files.list(PLUGINS)) {
+                    files.filter(f->f.toString().endsWith(".jar")).forEach(f->{
+                        try { Files.deleteIfExists(f); } catch(IOException ignored) { }
+                    });
+                }
+                for(String name:assets.keySet())
+                    Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
+                Files.createDirectories(SETTINGS_DIR);
+                Files.writeString(tagFile,tag);
                 publish("PLUGINS UPDATED: "+tag);
-                if(setting("launchAfterUpdate",true)) SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient);
+                if(setting("launchAfterUpdate",true))
+                    SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient);
                 return null;
             }
-            protected void process(java.util.List<String> chunks){if(!chunks.isEmpty())status.setText(chunks.get(chunks.size()-1));}
-            protected void done(){updatePlay.setEnabled(true);play.setEnabled(true);try{get();}catch(Exception ex){status.setText("UPDATE FAILED");JOptionPane.showMessageDialog(frame,ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),"Update error",JOptionPane.ERROR_MESSAGE);}}
+            protected void process(List<String> chunks) {
+                if(!chunks.isEmpty()) status.setText(chunks.get(chunks.size()-1));
+            }
+            protected void done() {
+                updatePlay.setEnabled(selectedClient.equals("ReasonPS"));
+                play.setEnabled(true);
+                try { get(); }
+                catch(Exception ex) {
+                    status.setText("UPDATE FAILED");
+                    JOptionPane.showMessageDialog(frame,
+                        ex.getCause()==null?ex.getMessage():ex.getCause().getMessage(),
+                        "Update error",JOptionPane.ERROR_MESSAGE);
+                }
+            }
         }.execute();
     }
 
-    private static String match(String s,String regex)throws IOException {Matcher m=Pattern.compile(regex).matcher(s);if(!m.find())throw new IOException("Could not read latest release information.");return m.group(1);}
+    private void publish(String message) {
+        SwingUtilities.invokeLater(() -> status.setText(message));
+    }
+
+    private static String match(String s,String regex)throws IOException {
+        Matcher m=Pattern.compile(regex).matcher(s);
+        if(!m.find()) throw new IOException("Could not read latest release information.");
+        return m.group(1);
+    }
+
+    private void launchSelectedClient() {
+        if (selectedClient.equals("ReasonPS")) {
+            launchClient();
+            return;
+        }
+        for (String[] item : CLIENTS) {
+            if (item[0].equals(selectedClient)) {
+                try {
+                    if (!Desktop.isDesktopSupported()) throw new IOException("Opening web links is not supported on this system.");
+                    Desktop.getDesktop().browse(URI.create(item[2]));
+                    status.setText("OPENED " + selectedClient.toUpperCase(Locale.ROOT) + " OFFICIAL PAGE");
+                } catch(Exception ex) {
+                    JOptionPane.showMessageDialog(frame,ex.getMessage(),"Could not open client page",JOptionPane.ERROR_MESSAGE);
+                }
+                return;
+            }
+        }
+    }
+
     private void launchClient() {
         try {
-            if(!Files.exists(JAVA)){JOptionPane.showMessageDialog(frame,"Bundled Java was not found: "+JAVA);return;}
-            if(!Files.exists(CLIENT)){JOptionPane.showMessageDialog(frame,"ReasonPS client was not found: "+CLIENT);return;}
-            new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString()).directory(CLIENT.getParent().toFile()).start();
-            status.setText("REASONPS CLIENT LAUNCHED"); refreshClientStatus();
-        } catch(Exception ex){JOptionPane.showMessageDialog(frame,ex.getMessage(),"Launch failed",JOptionPane.ERROR_MESSAGE);}
+            if(!Files.exists(JAVA)) {
+                JOptionPane.showMessageDialog(frame,"Bundled Java was not found: "+JAVA);
+                return;
+            }
+            if(!Files.exists(CLIENT)) {
+                JOptionPane.showMessageDialog(frame,"ReasonPS client was not found: "+CLIENT);
+                return;
+            }
+            new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString())
+                .directory(CLIENT.getParent().toFile()).start();
+            status.setText("REASONPS CLIENT LAUNCHED");
+            refreshClientStatus();
+        } catch(Exception ex) {
+            JOptionPane.showMessageDialog(frame,ex.getMessage(),"Launch failed",JOptionPane.ERROR_MESSAGE);
+        }
     }
+
     private void open(Path path) {
-        try { Files.createDirectories(path); Desktop.getDesktop().open(path.toFile()); }
-        catch(Exception ex){JOptionPane.showMessageDialog(frame,ex.getMessage());}
+        try {
+            Files.createDirectories(path);
+            Desktop.getDesktop().open(path.toFile());
+        } catch(Exception ex) {
+            JOptionPane.showMessageDialog(frame,ex.getMessage());
+        }
     }
 }
