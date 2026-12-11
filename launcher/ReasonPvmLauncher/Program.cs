@@ -197,8 +197,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(24, 30, 20, 24) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 142 };
-        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(42, 49, 56),
-            BackgroundImageLayout = ImageLayout.Zoom };
+        var mark = new Panel { Left = 0, Top = 2, Width = 44, Height = 44, BackColor = Color.FromArgb(42, 49, 56),            BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
         brand.Controls.Add(new Label { Text = "PANDA", Left = 55, Top = 3, AutoSize = true, Font = new Font("Segoe UI Black", 15, FontStyle.Bold), ForeColor = Color.White });
@@ -303,12 +302,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         readMeButton.Click += async (_, _) => await ShowUpdateReadMeAsync();
         tools.Controls.Add(folderButton); tools.Controls.Add(clientFolderButton); tools.Controls.Add(readMeButton);
 
-        var statusPanel = new Panel { Width = 780, Height = 58, BackColor = Color.FromArgb(34, 40, 47), Margin = new Padding(0, 0, 0, 24) };
-        statusLabel.Left = 14; statusLabel.Top = 2; statusLabel.Width = 720; statusLabel.Height = 25;
+        var statusPanel = new Panel { Width = 780, Height = 34, BackColor = Color.FromArgb(34, 40, 47), Margin = new Padding(0, 0, 0, 20) };
+        statusLabel.Left = 14; statusLabel.Top = 0; statusLabel.Width = 720; statusLabel.Height = 34;
         statusPanel.Controls.Add(statusLabel);
-        progress.Left = 14; progress.Top = 38; progress.Width = 650;
-        progressPercentLabel.Left = 674; progressPercentLabel.Top = 31;
-        statusPanel.Controls.Add(progress); statusPanel.Controls.Add(progressPercentLabel);
+        var progressPanel = new Panel { Width = 780, Height = 30, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, 10) };
+        progress.Left = 14; progress.Top = 10; progress.Width = 650;
+        progressPercentLabel.Left = 674; progressPercentLabel.Top = 2;
+        progressPanel.Controls.Add(progress); progressPanel.Controls.Add(progressPercentLabel);
 
         content.Controls.Add(hero);
         content.Controls.Add(statusPanel);
@@ -316,6 +316,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         content.Controls.Add(clientGrid);
         content.Controls.Add(toolsTitle);
         content.Controls.Add(tools);
+        content.Controls.Add(progressPanel);
 
         main.Controls.Add(content);
         main.Controls.Add(topBar);
@@ -330,6 +331,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             clientGrid.Width = width;
             tools.Width = width;
             statusPanel.Width = width;
+            progressPanel.Width = width;
             emblem.Left = Math.Max(470, hero.ClientSize.Width - 230);
 
         };
@@ -397,8 +399,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var http = new HttpClient();
             var bytes = await http.GetByteArrayAsync("https://reasonps.com/static/img/logo.png");
             using var stream = new MemoryStream(bytes);
-            using var decoded = Image.FromStream(stream);
-            FindReasonLogoPictures(this, new Bitmap(decoded));
+            using var decoded = Image.FromStream(stream);            FindReasonLogoPictures(this, new Bitmap(decoded));
         }
         catch (Exception ex) { Debug.WriteLine("ReasonPS logo load failed: " + ex.Message); }
     }
@@ -597,8 +598,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var button = new Button
         {
             Text = text,
-            Width = width,
-            Height = height,
+            Width = width,            Height = height,
             BackColor = back,
             ForeColor = fore,
             FlatStyle = FlatStyle.Flat,
@@ -649,12 +649,6 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var installedTag = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
             if (string.Equals(installedTag, releaseTag, StringComparison.OrdinalIgnoreCase)) return;
             var assets = GetManagedPluginAssets(release.RootElement.GetProperty("assets"));
-            if (assets.All(asset => File.Exists(Path.Combine(pluginDirectory, asset.Name))))
-            {
-                Directory.CreateDirectory(appData);
-                await File.WriteAllTextAsync(versionFile, releaseTag);
-                return;
-            }
             await DownloadPluginAssetsAsync(http, assets, releaseTag);
             SetStatus("PLUGINS UPDATED  •  RESTART CLIENT TO LOAD");
         }
@@ -797,8 +791,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             });
             dialog.Controls.Add(new Label
             {
-                Text = tag + (string.IsNullOrWhiteSpace(published) ? "" : "  •  " + published),
-                Left = 22, Top = 50, Width = 630, Height = 22, ForeColor = MutedColor,
+                Text = tag + (string.IsNullOrWhiteSpace(published) ? "" : "  •  " + published),                Left = 22, Top = 50, Width = 630, Height = 22, ForeColor = MutedColor,
                 Font = new Font("Segoe UI", 8.5f)
             });
             dialog.Controls.Add(new TextBox
