@@ -284,8 +284,9 @@ public final class DodgeAttackTask implements Task
 				// must never be treated as permanently safe.
 				// Keep a still-safe adjacent waypoint instead of changing direction
 				// every tick. Replan only when it is reached, blocked, or unsafe.
-				WorldPoint nextTarget = isSafeEscapeWaypoint(escapeTarget, here, danger, failedEscapeTiles)
-					? escapeTarget : findSafeTile(me, danger, failedEscapeTiles);
+				List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
+				WorldPoint nextTarget = isSafeEscapeWaypoint(escapeTarget, here, danger, failedEscapeTiles, boundaryObjects)
+					? escapeTarget : findSafeTile(me, danger, failedEscapeTiles, boundaryObjects);
 				if (nextTarget != null)
 				{
 					escapeTarget = nextTarget;
@@ -1074,7 +1075,7 @@ public final class DodgeAttackTask implements Task
 	 * position for the next three ticks. Immediate danger and collision are hard
 	 * constraints; future separation and available exits determine the choice.
 	 */
-	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger, Set<WorldPoint> failedTiles)
+	private WorldPoint findSafeTile(Player me, Set<WorldPoint> danger, Set<WorldPoint> failedTiles, List<WorldPoint> boundaryObjects)
 	{
 		CollisionData[] maps = compat.collisionMaps();
 		LocalPoint start = me.getLocalLocation();
@@ -1096,7 +1097,6 @@ public final class DodgeAttackTask implements Task
 		int maxSearchY = sy + 5;
 		int radius = Math.min(6, Math.max(5,
 			Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
-		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
 
 		Map<Long, Integer> dist = new HashMap<>();
 		Map<Long, WorldPoint> firstSteps = new HashMap<>();
@@ -1182,10 +1182,11 @@ public final class DodgeAttackTask implements Task
 	}
 
 	private boolean isSafeEscapeWaypoint(WorldPoint waypoint, WorldPoint player,
-		Set<WorldPoint> danger, Set<WorldPoint> failedTiles)
+		Set<WorldPoint> danger, Set<WorldPoint> failedTiles, List<WorldPoint> boundaryObjects)
 	{
 		if (waypoint == null || player == null || failedTiles.contains(waypoint)
-			|| danger.contains(waypoint) || !atLeastThreeFromTornado(waypoint))
+			|| danger.contains(waypoint) || !atLeastThreeFromTornado(waypoint)
+			|| !insideBoundary(waypoint, boundaryObjects))
 		{
 			return false;
 		}
@@ -1243,7 +1244,7 @@ public final class DodgeAttackTask implements Task
 		// steers away from corners when several safe tiles are equally distant.
 		// A tile beside a perimeter tree can still be a valid escape tile.
 		// Collision flags and the actual object tile prevent walking through it.
-		return boundaryClearance(point, boundaryObjects) > 0;
+		return boundaryClearance(point, boundaryObjects) > 1;
 	}
 
 	private boolean isBoundaryBlocked(WorldPoint point, List<WorldPoint> boundaryObjects)
@@ -1255,7 +1256,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint boundary : boundaryObjects)
 		{
 			if (boundary != null && boundary.getPlane() == point.getPlane()
-								&& point.equals(boundary))
+								&& chebyshevDistance(point, boundary) <= 1)
 			{
 				return true;
 			}
