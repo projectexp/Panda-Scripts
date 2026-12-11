@@ -372,7 +372,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         try
         {
             Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
-            SetStatus($"OPENED {selectedClient.toUpperCase()} DOWNLOAD PAGE".ToUpperInvariant());
+            SetStatus($"OPENED {selectedClient.ToUpperInvariant()} DOWNLOAD PAGE");
         }
         catch (Exception ex)
         {
