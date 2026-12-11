@@ -27,6 +27,9 @@ jobs:
       - name: Build plugin
         run: gradle clean build
 
+      - name: Build standalone Timeline Recorder JAR
+        run: gradle timelineJar
+
       - name: Upload plugin JAR as workflow artifact
         uses: actions/upload-artifact@v4
         with:
