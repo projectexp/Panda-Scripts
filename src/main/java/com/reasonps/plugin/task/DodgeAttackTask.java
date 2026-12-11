@@ -89,6 +89,8 @@ public final class DodgeAttackTask implements Task
 	private int bossAbsentTicks;
 	private int lootTicksRemaining;
 	private int lastLootClickTick = -100;
+	private int lastLootWalkTick = -100;
+	private WorldPoint lootWalkTarget;
 	private static final int LOOT_ARENA_REGION_ID = 8534;
 
 	public DodgeAttackTask(Client client, ReasonPSConfig config)
@@ -398,15 +400,18 @@ public final class DodgeAttackTask implements Task
 		{
 			return false;
 		}
-		Tile[][][] planes = client.getScene().getTiles();
 		WorldPoint playerLocation = me.getWorldLocation();
-		// This loot list is intended for the boss arena only. Restrict both the
-		// player and candidate drops to region 8534 (33_86) so nearby items from
-		// other areas can never trigger an automated pickup.
 		if (playerLocation == null || playerLocation.getRegionID() != LOOT_ARENA_REGION_ID)
 		{
+			lootWalkTarget = null;
 			return false;
 		}
+
+		TileItem nearestItem = null;
+		WorldPoint nearestLocation = null;
+		ItemComposition nearestDefinition = null;
+		int nearestDistance = Integer.MAX_VALUE;
+		Tile[][][] planes = client.getScene().getTiles();
 		for (Tile[][] planeTiles : planes)
 		{
 			if (planeTiles == null) continue;
@@ -418,29 +423,70 @@ public final class DodgeAttackTask implements Task
 					if (tile == null || tile.getGroundItems() == null) continue;
 					WorldPoint itemLocation = tile.getWorldLocation();
 					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()
-						|| itemLocation.getRegionID() != LOOT_ARENA_REGION_ID
-						|| playerLocation.distanceTo(itemLocation) > 12) continue;
+						|| itemLocation.getRegionID() != LOOT_ARENA_REGION_ID) continue;
+					int distance = playerLocation.distanceTo(itemLocation);
+					if (distance > 12 || distance >= nearestDistance) continue;
 					for (TileItem item : tile.getGroundItems())
 					{
 						if (item == null || item.getId() <= 0) continue;
 						ItemComposition definition = client.getItemDefinition(item.getId());
 						String itemName = definition == null || definition.getName() == null
 							? "" : Text.removeTags(definition.getName()).toLowerCase(Locale.ROOT).trim();
-						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
-						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
-						if (local == null) continue;
-						// On this client, ground-item "Take" is the third menu option.
-						// Send the third ground-item option slot, not the first.
-						compat.menuAction(local.getSceneX(), local.getSceneY(),
-							MenuAction.GROUND_ITEM_THIRD_OPTION, item.getId(), 0,
-							"Take", definition == null ? "" : definition.getName());
-						lastLootClickTick = tickCounter;
-						return true;
+						// Accept exact names and harmless display-name variations, while
+						// still requiring a configured name to identify the drop.
+						boolean nameMatch = itemNames.contains(itemName);
+						if (!nameMatch)
+						{
+							for (String wanted : itemNames)
+							{
+								if (!wanted.isEmpty() && (itemName.contains(wanted) || wanted.contains(itemName)))
+								{
+									nameMatch = true;
+									break;
+								}
+							}
+						}
+						if (!itemIds.contains(item.getId()) && !nameMatch) continue;
+					nearestItem = item;
+					nearestLocation = itemLocation;
+					nearestDefinition = definition;
+					nearestDistance = distance;
+					break;
 					}
 				}
 			}
 		}
-		return false;
+		if (nearestItem == null || nearestLocation == null)
+		{
+			lootWalkTarget = null;
+			return false;
+		}
+
+		// A menu action on a distant ground item does not reliably path to it on
+		// this RSPS. Walk to the drop first, then issue Take when adjacent.
+		if (nearestDistance > 1)
+		{
+			if (!nearestLocation.equals(lootWalkTarget) || tickCounter - lastLootWalkTick >= 4)
+			{
+				if (walkTo(nearestLocation))
+				{
+					lootWalkTarget = nearestLocation;
+					lastLootWalkTick = tickCounter;
+					lastAction = "approaching " + (nearestDefinition == null ? "configured drop" : nearestDefinition.getName());
+				}
+			}
+			return true;
+		}
+
+		LocalPoint local = LocalPoint.fromWorld(client, nearestLocation);
+		if (local == null) return false;
+		compat.menuAction(local.getSceneX(), local.getSceneY(),
+			MenuAction.GROUND_ITEM_THIRD_OPTION, nearestItem.getId(), 0,
+			"Take", nearestDefinition == null ? "" : nearestDefinition.getName());
+		lastLootClickTick = tickCounter;
+		lootWalkTarget = null;
+		lastAction = "taking " + (nearestDefinition == null ? "configured drop" : nearestDefinition.getName());
+		return true;
 	}
 
 	private MenuAction groundItemTakeAction(ItemComposition definition)
