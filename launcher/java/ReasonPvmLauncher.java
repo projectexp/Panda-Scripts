@@ -17,9 +17,10 @@ import java.util.jar.JarFile;
 public final class ReasonPvmLauncher {
     private static final String API = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
     private static final Path HOME = Paths.get(System.getProperty("user.home"), ".reason");
+    private static final Path PLUGIN_HOME = Paths.get(System.getProperty("user.home"), ".reason-local", ".runelite");
     private static final Path JAVA = HOME.resolve("jre/bin/javaw.exe");
     private static final Path CLIENT = HOME.resolve("repository2/client.jar");
-    private static final Path PLUGINS = HOME.resolve("sideloaded-plugins");
+    private static final Path PLUGINS = PLUGIN_HOME.resolve("sideloaded-plugins");
     private static final Path SETTINGS_DIR = Paths.get(System.getenv("APPDATA") == null ? System.getProperty("user.home") : System.getenv("APPDATA"), "PandaScripts");
     private static final Path SETTINGS_FILE = SETTINGS_DIR.resolve("launcher.properties");
     private static final Color BACKGROUND = new Color(11,16,27);
