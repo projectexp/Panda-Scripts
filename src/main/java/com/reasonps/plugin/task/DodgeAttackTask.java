@@ -282,7 +282,10 @@ public final class DodgeAttackTask implements Task
 				// Re-plan from the player's live position every game tick. The tornado
 				// moves independently, so a destination selected on an earlier tick
 				// must never be treated as permanently safe.
-				WorldPoint nextTarget = findSafeTile(me, danger, failedEscapeTiles);
+				// Keep a still-safe adjacent waypoint instead of changing direction
+				// every tick. Replan only when it is reached, blocked, or unsafe.
+				WorldPoint nextTarget = isSafeEscapeWaypoint(escapeTarget, here, danger, failedEscapeTiles)
+					? escapeTarget : findSafeTile(me, danger, failedEscapeTiles);
 				if (nextTarget != null)
 				{
 					escapeTarget = nextTarget;
@@ -1103,6 +1106,10 @@ public final class DodgeAttackTask implements Task
 		List<WorldPoint> boundaryObjects = compat.gameObjectLocations(parseIds(Settings.boundaryObjectIds()));
 
 		Map<Long, Integer> dist = new HashMap<>();
+		// Remember the first step on the shortest path to every explored tile.
+		// The client receives only this adjacent waypoint, never a distant tile
+		// whose automatic route may cut through trees on this RSPS.
+		Map<Long, WorldPoint> firstSteps = new HashMap<>();
 		ArrayDeque<int[]> queue = new ArrayDeque<>();
 		dist.put(key(sx, sy), 0);
 		queue.add(new int[]{sx, sy});
@@ -1168,11 +1175,32 @@ public final class DodgeAttackTask implements Task
 				{
 					continue;
 				}
-				dist.put(key(nx, ny), d + 1);
+				long nextKey = key(nx, ny);
+				dist.put(nextKey, d + 1);
+				firstSteps.put(nextKey, d == 0
+					? nextWorld : firstSteps.get(key(cur[0], cur[1])));
 				queue.add(new int[]{nx, ny});
 			}
 		}
-		return pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
+		WorldPoint bestDestination = pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
+		return bestDestination == null ? null : firstSteps.get(key(
+			LocalPoint.fromWorld(client, bestDestination).getSceneX(),
+			LocalPoint.fromWorld(client, bestDestination).getSceneY()));
+	}
+
+	private boolean isSafeEscapeWaypoint(WorldPoint waypoint, WorldPoint player,
+		Set<WorldPoint> danger, Set<WorldPoint> failedTiles)
+	{
+		if (waypoint == null || player == null || failedTiles.contains(waypoint)
+			|| danger.contains(waypoint) || !atLeastThreeFromTornado(waypoint))
+		{
+			return false;
+		}
+		// Waypoints are deliberately one cardinal step away. Anything else is
+		// stale (for example after a teleport or a client-side path interruption).
+		int dx = Math.abs(waypoint.getX() - player.getX());
+		int dy = Math.abs(waypoint.getY() - player.getY());
+		return waypoint.getPlane() == player.getPlane() && dx + dy == 1;
 	}
 
 	/** Escape destinations must be at least three tiles from the tornado's current true tile. */
