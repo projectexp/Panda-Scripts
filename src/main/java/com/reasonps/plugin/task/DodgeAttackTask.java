@@ -402,26 +402,9 @@ public final class DodgeAttackTask implements Task
 						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
-						String[] actions = definition == null ? null : definition.getGroundActions();
-						MenuAction takeAction = null;
-						MenuAction[] groundOptions = {
-							MenuAction.GROUND_ITEM_FIRST_OPTION, MenuAction.GROUND_ITEM_SECOND_OPTION,
-							MenuAction.GROUND_ITEM_THIRD_OPTION, MenuAction.GROUND_ITEM_FOURTH_OPTION,
-							MenuAction.GROUND_ITEM_FIFTH_OPTION
-						};
-						if (actions != null)
-						{
-							for (int i = 0; i < actions.length && i < groundOptions.length; i++)
-							{
-								if ("Take".equalsIgnoreCase(actions[i])) { takeAction = groundOptions[i]; break; }
-							}
-						}
-						// Some RSPS item definitions omit ground actions even though
-						// the server still exposes the normal Take menu option.
-						if (takeAction == null)
-						{
-							takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
-						}
+						// This client fork does not expose ground actions on ItemComposition.
+						// Use the standard ground-item Take menu option.
+						MenuAction takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
 						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
 							item.getId(), -1, "Take", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
