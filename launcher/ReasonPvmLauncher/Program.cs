@@ -226,7 +226,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My Clients", false);
         var updatesNav = NavButton("↻   Update Read Me", false);
-        var replayNav = NavButton("▶   Replay Viewer", false);
+        var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
         sidebar.Controls.Add(nav);
@@ -289,8 +289,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         refreshNotes.Click += async (_, _) => await LoadUpdateNotesIntoPageAsync();
 
         var replayPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
-        replayPage.Controls.Add(new Label { Text = "REPLAY VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        replayPage.Controls.Add(new Label { Text = "Enable [P] Timeline Recorder and [P] Developer Tools, then select a saved fight below.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        replayPage.Controls.Add(new Label { Text = "EVENT VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        replayPage.Controls.Add(new Label { Text = "Enable [P] Timeline Recorder and start a recording. Developer Tools is optional; the recorder settings control the video overlays.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
         replayPage.Controls.Add(replaySessionsList);
         replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(12, 15, 19), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
