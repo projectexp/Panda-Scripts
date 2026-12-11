@@ -45,6 +45,7 @@ internal sealed class LauncherForm : Form
     private Label? previewStatusLabel;
     private sealed record ReplayFrame(string File, long ElapsedMs, long Tick);
     private readonly List<ReplayFrame> replayFrames = new();
+    private readonly Dictionary<long, List<string>> replayTickDetails = new();
     private string? activeReplayFolder;
     private int replayFrameIndex;
     private ListBox? replaySessionsList;
@@ -286,7 +287,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var replayPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         replayPage.Controls.Add(new Label { Text = "REPLAY VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        replayPage.Controls.Add(new Label { Text = "Review recorded client video alongside tick-by-tick debug events.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        replayPage.Controls.Add(new Label { Text = "Enable [P] Timeline Recorder and [P] Developer Tools, then select a saved fight below.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
         replayPage.Controls.Add(replaySessionsList);
         replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(12, 15, 19), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
@@ -819,6 +820,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         replayTimer?.Stop();
         replayFrames.Clear();
+        replayTickDetails.Clear();
         activeReplayFolder = folder;
         var indexPath = Path.Combine(folder, "video-index.jsonl");
         try
@@ -832,6 +834,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                     root.GetProperty("elapsedMs").GetInt64(),
                     root.GetProperty("tick").GetInt64()));
             }
+            LoadReplayTimelineCache(folder);
             replayFrameIndex = 0;
             if (replayTrackBar is not null)
             {
@@ -881,51 +884,55 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
     }
 
+    private void LoadReplayTimelineCache(string folder)
+    {
+        var path = Path.Combine(folder, "timeline.jsonl");
+        if (!File.Exists(path)) return;
+        foreach (var line in File.ReadLines(path))
+        {
+            using var json = JsonDocument.Parse(line);
+            var root = json.RootElement;
+            if (!root.TryGetProperty("tick", out var tickValue)) continue;
+            var tick = tickValue.GetInt64();
+            if (!replayTickDetails.TryGetValue(tick, out var details))
+                replayTickDetails[tick] = details = new List<string>();
+            var type = root.TryGetProperty("type", out var typeValue) ? typeValue.GetString() : "";
+            if (type == "event")
+            {
+                var eventName = root.TryGetProperty("event", out var eventValue) ? eventValue.GetString() : "event";
+                var detail = root.TryGetProperty("detail", out var detailValue) ? detailValue.GetString() : "";
+                details.Add($"{eventName}: {detail}");
+            }
+            else if (type == "tick")
+            {
+                if (root.TryGetProperty("player", out var player))
+                {
+                    var name = player.TryGetProperty("name", out var n) ? n.GetString() : "player";
+                    var x = player.TryGetProperty("x", out var px) ? px.GetInt32() : 0;
+                    var y = player.TryGetProperty("y", out var py) ? py.GetInt32() : 0;
+                    var animation = player.TryGetProperty("animation", out var anim) ? anim.GetInt32() : -1;
+                    details.Add($"Player {name} • {x},{y} • animation {animation}");
+                }
+                if (root.TryGetProperty("npcs", out var npcs) && npcs.ValueKind == JsonValueKind.Array)
+                    foreach (var npc in npcs.EnumerateArray())
+                    {
+                        var name = npc.TryGetProperty("name", out var n) ? n.GetString() : "NPC";
+                        var id = npc.TryGetProperty("id", out var ni) ? ni.GetInt32() : -1;
+                        var animation = npc.TryGetProperty("animation", out var an) ? an.GetInt32() : -1;
+                        var x = npc.TryGetProperty("x", out var nx) ? nx.GetInt32() : 0;
+                        var y = npc.TryGetProperty("y", out var ny) ? ny.GetInt32() : 0;
+                        details.Add($"NPC {name} [id {id}] • {x},{y} • animation {animation}");
+                    }
+            }
+        }
+    }
+
     private void LoadReplayEventsForTick(long tick)
     {
-        if (replayEventsBox is null || activeReplayFolder is null) return;
-        var path = Path.Combine(activeReplayFolder, "timeline.jsonl");
-        if (!File.Exists(path)) return;
-        try
-        {
-            var lines = new List<string>();
-            foreach (var line in File.ReadLines(path))
-            {
-                using var json = JsonDocument.Parse(line);
-                var root = json.RootElement;
-                if (root.TryGetProperty("tick", out var tickValue) && tickValue.GetInt64() == tick)
-                {
-                    var type = root.TryGetProperty("type", out var typeValue) ? typeValue.GetString() : "";
-                    if (type == "event")
-                    {
-                        var eventName = root.TryGetProperty("event", out var eventValue) ? eventValue.GetString() : "event";
-                        var detail = root.TryGetProperty("detail", out var detailValue) ? detailValue.GetString() : "";
-                        lines.Add($"{eventName}: {detail}");
-                    }
-                    else if (type == "tick")
-                    {
-                        if (root.TryGetProperty("player", out var player))
-                        {
-                            var name = player.TryGetProperty("name", out var n) ? n.GetString() : "player";
-                            var x = player.TryGetProperty("x", out var px) ? px.GetInt32() : 0;
-                            var y = player.TryGetProperty("y", out var py) ? py.GetInt32() : 0;
-                            var animation = player.TryGetProperty("animation", out var anim) ? anim.GetInt32() : -1;
-                            lines.Add($"Player {name} • {x},{y} • animation {animation}");
-                        }
-                        if (root.TryGetProperty("npcs", out var npcs) && npcs.ValueKind == JsonValueKind.Array)
-                            foreach (var npc in npcs.EnumerateArray())
-                            {
-                                var name = npc.TryGetProperty("name", out var n) ? n.GetString() : "NPC";
-                                var id = npc.TryGetProperty("id", out var ni) ? ni.GetInt32() : -1;
-                                var animation = npc.TryGetProperty("animation", out var an) ? an.GetInt32() : -1;
-                                lines.Add($"NPC {name} [id {id}] animation {animation}");
-                            }
-                    }
-                }
-            }
-            replayEventsBox.Text = lines.Count == 0 ? "No recorded events for this tick." : string.Join(Environment.NewLine, lines);
-        }
-        catch (Exception ex) { replayEventsBox.Text = "Could not read tick data: " + ex.Message; }
+        if (replayEventsBox is null) return;
+        replayEventsBox.Text = replayTickDetails.TryGetValue(tick, out var details) && details.Count > 0
+            ? string.Join(Environment.NewLine, details)
+            : "No recorded events for this tick.";
     }
 
     private async Task LoadUpdateNotesIntoPageAsync()
