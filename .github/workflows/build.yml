@@ -9,6 +9,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -24,10 +26,25 @@ jobs:
       - name: Build plugin
         run: gradle clean build
 
-      - name: Upload plugin JAR
+      - name: Upload plugin JAR as workflow artifact
         uses: actions/upload-artifact@v4
         with:
           name: argentavis-plugin
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish public plugin download
+        if: github.event_name == 'push' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: projectexp/ReasonPVM-Downloads
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: reason-pvm-build-${{ github.run_number }}
+          name: Reason PVM build ${{ github.run_number }}
+          body: |
+            Automated Reason PVM plugin build.
+            Source commit: ${{ github.sha }}
+          files: build/libs/*.jar
+          fail_on_unmatched_files: true
+          make_latest: true
