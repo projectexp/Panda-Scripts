@@ -1339,10 +1339,12 @@ public final class DodgeAttackTask implements Task
 
 			int clearance = boundaryClearance(candidate, boundaryObjects);
 			// Keep hazard separation as the main priority, then favour tiles with
-			// more room around them and greater distance from the arena perimeter.
-			// This avoids repeatedly selecting the first equally-safe corner tile.
-			int repeatPenalty = lastEscapeTarget == null ? 0 : candidate.distanceTo2D(lastEscapeTarget) * 25;
-			int score = hazardDistance * 100 + Math.min(clearance, 12) * 12 + openNeighbours * 4 + repeatPenalty;
+			// more room around them. Use only a small, capped forward-progress bonus:
+			// an uncapped distance bonus makes the planner swing between opposite
+			// sides of the local search area as the tornado moves.
+			int progressBonus = lastEscapeTarget == null ? 0
+				: Math.min(candidate.distanceTo2D(lastEscapeTarget), 2) * 20;
+			int score = hazardDistance * 100 + Math.min(clearance, 12) * 12 + openNeighbours * 4 + progressBonus;
 			if (score > bestScore)
 			{
 				bestScore = score;
