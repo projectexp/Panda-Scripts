@@ -173,7 +173,7 @@ public class ReasonPSTimelinePlugin extends Plugin
 
     private void addRecordingsShortcut()
     {
-        PluginPanel panel = new PluginPanel();
+        PluginPanel panel = new RecordingsPanel();
         panel.setLayout(new java.awt.BorderLayout(0, 8));
         JLabel title = new JLabel("ReasonPVM Recordings", SwingConstants.CENTER);
         JButton openButton = new JButton("OPEN SAVED RECORDINGS");
@@ -211,6 +211,10 @@ public class ReasonPSTimelinePlugin extends Plugin
             .panel(panel)
             .build();
         clientToolbar.addNavigation(recordingsNavigationButton);
+    }
+
+    private static final class RecordingsPanel extends PluginPanel
+    {
     }
 
     private void openRecordingsFolder()
