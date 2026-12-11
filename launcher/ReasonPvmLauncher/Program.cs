@@ -66,7 +66,7 @@ internal sealed class LauncherForm : Form
 
         javaPath = Path.Combine(reasonHome, "jre", "bin", "javaw.exe");
         clientJarPath = Path.Combine(reasonHome, "repository2", "client.jar");
-        pluginDirectory = Path.Combine(reasonHome, "sideloaded-plugins");
+        pluginDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason-local", ".runelite", "sideloaded-plugins");
         LoadSettings();
         Icon = CreatePandaIcon();
 
