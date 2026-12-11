@@ -872,7 +872,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             replayPicture.Image = copy;
             old?.Dispose();
             if (replayInfoLabel is not null)
-                replayInfoLabel.Text = $"Frame {replayFrameIndex + 1}/{replayFrames.Count}   •   Tick {frame.Tick}   •   {TimeSpan.FromMilliseconds(frame.ElapsedMs):mm\\:ss\\.fff}";
+                replayInfoLabel.Text = $"Frame {replayFrameIndex + 1}/{replayFrames.Count}   •   Tick {frame.Tick}   •   {(frame.ElapsedMs / 1000.0):F1}s";
             LoadReplayEventsForTick(frame.Tick);
         }
         catch (Exception ex)
