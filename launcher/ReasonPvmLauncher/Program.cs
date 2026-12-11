@@ -279,7 +279,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             clientGrid.Controls.Add(CreateClientCard(client.Item1, client.Item2, client.Item3, client.Item4));
 
         overviewNav.Click += (_, _) => main.AutoScrollPosition = Point.Empty;
-        clientsNav.Click += (_, _) => main.ScrollControlIntoView(clientGrid);
+        clientsNav.Click += (_, _) => content.ScrollControlIntoView(clientGrid);
         settingsNav.Click += (_, _) => ShowSettingsDialog();
 
         var toolsTitle = new Label { Text = "QUICK ACCESS", AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold), Margin = new Padding(0, 0, 0, 18) };
@@ -448,7 +448,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         {
             try
             {
-                var bytes = await http.GetByteArrayAsync($"https://www.google.com/s2/favicons?domain={Uri.EscapeDataString(item.Item2)}&sz=128");
+                var bytes = await http.GetByteArrayAsync($"https://www.google.com/s2/favicons?domain_url={Uri.EscapeDataString("https://" + item.Item2)}&sz=128");
                 using var stream = new MemoryStream(bytes);
                 using var decoded = Image.FromStream(stream);
                 if (clientIconPictures.TryGetValue(item.Item1, out var picture))
@@ -775,15 +775,17 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             };
             startInfo.ArgumentList.Add("-jar");
             startInfo.ArgumentList.Add(clientJarPath);
-            var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
-            process.OutputDataReceived += (_, e) => { if (e.Data is not null) File.AppendAllText(logPath, e.Data + Environment.NewLine); };
-            process.ErrorDataReceived += (_, e) => { if (e.Data is not null) File.AppendAllText(logPath, e.Data + Environment.NewLine); };
-            process.Exited += (_, _) =>
+            var logLock = new object();
+            void AppendLog(string line)
             {
-                try { File.AppendAllText(logPath, $"\\nClient process exited with code {process.ExitCode} at {DateTimeOffset.Now:o}\\n"); }
-                catch { }
-            };
-            File.AppendAllText(logPath, $"\\nLaunching {clientJarPath} at {DateTimeOffset.Now:o}\\n");
+                try { lock (logLock) File.AppendAllText(logPath, line + Environment.NewLine); }
+                catch (Exception logError) { Debug.WriteLine("Could not write client launch log: " + logError.Message); }
+            }
+            var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
+            process.OutputDataReceived += (_, e) => { if (e.Data is not null) AppendLog(e.Data); };
+            process.ErrorDataReceived += (_, e) => { if (e.Data is not null) AppendLog(e.Data); };
+            process.Exited += (_, _) => AppendLog($"Client process exited with code {process.ExitCode} at {DateTimeOffset.Now:o}");
+            AppendLog($"Launching {clientJarPath} at {DateTimeOffset.Now:o}");
             if (!process.Start()) throw new InvalidOperationException("Java did not start the client process.");
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
