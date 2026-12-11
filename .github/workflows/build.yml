@@ -76,7 +76,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force launcher/java/build | Out-Null
           javac -encoding UTF-8 -d launcher/java/build launcher/java/ReasonPvmLauncher.java
+          if ($LASTEXITCODE -ne 0) { throw "Java launcher compilation failed with exit code $LASTEXITCODE" }
           jar --create --file launcher/java/ReasonPvmLauncher.jar --main-class ReasonPvmLauncher -C launcher/java/build .
+          if ($LASTEXITCODE -ne 0) { throw "Java launcher JAR packaging failed with exit code $LASTEXITCODE" }
+          if ((Get-Item launcher/java/ReasonPvmLauncher.jar).Length -lt 5000) { throw "Java launcher JAR is unexpectedly small; refusing to publish it." }
 
       - name: Publish self-contained Windows launcher
         run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
