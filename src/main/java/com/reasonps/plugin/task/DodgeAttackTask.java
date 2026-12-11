@@ -247,7 +247,6 @@ public final class DodgeAttackTask implements Task
 				lastEscapeTarget = escapeTarget;
 				escapeTarget = null;
 				lastWalkClickTarget = null;
-				failedEscapeTiles.clear();
 				stalledTicks = 0;
 			}
 			if (lastPlayerLocation != null && here.equals(lastPlayerLocation) && escapeTarget != null)
@@ -257,7 +256,6 @@ public final class DodgeAttackTask implements Task
 			else if (lastPlayerLocation == null || !here.equals(lastPlayerLocation))
 			{
 				stalledTicks = 0;
-				failedEscapeTiles.clear();
 			}
 			lastPlayerLocation = here;
 			if (escapeTarget != null && stalledTicks >= 3)
@@ -270,12 +268,14 @@ public final class DodgeAttackTask implements Task
 			}
 			// Use the live local-player tile as the decision point. Start moving as soon
 			// as the tornado's true tile is three tiles away (including diagonals).
-			boolean tornadoTooClose = tornadoDisplayLocation != null
-				&& tornadoDisplayLocation.getPlane() == here.getPlane()
-				&& here.distanceTo2D(tornadoDisplayLocation) <= 3;
+			boolean tornadoTooClose = chebyshevDistance(here, tornadoDisplayLocation) <= 3;
 			boolean dodgeRequired = tornadoTooClose || danger.contains(here)
 				|| (escapeTarget != null && tornadoDisplayLocation != null);
-			if (dodgeRequired && dodgeAnchor == null) dodgeAnchor = here;
+			if (dodgeRequired && dodgeAnchor == null)
+			{
+				dodgeAnchor = here;
+				failedEscapeTiles.clear();
+			}
 			if (!dodgeRequired) dodgeAnchor = null;
 			if (dodgeRequired)
 			{
@@ -363,18 +363,22 @@ public final class DodgeAttackTask implements Task
 			lootTicksRemaining = 0;
 			return;
 		}
-		// Never let loot movement compete with an active configured boss.
-		// Once no configured boss is alive, keep checking the loaded scene for
-		// configured drops. This also works if the RSPS despawns the boss before
-		// the plugin has observed its death transition.
-		if (tryLootConfiguredItem(me))
+		// Open a bounded post-boss loot window after a configured boss disappears.
+		if (bossCombatSeen && lootTicksRemaining <= 0)
 		{
-			lastAction = "looting configured drop";
-			return;
+			lootTicksRemaining = 40;
+			bossCombatSeen = false;
 		}
-		bossAbsentTicks = 0;
-		lootTicksRemaining = 0;
-		bossCombatSeen = false;
+		if (lootTicksRemaining > 0)
+		{
+			boolean handledLoot = tryLootConfiguredItem(me);
+			if (handledLoot)
+			{
+				lastAction = "looting configured drop";
+			}
+			// Count down even while walking towards a drop or issuing Take.
+			lootTicksRemaining--;
+		}
 	}
 
 	private boolean tryLootConfiguredItem(Player me)
@@ -423,20 +427,9 @@ public final class DodgeAttackTask implements Task
 						ItemComposition definition = client.getItemDefinition(item.getId());
 						String itemName = definition == null || definition.getName() == null
 							? "" : Text.removeTags(definition.getName()).toLowerCase(Locale.ROOT).trim();
-						// Accept exact names and harmless display-name variations, while
-						// still requiring a configured name to identify the drop.
+						// Exact normalized names avoid matching unrelated items whose
+						// names merely contain a short configured word.
 						boolean nameMatch = itemNames.contains(itemName);
-						if (!nameMatch)
-						{
-							for (String wanted : itemNames)
-							{
-								if (!wanted.isEmpty() && (itemName.contains(wanted) || wanted.contains(itemName)))
-								{
-									nameMatch = true;
-									break;
-								}
-							}
-						}
 						if (!itemIds.contains(item.getId()) && !nameMatch) continue;
 					nearestItem = item;
 					nearestLocation = itemLocation;
@@ -884,6 +877,7 @@ public final class DodgeAttackTask implements Task
 		tornadoCentre = null;
 		tornadoDisplayLocation = null;
 		tornadoTicksRemaining = 0;
+		int nearestHazardDistance = Integer.MAX_VALUE;
 		if (!hazardNpcIds.isEmpty())
 		{
 			int npcRadius = Settings.hazardNpcRadius();
@@ -928,13 +922,11 @@ public final class DodgeAttackTask implements Task
 				}
 				// Count game ticks since this tornado began its current movement sequence.
 				int ticksMoving = firstMovedAt == null ? 1 : tickCounter - firstMovedAt + 1;
-				tornadoTicksRemaining = Math.max(tornadoTicksRemaining, ticksMoving);
 
 				NPCComposition comp = composition(npc);
 				int size = comp == null ? 1 : Math.max(1, comp.getSize());
 				// The true tile is the NPC's southwest/base tile. Keep the visual
 				// marker on that tile; use the size-adjusted centre only for prediction.
-				tornadoDisplayLocation = origin;
 				WorldPoint centre = new WorldPoint(origin.getX() + (size - 1) / 2,
 					origin.getY() + (size - 1) / 2, plane);
 				if (prev != null && !prev.equals(origin))
@@ -952,7 +944,14 @@ public final class DodgeAttackTask implements Task
 				WorldPoint projected = directionFresh && (stepX != 0 || stepY != 0)
 					? new WorldPoint(centre.getX() + (stepX * 2), centre.getY() + (stepY * 2), plane)
 					: centre;
-				tornadoCentre = projected;
+				int distanceToPlayer = chebyshevDistance(client.getLocalPlayer().getWorldLocation(), origin);
+				if (distanceToPlayer < nearestHazardDistance)
+				{
+					nearestHazardDistance = distanceToPlayer;
+					tornadoDisplayLocation = origin;
+					tornadoCentre = projected;
+					tornadoTicksRemaining = ticksMoving;
+				}
 				hazardCentres.add(centre);
 				hazardCentres.add(projected);
 				addArea(danger, centre, npcRadius, plane);
@@ -1030,13 +1029,16 @@ public final class DodgeAttackTask implements Task
 	/** True when the predicted tornado tile is immediately adjacent to the player (including diagonals). */
 	private boolean tornadoWithinOneTile(WorldPoint here)
 	{
-		if (tornadoCentre == null || tornadoCentre.getPlane() != here.getPlane())
+		return chebyshevDistance(here, tornadoCentre) <= 3;
+	}
+
+	private static int chebyshevDistance(WorldPoint a, WorldPoint b)
+	{
+		if (a == null || b == null || a.getPlane() != b.getPlane())
 		{
-			return false;
+			return Integer.MAX_VALUE;
 		}
-		int dx = Math.abs(here.getX() - tornadoCentre.getX());
-		int dy = Math.abs(here.getY() - tornadoCentre.getY());
-		return Math.max(dx, dy) <= 3;
+		return Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getY() - b.getY()));
 	}
 
 	private boolean hazardNear(WorldPoint here, Set<WorldPoint> danger)
@@ -1178,7 +1180,7 @@ public final class DodgeAttackTask implements Task
 	{
 		WorldPoint tornado = tornadoDisplayLocation;
 		return tornado == null || candidate == null || tornado.getPlane() != candidate.getPlane()
-			|| candidate.distanceTo2D(tornado) >= 3;
+			|| chebyshevDistance(candidate, tornado) >= 3;
 	}
 
 	/**
