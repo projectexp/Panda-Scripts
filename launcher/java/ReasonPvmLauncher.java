@@ -56,6 +56,7 @@ public final class ReasonPvmLauncher {
     private ReasonPvmLauncher() {
         loadSettings();
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        loadWindowIconAsync();
         frame.setMinimumSize(new Dimension(980, 700));
         frame.setSize(1120, 780);
         frame.setLocationRelativeTo(null);
@@ -80,6 +81,12 @@ public final class ReasonPvmLauncher {
         brand.setForeground(Color.WHITE);
         brand.setBorder(new EmptyBorder(4,8,34,0));
         side.add(brand);
+        JLabel brandArtwork = new JLabel();
+        brandArtwork.setPreferredSize(new Dimension(180,150));
+        brandArtwork.setMaximumSize(new Dimension(180,150));
+        brandArtwork.setAlignmentX(Component.LEFT_ALIGNMENT);
+        side.add(brandArtwork);
+        loadArtworkAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png", brandArtwork, 176, 140);
         side.add(nav("⌂   Overview","overview"));
         side.add(nav("▦   My clients","clients"));
         side.add(nav("⚙   Settings","settings"));
@@ -303,13 +310,40 @@ public final class ReasonPvmLauncher {
         return b;
     }
 
+    private void loadWindowIconAsync() {
+        new SwingWorker<Image,Void>() {
+            protected Image doInBackground() throws Exception {
+                return ImageIO.read(URI.create("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png").toURL());
+            }
+            protected void done() {
+                try { Image image=get(); if(image!=null) frame.setIconImage(image.getScaledInstance(64,64,Image.SCALE_SMOOTH)); }
+                catch(Exception ignored) { }
+            }
+        }.execute();
+    }
+
+    private void loadArtworkAsync(String url, JLabel target, int width, int height) {
+        new SwingWorker<ImageIcon,Void>() {
+            protected ImageIcon doInBackground() throws Exception {
+                Image image=ImageIO.read(URI.create(url).toURL());
+                if(image==null) throw new IOException("Image could not be decoded.");
+                return new ImageIcon(image.getScaledInstance(width,height,Image.SCALE_SMOOTH));
+            }
+            protected void done() {
+                try { target.setIcon(get()); target.setText(""); }
+                catch(Exception ignored) { target.setText("PANDA SCRIPTS"); }
+            }
+        }.execute();
+    }
+
     private void loadClientIconsAsync() {
         new SwingWorker<Map<String,ImageIcon>,Void>() {
             protected Map<String,ImageIcon> doInBackground() throws Exception {
                 Map<String,ImageIcon> result = new LinkedHashMap<>();
                 for (String[] item : CLIENTS) {
                     try {
-                        URI uri = URI.create("https://www.google.com/s2/favicons?domain=" + item[1] + "&sz=128");
+                        String iconDomain = item[0].equals("Near Reality") ? "near-reality.com" : item[1];
+                        URI uri = URI.create("https://www.google.com/s2/favicons?domain=" + iconDomain + "&sz=128");
                         HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(10))
                             .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                         HttpResponse<byte[]> response = http.send(request,HttpResponse.BodyHandlers.ofByteArray());
