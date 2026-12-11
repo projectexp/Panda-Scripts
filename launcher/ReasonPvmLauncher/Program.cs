@@ -43,6 +43,16 @@ internal sealed class LauncherForm : Form
     private Label? selectedClientLabel;
     private PictureBox? livePreviewPicture;
     private Label? previewStatusLabel;
+    private sealed record ReplayFrame(string File, long ElapsedMs, long Tick);
+    private readonly List<ReplayFrame> replayFrames = new();
+    private string? activeReplayFolder;
+    private int replayFrameIndex;
+    private ListBox? replaySessionsList;
+    private PictureBox? replayPicture;
+    private TrackBar? replayTrackBar;
+    private Label? replayInfoLabel;
+    private TextBox? replayEventsBox;
+    private System.Windows.Forms.Timer? replayTimer;
     private Panel? brandMark;
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly Dictionary<string, Panel> clientCards = new();
@@ -212,8 +222,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My Clients", false);
         var updatesNav = NavButton("↻   Update Read Me", false);
+        var replayNav = NavButton("▶   Replay Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
-        nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
+        nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(replayNav); nav.Controls.Add(settingsNav);
         sidebar.Controls.Add(nav);
 
         var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
@@ -273,20 +284,50 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         updatesPage.Controls.Add(updateNotesTextBox);
         refreshNotes.Click += async (_, _) => await LoadUpdateNotesIntoPageAsync();
 
+        var replayPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
+        replayPage.Controls.Add(new Label { Text = "REPLAY VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        replayPage.Controls.Add(new Label { Text = "Review recorded client video alongside tick-by-tick debug events.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
+        replayPage.Controls.Add(replaySessionsList);
+        replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(12, 15, 19), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        replayPage.Controls.Add(replayPicture);
+        replayInfoLabel = new Label { Left = 236, Top = 426, Width = 540, Height = 24, Text = "Select a recording to begin.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        replayPage.Controls.Add(replayInfoLabel);
+        replayTrackBar = new TrackBar { Left = 232, Top = 452, Width = 548, Height = 42, Minimum = 0, Maximum = 0, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        replayTrackBar.Scroll += (_, _) => { replayFrameIndex = replayTrackBar.Value; ShowReplayFrame(); };
+        replayPage.Controls.Add(replayTrackBar);
+        var replayPlay = MakeButton("PLAY", Color.FromArgb(48, 57, 66), Color.White, 90, 34);
+        replayPlay.Left = 236; replayPlay.Top = 500;
+        replayPlay.Click += (_, _) =>
+        {
+            if (replayFrames.Count == 0) return;
+            if (replayTimer?.Enabled == true) { replayTimer.Stop(); replayPlay.Text = "PLAY"; }
+            else { if (replayFrameIndex >= replayFrames.Count - 1) replayFrameIndex = 0; replayTimer ??= new System.Windows.Forms.Timer { Interval = 200 }; replayTimer.Tick -= ReplayTimerTick; replayTimer.Tick += ReplayTimerTick; replayTimer.Start(); replayPlay.Text = "PAUSE"; }
+        };
+        replayPage.Controls.Add(replayPlay);
+        var reloadSessions = MakeButton("REFRESH RECORDINGS", Color.FromArgb(48, 57, 66), Color.White, 170, 34);
+        reloadSessions.Left = 0; reloadSessions.Top = 548; reloadSessions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        reloadSessions.Click += (_, _) => LoadReplaySessions();
+        replayPage.Controls.Add(reloadSessions);
+        replayEventsBox = new TextBox { Left = 236, Top = 542, Width = 540, Height = 100, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Consolas", 8.5f), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, Text = "Tick events will appear here." };
+        replayPage.Controls.Add(replayEventsBox);
+        replaySessionsList.SelectedIndexChanged += (_, _) => { if (replaySessionsList.SelectedItem is ReplaySessionItem item) LoadReplaySession(item.Folder); };
+
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
-        pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
+        pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(replayPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
         void ShowPage(Panel page)
         {
             overviewPage.Visible = page == overviewPage;
             clientsPage.Visible = page == clientsPage;
             updatesPage.Visible = page == updatesPage;
             settingsPage.Visible = page == settingsPage;
+            replayPage.Visible = page == replayPage;
             page.BringToFront();
-            foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (settingsNav, settingsPage) })
+            foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (replayNav, replayPage), (settingsNav, settingsPage) })
             {
                 item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(52, 61, 69) : Color.Transparent;
                 item.Item1.ForeColor = item.Item2 == page ? Color.FromArgb(220, 227, 232) : MutedColor;
@@ -294,11 +335,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             if (page == updatesPage && updateNotesTextBox?.Text.StartsWith("Select Update") == true)
                 _ = LoadUpdateNotesIntoPageAsync();
             if (page == clientsPage) UpdateClientPreview();
+            if (page == replayPage) LoadReplaySessions();
         }
         overviewNav.Click += (_, _) => ShowPage(overviewPage);
         clientsNav.Click += (_, _) => ShowPage(clientsPage);
         updatesNav.Click += (_, _) => ShowPage(updatesPage);
         settingsNav.Click += (_, _) => ShowPage(settingsPage);
+        replayNav.Click += (_, _) => ShowPage(replayPage);
 
         pageHost.Resize += (_, _) =>
         {
@@ -313,7 +356,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var previewTimer = new System.Windows.Forms.Timer { Interval = 1800 };
         previewTimer.Tick += (_, _) => { if (clientsPage.Visible) UpdateClientPreview(); };
         previewTimer.Start();
-        FormClosed += (_, _) => previewTimer.Stop();
+        FormClosed += (_, _) => { previewTimer.Stop(); replayTimer?.Stop(); };
 
         main.Controls.Add(pageHost); main.Controls.Add(footer); main.Controls.Add(header);
         Controls.Add(main); Controls.Add(sidebar);
@@ -746,6 +789,143 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             Debug.WriteLine("ReasonPVM plugin install/uninstall failed: " + ex);
         }
         finally { SetBusy(false, statusLabel.Text); RefreshPluginButtonState(); }
+    }
+
+    private sealed record ReplaySessionItem(string Folder, string Name)
+    {
+        public override string ToString() => Name;
+    }
+
+    private void LoadReplaySessions()
+    {
+        if (replaySessionsList is null) return;
+        replaySessionsList.Items.Clear();
+        var root = Path.Combine(reasonHome, "panda-scripts", "recordings");
+        if (!Directory.Exists(root))
+        {
+            replaySessionsList.Items.Add("No recordings found");
+            return;
+        }
+        foreach (var folder in Directory.GetDirectories(root).OrderByDescending(Directory.GetLastWriteTimeUtc))
+        {
+            var index = Path.Combine(folder, "video-index.jsonl");
+            if (File.Exists(index))
+                replaySessionsList.Items.Add(new ReplaySessionItem(folder, Path.GetFileName(folder)));
+        }
+        if (replaySessionsList.Items.Count == 0) replaySessionsList.Items.Add("No video recordings found");
+    }
+
+    private void LoadReplaySession(string folder)
+    {
+        replayTimer?.Stop();
+        replayFrames.Clear();
+        activeReplayFolder = folder;
+        var indexPath = Path.Combine(folder, "video-index.jsonl");
+        try
+        {
+            foreach (var line in File.ReadLines(indexPath))
+            {
+                using var json = JsonDocument.Parse(line);
+                var root = json.RootElement;
+                replayFrames.Add(new ReplayFrame(
+                    Path.Combine(folder, root.GetProperty("file").GetString() ?? ""),
+                    root.GetProperty("elapsedMs").GetInt64(),
+                    root.GetProperty("tick").GetInt64()));
+            }
+            replayFrameIndex = 0;
+            if (replayTrackBar is not null)
+            {
+                replayTrackBar.Minimum = 0;
+                replayTrackBar.Maximum = Math.Max(0, replayFrames.Count - 1);
+                replayTrackBar.Value = 0;
+            }
+            if (replayInfoLabel is not null) replayInfoLabel.Text = replayFrames.Count == 0 ? "This session contains no video frames." : $"{replayFrames.Count} frames • {Path.GetFileName(folder)}";
+            ShowReplayFrame();
+        }
+        catch (Exception ex)
+        {
+            if (replayInfoLabel is not null) replayInfoLabel.Text = "Could not read this recording: " + ex.Message;
+        }
+    }
+
+    private void ReplayTimerTick(object? sender, EventArgs e)
+    {
+        if (replayFrames.Count == 0 || replayFrameIndex >= replayFrames.Count - 1)
+        {
+            replayTimer?.Stop();
+            return;
+        }
+        replayFrameIndex++;
+        if (replayTrackBar is not null) replayTrackBar.Value = Math.Min(replayTrackBar.Maximum, replayFrameIndex);
+        ShowReplayFrame();
+    }
+
+    private void ShowReplayFrame()
+    {
+        if (replayPicture is null || replayFrameIndex < 0 || replayFrameIndex >= replayFrames.Count) return;
+        var frame = replayFrames[replayFrameIndex];
+        try
+        {
+            using var source = Image.FromFile(frame.File);
+            var copy = new Bitmap(source);
+            var old = replayPicture.Image;
+            replayPicture.Image = copy;
+            old?.Dispose();
+            if (replayInfoLabel is not null)
+                replayInfoLabel.Text = $"Frame {replayFrameIndex + 1}/{replayFrames.Count}   •   Tick {frame.Tick}   •   {TimeSpan.FromMilliseconds(frame.ElapsedMs):mm\\:ss\\.fff}";
+            LoadReplayEventsForTick(frame.Tick);
+        }
+        catch (Exception ex)
+        {
+            if (replayInfoLabel is not null) replayInfoLabel.Text = "Frame unavailable: " + ex.Message;
+        }
+    }
+
+    private void LoadReplayEventsForTick(long tick)
+    {
+        if (replayEventsBox is null || activeReplayFolder is null) return;
+        var path = Path.Combine(activeReplayFolder, "timeline.jsonl");
+        if (!File.Exists(path)) return;
+        try
+        {
+            var lines = new List<string>();
+            foreach (var line in File.ReadLines(path))
+            {
+                using var json = JsonDocument.Parse(line);
+                var root = json.RootElement;
+                if (root.TryGetProperty("tick", out var tickValue) && tickValue.GetInt64() == tick)
+                {
+                    var type = root.TryGetProperty("type", out var typeValue) ? typeValue.GetString() : "";
+                    if (type == "event")
+                    {
+                        var eventName = root.TryGetProperty("event", out var eventValue) ? eventValue.GetString() : "event";
+                        var detail = root.TryGetProperty("detail", out var detailValue) ? detailValue.GetString() : "";
+                        lines.Add($"{eventName}: {detail}");
+                    }
+                    else if (type == "tick")
+                    {
+                        if (root.TryGetProperty("player", out var player))
+                        {
+                            var name = player.TryGetProperty("name", out var n) ? n.GetString() : "player";
+                            var x = player.TryGetProperty("x", out var px) ? px.GetInt32() : 0;
+                            var y = player.TryGetProperty("y", out var py) ? py.GetInt32() : 0;
+                            var animation = player.TryGetProperty("animation", out var anim) ? anim.GetInt32() : -1;
+                            lines.Add($"Player {name} • {x},{y} • animation {animation}");
+                        }
+                        if (root.TryGetProperty("npcs", out var npcs) && npcs.ValueKind == JsonValueKind.Array)
+                            foreach (var npc in npcs.EnumerateArray())
+                            {
+                                var name = npc.TryGetProperty("name", out var n) ? n.GetString() : "NPC";
+                                var id = npc.TryGetProperty("id", out var ni) ? ni.GetInt32() : -1;
+                                var animation = npc.TryGetProperty("animation", out var an) ? an.GetInt32() : -1;
+                                lines.Add($"NPC {name} [id {id}] animation {animation}");
+                            }
+                    }
+                }
+            }
+            replayEventsBox.Text = lines.Count == 0 ? "No recorded events for this tick." : string.Join(Environment.NewLine, lines);
+        }
+        catch (Exception ex) { replayEventsBox.Text = "Could not read tick data: " + ex.Message; }
     }
 
     private async Task LoadUpdateNotesIntoPageAsync()
