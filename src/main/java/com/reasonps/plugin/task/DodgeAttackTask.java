@@ -1122,8 +1122,8 @@ public final class DodgeAttackTask implements Task
 		int maxSearchX = sx + 5;
 		int minSearchY = sy - 5;
 		int maxSearchY = sy + 5;
-		int radius = Math.min(6, Math.max(5,
-			Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 3)));
+		int radius = Math.min(7, Math.max(6,
+			Math.max(Settings.searchRadius(), Math.max(Settings.dangerRadius(), Settings.hazardNpcRadius()) + 4)));
 
 		Map<Long, Integer> dist = new HashMap<>();
 		Map<Long, WorldPoint> firstSteps = new HashMap<>();
@@ -1196,8 +1196,8 @@ public final class DodgeAttackTask implements Task
 				// tracked tornado (true and projected centres), not just the
 				// nearest tornado. Intermediate tiles may be outside the actual
 				// damage footprint while the player is escaping its edge.
-				if (nextDistance <= 5 && !danger.contains(nextWorld)
-					&& atLeastThreeFromTornado(nextWorld) && insideBoundary(nextWorld, boundaryObjects))
+				if (nextDistance <= 6 && !danger.contains(nextWorld)
+					&& atLeastFourFromTornado(nextWorld) && insideBoundary(nextWorld, boundaryObjects))
 				{
 					return firstStep;
 				}
@@ -1212,7 +1212,7 @@ public final class DodgeAttackTask implements Task
 		Set<WorldPoint> danger, Set<WorldPoint> failedTiles, List<WorldPoint> boundaryObjects)
 	{
 		if (waypoint == null || player == null || failedTiles.contains(waypoint)
-			|| danger.contains(waypoint) || !atLeastThreeFromTornado(waypoint)
+			|| danger.contains(waypoint) || !atLeastFourFromTornado(waypoint)
 			|| !insideBoundary(waypoint, boundaryObjects))
 		{
 			return false;
@@ -1225,7 +1225,7 @@ public final class DodgeAttackTask implements Task
 	}
 
 	/** Escape destinations must be at least three tiles from the tornado's current true tile. */
-	private boolean atLeastThreeFromTornado(WorldPoint candidate)
+	private boolean atLeastFourFromTornado(WorldPoint candidate)
 	{
 		if (candidate == null)
 		{
@@ -1238,7 +1238,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint hazard : hazardCentres)
 		{
 			if (hazard != null && hazard.getPlane() == candidate.getPlane()
-				&& chebyshevDistance(candidate, hazard) < 3)
+				&& chebyshevDistance(candidate, hazard) < 4)
 			{
 				return false;
 			}
@@ -1251,7 +1251,7 @@ public final class DodgeAttackTask implements Task
 		for (WorldPoint hazard : hazardCentres)
 		{
 			if (hazard != null && hazard.getPlane() == player.getPlane()
-				&& chebyshevDistance(player, hazard) <= 3)
+				&& chebyshevDistance(player, hazard) <= 5)
 			{
 				return true;
 			}
