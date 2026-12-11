@@ -319,6 +319,15 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
+        var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
+        openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
+        openPluginsFolder.Click += (_, _) => OpenLocalFolder(pluginDirectory);
+        settingsPage.Controls.Add(openPluginsFolder);
+        var openRecordingsFolder = MakeButton("OPEN RECORDINGS FOLDER", Color.FromArgb(48, 57, 66), Color.White, 210, 38);
+        openRecordingsFolder.Left = 204; openRecordingsFolder.Top = 245;
+        openRecordingsFolder.Click += (_, _) => OpenLocalFolder(Path.Combine(reasonHome, "panda-scripts", "recordings"));
+        settingsPage.Controls.Add(openRecordingsFolder);
+
         pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(replayPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
         void ShowPage(Panel page)
         {
@@ -361,6 +370,19 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         main.Controls.Add(pageHost); main.Controls.Add(footer); main.Controls.Add(header);
         Controls.Add(main); Controls.Add(sidebar);
+    }
+
+    private static void OpenLocalFolder(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Could not open folder: " + ex.Message, "Panda Scripts", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
     }
 
     private Icon CreatePandaIcon()
@@ -1028,6 +1050,24 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     [DllImport("user32.dll")]
     private static extern bool PrintWindow(IntPtr handle, IntPtr deviceContext, uint flags);
 
+    private static bool IsMostlyBlank(Bitmap bitmap)
+    {
+        int dark = 0;
+        int sampled = 0;
+        int stepX = Math.Max(1, bitmap.Width / 24);
+        int stepY = Math.Max(1, bitmap.Height / 18);
+        for (int y = stepY / 2; y < bitmap.Height; y += stepY)
+        {
+            for (int x = stepX / 2; x < bitmap.Width; x += stepX)
+            {
+                Color pixel = bitmap.GetPixel(x, y);
+                if (pixel.R < 8 && pixel.G < 8 && pixel.B < 8) dark++;
+                sampled++;
+            }
+        }
+        return sampled > 0 && dark >= sampled * 0.92;
+    }
+
     private void UpdateClientPreview()
     {
         if (livePreviewPicture is null || previewStatusLabel is null || livePreviewPicture.IsDisposed) return;
@@ -1042,13 +1082,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 })
                 .ToList();
             selected = candidates
-                .OrderByDescending(p => p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
+                .Where(p => p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
                     || p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase)
                     || p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase))
-                .FirstOrDefault(p =>
-                    p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
-                    || p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase)
-                    || p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase));
+                .OrderByDescending(p => p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(p => p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(p => p.StartTime)
+                .FirstOrDefault();
             foreach (var process in candidates)
                 if (process != selected) process.Dispose();
 
@@ -1069,7 +1109,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 bool captured;
                 try { captured = PrintWindow(selected.MainWindowHandle, hdc, 2) || PrintWindow(selected.MainWindowHandle, hdc, 0); }
                 finally { graphics.ReleaseHdc(hdc); }
-                if (!captured) graphics.CopyFromScreen(rect.Left, rect.Top, 0, 0, new Size(width, height));
+                // PrintWindow can report success while GPU-rendered Java clients return a black frame.
+                if (!captured || IsMostlyBlank(bitmap))
+                {
+                    graphics.CopyFromScreen(rect.Left, rect.Top, 0, 0, new Size(width, height));
+                }
             }
             var preview = new Bitmap(bitmap);
             var previous = livePreviewPicture.Image;
