@@ -369,6 +369,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             await using var releaseStream = await releaseResponse.Content.ReadAsStreamAsync();
             using var release = await JsonDocument.ParseAsync(releaseStream);
 
+            var releaseTag = release.RootElement.GetProperty("tag_name").GetString()
+                ?? throw new InvalidOperationException("The latest release tag is missing.");
+            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+            var pluginVersionFile = Path.Combine(appData, "plugin-release.txt");
+            var installedPluginTag = File.Exists(pluginVersionFile) ? File.ReadAllText(pluginVersionFile).Trim() : "";
             var assets = release.RootElement.GetProperty("assets");
             JsonElement asset = default;
             foreach (var candidate in assets.EnumerateArray())
@@ -388,11 +393,31 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var assetName = asset.GetProperty("name").GetString()!;
             var downloadUrl = asset.GetProperty("browser_download_url").GetString()!;
             var releaseName = release.RootElement.TryGetProperty("name", out var rn) ? rn.GetString() : "latest release";
+            var targetFile = Path.Combine(pluginDirectory, assetName);
+            var hasInstalledRelease = string.Equals(installedPluginTag, releaseTag, StringComparison.OrdinalIgnoreCase)
+                && File.Exists(targetFile);
+
+            if (hasInstalledRelease)
+            {
+                SetStatus("PLUGIN UP TO DATE  •  STARTING REASONPS...");
+                LaunchClient();
+                return;
+            }
+
+            var answer = MessageBox.Show(this,
+                $"A Reason PVM plugin update is available.\\n\\nVersion: {releaseTag}\\nFile: {assetName}\\n\\nWould you like to download and install it now?",
+                "Reason PVM Update Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+
+            if (answer != DialogResult.Yes)
+            {
+                SetStatus("PLUGIN UPDATE AVAILABLE  •  NOT INSTALLED");
+                return;
+            }
 
             SetStatus($"DOWNLOADING {assetName.ToUpperInvariant()}  •  {releaseName?.ToUpperInvariant()}");
             Directory.CreateDirectory(pluginDirectory);
+            Directory.CreateDirectory(appData);
             var tempFile = Path.Combine(pluginDirectory, assetName + ".download");
-            var targetFile = Path.Combine(pluginDirectory, assetName);
 
             using var downloadResponse = await http.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
             downloadResponse.EnsureSuccessStatusCode();
@@ -407,6 +432,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
 
             File.Move(tempFile, targetFile, overwrite: true);
+            await File.WriteAllTextAsync(pluginVersionFile, releaseTag);
+            MessageBox.Show(this,
+                $"Reason PVM plugin updated successfully to {releaseTag}.",
+                "Plugin Update Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
             SetStatus("PLUGIN UPDATED  •  STARTING REASONPS...");
             LaunchClient();
         }
