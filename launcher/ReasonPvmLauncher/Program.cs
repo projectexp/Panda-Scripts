@@ -28,6 +28,7 @@ internal sealed class LauncherForm : Form
     private readonly string javaPath;
     private readonly string clientJarPath;
     private readonly string pluginDirectory;
+    private int? reasonPsClientProcessId;
     private readonly Label statusLabel = new()
     {
         AutoSize = false,
@@ -1091,31 +1092,21 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         Process? selected = null;
         try
         {
-            var candidates = Process.GetProcesses()
-                .Where(p =>
-                {
-                    try { return p.MainWindowHandle != IntPtr.Zero && !string.IsNullOrWhiteSpace(p.MainWindowTitle); }
-                    catch { return false; }
-                })
-                .ToList();
-            selected = candidates
-                .Where(p => p.ProcessName.Contains("java", StringComparison.OrdinalIgnoreCase)
-                    || p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase)
-                    || p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase))
-                .OrderByDescending(p => p.MainWindowTitle.Contains("ReasonPS", StringComparison.OrdinalIgnoreCase))
-                .ThenByDescending(p => p.MainWindowTitle.Contains("RuneLite", StringComparison.OrdinalIgnoreCase))
-                .ThenByDescending(p => p.StartTime)
-                .FirstOrDefault();
-            foreach (var process in candidates)
-                if (process != selected) process.Dispose();
-
-            if (selected is null || !GetWindowRect(selected.MainWindowHandle, out var rect))
+            // Use only the Java process launched by ReasonPS; do not select the OSRS client.
+            if (reasonPsClientProcessId is int clientPid)
             {
-                previewStatusLabel.Text = "No open game client detected";
+                try { selected = Process.GetProcessById(clientPid); }
+                catch (ArgumentException) { reasonPsClientProcessId = null; }
+            }
+            if (selected is null || selected.HasExited)
+            {
+                previewStatusLabel.Text = "Launch ReasonPS to view its client here";
                 if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
                 return;
             }
-
+            var handle = selected.MainWindowHandle;
+            if (handle == IntPtr.Zero) { previewStatusLabel.Text = "Waiting for the ReasonPS game window..."; return; }
+            if (!GetWindowRect(handle, out var rect)) { previewStatusLabel.Text = "ReasonPS window is not available"; return; }
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
             if (width < 80 || height < 60 || width > 10000 || height > 10000) return;
@@ -1124,76 +1115,23 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             {
                 var hdc = graphics.GetHdc();
                 bool captured;
-                try { captured = PrintWindow(selected.MainWindowHandle, hdc, 2) || PrintWindow(selected.MainWindowHandle, hdc, 0); }
+                try { captured = PrintWindow(handle, hdc, 2) || PrintWindow(handle, hdc, 0); }
                 finally { graphics.ReleaseHdc(hdc); }
-                // PrintWindow can report success while GPU-rendered Java clients return a black frame.
-                if (!captured || IsMostlyBlank(bitmap))
-                {
-                    graphics.CopyFromScreen(rect.Left, rect.Top, 0, 0, new Size(width, height));
-                }
+                if (!captured || IsMostlyBlank(bitmap)) graphics.CopyFromScreen(rect.Left, rect.Top, 0, 0, new Size(width, height));
             }
             var preview = new Bitmap(bitmap);
             var previous = livePreviewPicture.Image;
             livePreviewPicture.Image = preview;
             previous?.Dispose();
-            previewStatusLabel.Text = selected.MainWindowTitle;
+            previewStatusLabel.Text = "ReasonPS client";
         }
         catch (Exception ex)
         {
-            previewStatusLabel.Text = "Client preview unavailable";
-            Debug.WriteLine("Client preview capture failed: " + ex.Message);
+            previewStatusLabel.Text = "ReasonPS preview unavailable";
+            Debug.WriteLine("ReasonPS preview capture failed: " + ex.Message);
         }
         finally { selected?.Dispose(); }
     }
-
-    private async Task ShowUpdateReadMeAsync()
-    {
-        try
-        {
-            SetStatus("LOADING UPDATE NOTES...");
-            using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/4.0");
-            using var response = await http.GetAsync(LatestReleaseApi);
-            response.EnsureSuccessStatusCode();
-            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "Latest release";
-            var published = release.RootElement.TryGetProperty("published_at", out var date) ? date.GetString() : null;
-            var notes = release.RootElement.TryGetProperty("body", out var body) ? body.GetString() : null;
-            if (string.IsNullOrWhiteSpace(notes)) notes = "No update notes have been published for this release yet.";
-            using var dialog = new Form
-            {
-                Text = "Update Read Me  •  " + tag, Width = 700, Height = 560,
-                StartPosition = FormStartPosition.CenterParent, BackColor = BackgroundColor,
-                ForeColor = Color.White, MinimumSize = new Size(560, 420)
-            };
-            dialog.Controls.Add(new Label
-            {
-                Text = "LATEST PLUGIN UPDATE", Left = 22, Top = 18, Width = 630, Height = 28,
-                ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold)
-            });
-            dialog.Controls.Add(new Label
-            {
-                Text = tag + (string.IsNullOrWhiteSpace(published) ? "" : "  •  " + published),                Left = 22, Top = 50, Width = 630, Height = 22, ForeColor = MutedColor,
-                Font = new Font("Segoe UI", 8.5f)
-            });
-            dialog.Controls.Add(new TextBox
-            {
-                Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true,
-                BorderStyle = BorderStyle.FixedSingle, Left = 22, Top = 84, Width = 640, Height = 410,
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right,
-                BackColor = Color.FromArgb(31, 37, 44), ForeColor = Color.FromArgb(220, 226, 231),
-                Font = new Font("Segoe UI", 9.5f), Text = notes
-            });
-            dialog.ShowDialog(this);
-            SetStatus("READY");
-        }
-        catch (Exception ex)
-        {
-            SetStatus("COULD NOT LOAD UPDATE NOTES");
-            Debug.WriteLine("Could not load ReasonPVM release notes: " + ex);
-        }
-    }
-
     private void LaunchClient()    {
         var javaExe = Path.Combine(Path.GetDirectoryName(javaPath)!, "java.exe");
         var executable = File.Exists(javaExe) ? javaExe : javaPath;
@@ -1241,6 +1179,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             process.Exited += (_, _) => AppendLog($"Client process exited with code {process.ExitCode} at {DateTimeOffset.Now:o}");
             AppendLog($"Launching {clientJarPath} at {DateTimeOffset.Now:o}");
             if (!process.Start()) throw new InvalidOperationException("Java did not start the client process.");
+            reasonPsClientProcessId = process.Id;
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
             SetStatus("REASONPS CLIENT STARTED  •  LOGGING ENABLED");
