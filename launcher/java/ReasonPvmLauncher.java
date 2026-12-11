@@ -12,6 +12,7 @@ import java.util.*;
 import java.util.List;
 import java.util.regex.*;
 import java.util.stream.*;
+import java.util.jar.JarFile;
 
 public final class ReasonPvmLauncher {
     private static final String API = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
@@ -479,7 +480,9 @@ public final class ReasonPvmLauncher {
                         .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                     HttpResponse<byte[]> response=http.send(dl,HttpResponse.BodyHandlers.ofByteArray());
                     if(response.statusCode()!=200) throw new IOException("Download failed: "+a.getKey());
-                    Files.write(PLUGINS.resolve(a.getKey()+".download"),response.body());
+                    Path stagedJar = PLUGINS.resolve(a.getKey()+".download");
+                    Files.write(stagedJar,response.body());
+                    validatePluginJar(stagedJar, a.getKey());
                 }
                 try(Stream<Path> files=Files.list(PLUGINS)) {
                     files.filter(f -> {
@@ -513,6 +516,42 @@ public final class ReasonPvmLauncher {
                 }
             }
         }.execute();
+    }
+
+    private static void validatePluginJar(Path jarPath, String assetName) throws IOException {
+        Map<String, List<String>> requiredEntries = new LinkedHashMap<>();
+        requiredEntries.put("Argentavis-", Arrays.asList(
+            "com/reasonps/plugin/ReasonPSPlugin.class",
+            "com/reasonps/plugin/ReasonPSConfig.class",
+            "com/reasonps/plugin/TornadoOverlay.class",
+            "com/reasonps/plugin/task/DodgeAttackTask.class",
+            "com/reasonps/plugin/task/TaskManager.class"
+        ));
+        requiredEntries.put("ReasonPSTimeline-", Arrays.asList(
+            "com/reasonps/plugin/ReasonPSTimelinePlugin.class",
+            "com/reasonps/plugin/ReasonPSTimelineConfig.class",
+            "com/reasonps/plugin/TimelineRecorder.class"
+        ));
+
+        List<String> required = requiredEntries.entrySet().stream()
+            .filter(entry -> assetName.startsWith(entry.getKey()))
+            .map(Map.Entry::getValue)
+            .findFirst()
+            .orElseThrow(() -> new IOException("Unrecognised plugin asset: " + assetName));
+
+        if (!Files.isRegularFile(jarPath) || Files.size(jarPath) < 1000) {
+            throw new IOException("Downloaded plugin is empty or incomplete: " + assetName);
+        }
+
+        try (JarFile jar = new JarFile(jarPath.toFile())) {
+            for (String entry : required) {
+                if (jar.getJarEntry(entry) == null) {
+                    throw new IOException("Plugin JAR is missing " + entry + ": " + assetName);
+                }
+            }
+        } catch (java.util.zip.ZipException ex) {
+            throw new IOException("Downloaded plugin is not a valid JAR: " + assetName, ex);
+        }
     }
 
     private void publish(String message) {
