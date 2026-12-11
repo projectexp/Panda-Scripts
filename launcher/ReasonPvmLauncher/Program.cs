@@ -103,7 +103,7 @@ internal sealed class LauncherForm : Form
             JsonElement launcherAsset = default;
             foreach (var asset in release.RootElement.GetProperty("assets").EnumerateArray())
             {
-                if (string.Equals(asset.GetProperty("name").GetString(), "ReasonPvmLauncher.exe", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(asset.GetProperty("name").GetString(), "PandaLauncher.exe", StringComparison.OrdinalIgnoreCase))
                 {
                     launcherAsset = asset;
                     break;
@@ -115,7 +115,7 @@ internal sealed class LauncherForm : Form
 
             SetStatus("NEW LAUNCHER VERSION FOUND  •  DOWNLOADING...");
             Directory.CreateDirectory(appData);
-            var downloadedExe = Path.Combine(appData, "ReasonPvmLauncher.update.exe");
+            var downloadedExe = Path.Combine(appData, "PandaLauncher.update.exe");
             var downloadUrl = launcherAsset.GetProperty("browser_download_url").GetString()
                 ?? throw new InvalidOperationException("The launcher download URL is missing.");
 
@@ -133,9 +133,11 @@ internal sealed class LauncherForm : Form
             await File.WriteAllTextAsync(updaterScript, """
 param([int]$WaitPid, [string]$Downloaded, [string]$Target, [string]$VersionFile, [string]$Version)
 while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }
-Copy-Item -LiteralPath $Downloaded -Destination $Target -Force
+$NewTarget = Join-Path (Split-Path -Parent $Target) 'PandaLauncher.exe'
+Copy-Item -LiteralPath $Downloaded -Destination $NewTarget -Force
 Set-Content -LiteralPath $VersionFile -Value $Version
-Start-Process -FilePath $Target
+Start-Process -FilePath $NewTarget
+if ($Target -ne $NewTarget) { Remove-Item -LiteralPath $Target -Force -ErrorAction SilentlyContinue }
 Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 """);
 
