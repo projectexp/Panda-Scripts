@@ -221,7 +221,9 @@ public final class DodgeAttackTask implements Task
 		Set<WorldPoint> danger = collectDanger(here.getPlane());
 		// Do not keep following an old escape destination after the tornado (and
 		// any other tracked hazard) has expired or disappeared.
-		if (danger.isEmpty() && tornadoDisplayLocation == null)
+		// A tornado that has disappeared/expired must immediately cancel its
+		// queued destination. Never keep issuing walk clicks after the hazard ends.
+		if (tornadoDisplayLocation == null)
 		{
 			escapeTarget = null;
 			dodgeAnchor = null;
@@ -259,8 +261,11 @@ public final class DodgeAttackTask implements Task
 				stalledTicks = 0;
 				lastAction = "path blocked; recalculating escape route";
 			}
-			boolean dodgeRequired = danger.contains(here) || tornadoWithinOneTile(here) || escapeTarget != null
-				&& (!danger.isEmpty() || tornadoDisplayLocation != null);
+			boolean tornadoTooClose = tornadoDisplayLocation != null
+				&& tornadoDisplayLocation.getPlane() == here.getPlane()
+				&& here.distanceTo2D(tornadoDisplayLocation) < 3;
+			boolean dodgeRequired = tornadoTooClose || danger.contains(here)
+				|| (escapeTarget != null && tornadoDisplayLocation != null);
 			if (dodgeRequired && dodgeAnchor == null) dodgeAnchor = here;
 			if (!dodgeRequired) dodgeAnchor = null;
 			if (dodgeRequired)
@@ -480,11 +485,26 @@ public final class DodgeAttackTask implements Task
 
 	private MenuAction menuActionForTake(Object value, MenuAction[] options)
 	{
-		if (!(value instanceof String[])) return null;
-		String[] actions = (String[]) value;
-		for (int i = 0; i < actions.length && i < options.length; i++)
+		List<String> actions = new ArrayList<>();
+		if (value instanceof String[])
 		{
-			if ("Take".equalsIgnoreCase(actions[i])) return options[i];
+			Collections.addAll(actions, (String[]) value);
+		}
+		else if (value instanceof Object[])
+		{
+			for (Object action : (Object[]) value) actions.add(action == null ? null : action.toString());
+		}
+		else if (value instanceof Iterable)
+		{
+			for (Object action : (Iterable<?>) value) actions.add(action == null ? null : action.toString());
+		}
+		else
+		{
+			return null;
+		}
+		for (int i = 0; i < actions.size() && i < options.length; i++)
+		{
+			if ("Take".equalsIgnoreCase(actions.get(i))) return options[i];
 		}
 		return null;
 	}
@@ -969,7 +989,7 @@ public final class DodgeAttackTask implements Task
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
 				if (d >= 3 && d <= 5 && !danger.contains(wp) && !failedTiles.contains(wp)
-					&& twoTilesAheadOfTornado(wp, me.getWorldLocation())
+					&& atLeastThreeFromTornado(wp)
 					&& insideBoundary(wp, boundaryObjects) && !wp.equals(lastEscapeTarget))
 				{
 					candidates.add(wp);
@@ -1018,20 +1038,12 @@ public final class DodgeAttackTask implements Task
 		return pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
 	}
 
-	private boolean twoTilesAheadOfTornado(WorldPoint candidate, WorldPoint player)
+	/** Escape destinations must be at least three tiles from the tornado's current true tile. */
+	private boolean atLeastThreeFromTornado(WorldPoint candidate)
 	{
 		WorldPoint tornado = tornadoDisplayLocation;
-		if (tornado == null || candidate == null || player == null
-			|| tornado.getPlane() != candidate.getPlane() || tornado.getPlane() != player.getPlane())
-		{
-			return true;
-		}
-		int dx = Integer.compare(player.getX() - tornado.getX(), 0);
-		int dy = Integer.compare(player.getY() - tornado.getY(), 0);
-		int candidateDx = candidate.getX() - tornado.getX();
-		int candidateDy = candidate.getY() - tornado.getY();
-		return Math.max(Math.abs(candidateDx), Math.abs(candidateDy)) == 2
-			&& candidateDx * dx + candidateDy * dy > 0;
+		return tornado == null || candidate == null || tornado.getPlane() != candidate.getPlane()
+			|| candidate.distanceTo2D(tornado) >= 3;
 	}
 
 	/**
@@ -1203,7 +1215,7 @@ public final class DodgeAttackTask implements Task
 
 		for (NPC n : compat.npcs())
 		{
-			if (!n.isDead() && matches(n, ids, names))
+			if (!n.isDead() && (matches(n, ids, names) || n.getId() == Settings.priorityNpcId()))
 			{
 				matchedNpcs++;
 			}
@@ -1220,7 +1232,8 @@ public final class DodgeAttackTask implements Task
 
 		for (NPC npc : compat.npcs())
 		{
-			if (npc.isDead() || hazardIds.contains(npc.getId()) || !matches(npc, ids, names)
+			if (npc.isDead() || hazardIds.contains(npc.getId())
+				|| (!matches(npc, ids, names) && npc.getId() != Settings.priorityNpcId())
 				|| (priorityTargetAlive && npc.getId() != Settings.priorityNpcId()))
 			{
 				continue;
