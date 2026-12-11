@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.lang.reflect.Method;
 import net.runelite.api.Actor;
 import net.runelite.api.Client;
 import net.runelite.api.CollisionData;
@@ -287,23 +288,7 @@ public final class DodgeAttackTask implements Task
 	private void handleConsumables()
 	{
 		if (tickCounter - lastConsumableTick < 3) return;
-		boolean inCombat = isInCombat();
-		if (config.useBoosts() && inCombat && !galveksEyeUsedThisCombat && useInventoryItemById(Settings.galveksEyeItemId()))
-		{
-			galveksEyeUsedThisCombat = true;
-			galveksEyeExpired = false;
-			lastConsumableTick = tickCounter;
-			lastAction = "combat failsafe: used Galvek eye";
-			return;
-		}
-		if (config.useBoosts() && inCombat && !superiorPotionUsedThisCombat && useInventoryItemById(Settings.superiorPotionItemId()))
-		{
-			superiorPotionUsedThisCombat = true;
-			superiorPotionExpired = false;
-			lastConsumableTick = tickCounter;
-			lastAction = "combat failsafe: used Superior potion";
-			return;
-		}
+
 		if (config.useBoosts() && galveksEyeExpired && useInventoryItemById(Settings.galveksEyeItemId())) { galveksEyeExpired = false; galveksEyeUsedThisCombat = true; lastConsumableTick = tickCounter; lastAction = "used Galvek eye after expiry"; return; }
 		if (config.useBoosts() && superiorPotionExpired && useInventoryItemById(Settings.superiorPotionItemId())) { superiorPotionExpired = false; superiorPotionUsedThisCombat = true; lastConsumableTick = tickCounter; lastAction = "used Superior potion after expiry"; return; }
 		if (config.foodSupport() && client.getBoostedSkillLevel(Skill.HITPOINTS) <= Math.max(1, config.eatAtHitpoints()) && useInventoryItemByAction("Eat", null)) { lastConsumableTick = tickCounter; lastAction = "ate food"; return; }
@@ -402,9 +387,11 @@ public final class DodgeAttackTask implements Task
 						if (!itemIds.contains(item.getId()) && !itemNames.contains(itemName)) continue;
 						LocalPoint local = LocalPoint.fromWorld(client, itemLocation);
 						if (local == null) continue;
-						// This client fork does not expose ground actions on ItemComposition.
-						// Use the standard ground-item Take menu option.
-						MenuAction takeAction = MenuAction.GROUND_ITEM_FIRST_OPTION;
+						MenuAction takeAction = groundItemTakeAction(definition);
+						if (takeAction == null)
+						{
+							continue;
+						}
 						compat.menuAction(local.getSceneX(), local.getSceneY(), takeAction,
 							item.getId(), -1, "Take", definition == null ? "" : definition.getName());
 						lastLootClickTick = tickCounter;
@@ -414,6 +401,42 @@ public final class DodgeAttackTask implements Task
 			}
 		}
 		return false;
+	}
+
+	private MenuAction groundItemTakeAction(ItemComposition definition)
+	{
+		if (definition != null)
+		{
+			try
+			{
+				Method method = definition.getClass().getMethod("getGroundActions");
+				Object value = method.invoke(definition);
+				if (value instanceof String[])
+				{
+					String[] actions = (String[]) value;
+					MenuAction[] options = {
+						MenuAction.GROUND_ITEM_FIRST_OPTION,
+						MenuAction.GROUND_ITEM_SECOND_OPTION,
+						MenuAction.GROUND_ITEM_THIRD_OPTION,
+						MenuAction.GROUND_ITEM_FOURTH_OPTION,
+						MenuAction.GROUND_ITEM_FIFTH_OPTION
+					};
+					for (int i = 0; i < actions.length && i < options.length; i++)
+					{
+						if ("Take".equalsIgnoreCase(actions[i]))
+						{
+							return options[i];
+						}
+					}
+					return null;
+				}
+			}
+			catch (ReflectiveOperationException ignored)
+			{
+				// Fall through to the standard RuneLite first ground-item option.
+			}
+		}
+		return MenuAction.GROUND_ITEM_FIRST_OPTION;
 	}
 
 	private boolean isInCombat()
@@ -896,6 +919,7 @@ public final class DodgeAttackTask implements Task
 			{
 				WorldPoint wp = WorldPoint.fromScene(client, cur[0], cur[1], plane);
 				if (d >= 2 && d <= 3 && !danger.contains(wp) && !failedTiles.contains(wp)
+					&& twoTilesAheadOfTornado(wp, me.getWorldLocation())
 					&& insideBoundary(wp, boundaryObjects) && !wp.equals(lastEscapeTarget))
 				{
 					candidates.add(wp);
@@ -942,6 +966,22 @@ public final class DodgeAttackTask implements Task
 			}
 		}
 		return pickBestEscapeTile(candidates, failedTiles, boundaryObjects, flags);
+	}
+
+	private boolean twoTilesAheadOfTornado(WorldPoint candidate, WorldPoint player)
+	{
+		WorldPoint tornado = tornadoDisplayLocation;
+		if (tornado == null || candidate == null || player == null
+			|| tornado.getPlane() != candidate.getPlane() || tornado.getPlane() != player.getPlane())
+		{
+			return true;
+		}
+		int dx = Integer.compare(player.getX() - tornado.getX(), 0);
+		int dy = Integer.compare(player.getY() - tornado.getY(), 0);
+		int candidateDx = candidate.getX() - tornado.getX();
+		int candidateDy = candidate.getY() - tornado.getY();
+		return Math.max(Math.abs(candidateDx), Math.abs(candidateDy)) == 2
+			&& candidateDx * dx + candidateDy * dy > 0;
 	}
 
 	/**
