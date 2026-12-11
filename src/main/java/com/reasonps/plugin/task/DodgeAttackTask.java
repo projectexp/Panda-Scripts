@@ -363,27 +363,18 @@ public final class DodgeAttackTask implements Task
 			lootTicksRemaining = 0;
 			return;
 		}
-		// Do not let loot movement compete with active boss combat or dodging.
-		// Only search/pick up configured drops once the boss has disappeared.
-		if (lootTicksRemaining > 0 && tryLootConfiguredItem(me))
+		// Never let loot movement compete with an active configured boss.
+		// Once no configured boss is alive, keep checking the loaded scene for
+		// configured drops. This also works if the RSPS despawns the boss before
+		// the plugin has observed its death transition.
+		if (tryLootConfiguredItem(me))
 		{
-			lastAction = "looting configured boss drop";
+			lastAction = "looting configured drop";
 			return;
 		}
-		if (bossCombatSeen)
-		{
-			bossAbsentTicks++;
-			if (bossAbsentTicks >= 1)
-			{
-				lootTicksRemaining = 40;
-				bossCombatSeen = false;
-				bossAbsentTicks = 0;
-			}
-		}
-		if (lootTicksRemaining > 0)
-		{
-			lootTicksRemaining--;
-		}
+		bossAbsentTicks = 0;
+		lootTicksRemaining = 0;
+		bossCombatSeen = false;
 	}
 
 	private boolean tryLootConfiguredItem(Player me)
@@ -400,7 +391,7 @@ public final class DodgeAttackTask implements Task
 			return false;
 		}
 		WorldPoint playerLocation = me.getWorldLocation();
-		if (playerLocation == null || playerLocation.getRegionID() != LOOT_ARENA_REGION_ID)
+		if (playerLocation == null)
 		{
 			lootWalkTarget = null;
 			return false;
@@ -421,8 +412,7 @@ public final class DodgeAttackTask implements Task
 				{
 					if (tile == null || tile.getGroundItems() == null) continue;
 					WorldPoint itemLocation = tile.getWorldLocation();
-					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()
-						|| itemLocation.getRegionID() != LOOT_ARENA_REGION_ID) continue;
+					if (itemLocation == null || itemLocation.getPlane() != playerLocation.getPlane()) continue;
 					int distance = playerLocation.distanceTo(itemLocation);
 					// Search the whole loaded arena scene; a boss can die more than
 					// twelve tiles from the player, and the old radius silently skipped it.
@@ -481,8 +471,15 @@ public final class DodgeAttackTask implements Task
 
 		LocalPoint local = LocalPoint.fromWorld(client, nearestLocation);
 		if (local == null) return false;
+		MenuAction takeAction = groundItemTakeAction(nearestDefinition);
+		if (takeAction == null)
+		{
+			// The RSPS reports Take as the third option on clients that do not
+			// expose ground-item actions through ItemComposition.
+			takeAction = MenuAction.GROUND_ITEM_THIRD_OPTION;
+		}
 		compat.menuAction(local.getSceneX(), local.getSceneY(),
-			MenuAction.GROUND_ITEM_THIRD_OPTION, nearestItem.getId(), 0,
+			takeAction, nearestItem.getId(), 0,
 			"Take", nearestDefinition == null ? "" : nearestDefinition.getName());
 		lastLootClickTick = tickCounter;
 		lootWalkTarget = null;
