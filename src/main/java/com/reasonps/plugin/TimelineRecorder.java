@@ -1,6 +1,8 @@
 package com.reasonps.plugin;
 
 import java.awt.Canvas;
+import org.jcodec.api.SequenceEncoder;
+import org.jcodec.scale.AWTUtil;
 import java.awt.Rectangle;
 import java.awt.Robot;
 import java.awt.Toolkit;
@@ -45,6 +47,7 @@ public class TimelineRecorder
     private volatile long tick;
     private volatile long startedNanos;
     private Path sessionFolder;
+    private volatile int videoFps = 5;
 
     public TimelineRecorder(Client client)
     {
@@ -97,6 +100,7 @@ public class TimelineRecorder
         try
         {
             final int fps = Math.max(1, Math.min(10, framesPerSecond));
+            videoFps = fps;
             videoExecutor = Executors.newSingleThreadScheduledExecutor(r ->
             {
                 Thread thread = new Thread(r, "ReasonPS-Video-Capture");
@@ -283,6 +287,30 @@ public class TimelineRecorder
             catch (InterruptedException ex) { executor.shutdownNow(); Thread.currentThread().interrupt(); }
         }
         closeWriter();
+        exportMp4();
+    }
+
+    private void exportMp4()
+    {
+        if (sessionFolder == null || frameNumber.get() == 0) return;
+        try
+        {
+            SequenceEncoder encoder = SequenceEncoder.createSequenceEncoder(sessionFolder.resolve("recording.mp4").toFile(), videoFps);
+            Path frames = sessionFolder.resolve("frames");
+            for (long i = 1; i <= frameNumber.get(); i++)
+            {
+                Path framePath = frames.resolve(String.format("frame-%06d.jpg", i));
+                if (!Files.exists(framePath)) continue;
+                BufferedImage frame = ImageIO.read(framePath.toFile());
+                if (frame != null) encoder.encodeImage(AWTUtil.fromBufferedImage(frame));
+            }
+            encoder.finish();
+        }
+        catch (Exception ex)
+        {
+            try { Files.writeString(sessionFolder.resolve("video-export-error.txt"), ex.toString(), StandardCharsets.UTF_8); }
+            catch (IOException ignored) { }
+        }
     }
 
     private void closeWriter()
