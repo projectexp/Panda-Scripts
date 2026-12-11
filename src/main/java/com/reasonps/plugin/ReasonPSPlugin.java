@@ -45,7 +45,8 @@ public class ReasonPSPlugin extends Plugin
 	private TornadoOverlay tornadoOverlay;
 
 	private final TaskManager taskManager = new TaskManager();
-	private volatile DodgeAttackTask activeTask;\n\tprivate TimelineRecorder timelineRecorder;
+	private volatile DodgeAttackTask activeTask;
+	private TimelineRecorder timelineRecorder;
 
 	@Provides
 	ReasonPSConfig provideConfig(ConfigManager configManager)
@@ -56,6 +57,11 @@ public class ReasonPSPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
+		timelineRecorder = new TimelineRecorder(client);
+		if (config.timelineRecording())
+		{
+			timelineRecorder.start();
+		}
 		applyRunning(config.running());
 	}
 
@@ -63,6 +69,11 @@ public class ReasonPSPlugin extends Plugin
 	protected void shutDown()
 	{
 		applyRunning(false);
+		if (timelineRecorder != null)
+		{
+			timelineRecorder.stop();
+			timelineRecorder = null;
+		}
 		if (config.running())
 		{
 			configManager.setConfiguration(GROUP, "running", false);
@@ -72,15 +83,34 @@ public class ReasonPSPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (GROUP.equals(event.getGroup()) && "running".equals(event.getKey()))
+		if (!GROUP.equals(event.getGroup()))
+		{
+			return;
+		}
+		if ("running".equals(event.getKey()))
 		{
 			applyRunning(config.running());
+		}
+		else if ("timelineRecording".equals(event.getKey()) && timelineRecorder != null)
+		{
+			if (config.timelineRecording())
+			{
+				timelineRecorder.start();
+			}
+			else
+			{
+				timelineRecorder.stop();
+			}
 		}
 	}
 
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
+		if (timelineRecorder != null && timelineRecorder.isRecording() && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
+		{
+			timelineRecorder.recordEvent("chat", event.getMessage());
+		}
 		DodgeAttackTask task = activeTask;
 		if (task != null && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
 		{
@@ -91,6 +121,10 @@ public class ReasonPSPlugin extends Plugin
 	@Subscribe
 	public void onHitsplatApplied(HitsplatApplied event)
 	{
+		if (timelineRecorder != null && timelineRecorder.isRecording())
+		{
+			timelineRecorder.recordEvent("hitsplat", event.getActor() == null ? "unknown" : event.getActor().getName());
+		}
 		DodgeAttackTask task = activeTask;
 		if (task != null && event.getActor() == client.getLocalPlayer())
 		{
@@ -101,6 +135,10 @@ public class ReasonPSPlugin extends Plugin
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
+		if (timelineRecorder != null && timelineRecorder.isRecording())
+		{
+			timelineRecorder.recordTick();
+		}
 		taskManager.tick();
 		DodgeAttackTask task = activeTask;
 		boolean showTimer = task != null && config.dodgeEnabled();
