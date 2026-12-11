@@ -17,7 +17,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "[B] Argentavis",
+	name = "[P] Argentavis",
 	description = "All-in-one Argentavis PvM support for dodging, boss attacks, prayers, food and combat boosts.",
 	tags = {"argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
