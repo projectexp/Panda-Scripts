@@ -1,0 +1,57 @@
+name: Extract Claude baseline source
+
+on:
+  push:
+    branches:
+      - claude-working-baseline
+    paths:
+      - .github/workflows/extract-claude-baseline.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out baseline branch
+        uses: actions/checkout@v4
+        with:
+          ref: claude-working-baseline
+          fetch-depth: 0
+
+      - name: Safely extract source archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import shutil
+
+          archive = Path("reference/claude-baseline/P-Argentavis-source.zip")
+          destination = Path("reference/claude-baseline/extracted")
+          if not archive.is_file():
+              raise SystemExit(f"Missing source archive: {archive}")
+
+          with ZipFile(archive) as zf:
+              for item in zf.infolist():
+                  name = Path(item.filename)
+                  if name.is_absolute() or ".." in name.parts:
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+              if destination.exists():
+                  shutil.rmtree(destination)
+              destination.mkdir(parents=True)
+              zf.extractall(destination)
+          print(f"Extracted {len(zf.infolist())} archive entries into {destination}")
+          PY
+
+      - name: Commit extracted source copy
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add reference/claude-baseline/extracted
+          if git diff --cached --quiet; then
+            echo "No extracted source changes to commit."
+          else
+            git commit -m "Extract Claude 0.7.5 source baseline"
+            git push origin claude-working-baseline
+          fi
