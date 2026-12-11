@@ -70,13 +70,14 @@ internal sealed class LauncherForm : Form
         LoadSettings();
         Icon = CreatePandaIcon();
 
-        updateLaunchButton = MakeButton("UPDATE  &  PLAY", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
+        updateLaunchButton = MakeButton("INSTALL PLUGINS", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
         launchButton = MakeButton("PLAY CLIENT", Color.FromArgb(38, 52, 73), Color.White, 150, 46);
-        updateLaunchButton.Click += async (_, _) => await UpdateAndLaunchAsync();
+        updateLaunchButton.Click += async (_, _) => await TogglePluginsAsync();
         launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
         BuildInterface();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); };
+        RefreshPluginButtonState();
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); RefreshPluginButtonState(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -409,7 +410,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         if (string.Equals(selectedClient, "ReasonPS", StringComparison.OrdinalIgnoreCase))
         {
-            await UpdateAndLaunchAsync();
+            LaunchClient();
             return;
         }
 
@@ -631,26 +632,86 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         return button;
     }
 
-    private async Task UpdateAndLaunchAsync()
+    private static readonly string[] ManagedPluginPrefixes =
     {
-        SetBusy(true, "CHECKING FOR PLUGIN UPDATES...");
+        "Argentavis-", "ReasonPSTimeline-", "ReasonPVM-DeveloperTools-"
+    };
+
+    private bool AreAllPluginsInstalled()
+    {
+        if (!Directory.Exists(pluginDirectory)) return false;
+        return ManagedPluginPrefixes.All(prefix =>
+            Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar")
+                .Any());
+    }
+
+    private void RefreshPluginButtonState()
+    {
+        var installed = AreAllPluginsInstalled();
+        updateLaunchButton.Text = installed ? "UNINSTALL PLUGINS" : "INSTALL PLUGINS";
+        updateLaunchButton.BackColor = installed
+            ? Color.FromArgb(120, 42, 55)
+            : AccentColor;
+    }
+
+    private async Task TogglePluginsAsync()
+    {
+        if (AreAllPluginsInstalled())
+        {
+            var answer = MessageBox.Show(this,
+                "This will remove the ReasonPVM plugins installed by this launcher:\n\n" +
+                "• Argentavis\n• Timeline Recorder\n• Developer Tools\n\nContinue?",
+                "Uninstall ReasonPVM Plugins", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+            if (answer != DialogResult.Yes) return;
+
+            SetBusy(true, "UNINSTALLING REASONPVM PLUGINS...");
+            try
+            {
+                if (Directory.Exists(pluginDirectory))
+                {
+                    foreach (var prefix in ManagedPluginPrefixes)
+                    {
+                        foreach (var file in Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar"))
+                            File.Delete(file);
+                    }
+                }
+
+                var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+                var versionFile = Path.Combine(appData, "plugin-release.txt");
+                if (File.Exists(versionFile)) File.Delete(versionFile);
+
+                SetStatus("REASONPVM PLUGINS UNINSTALLED");
+                MessageBox.Show(this, "ReasonPVM plugins have been removed. Other plugins were left untouched.",
+                    "Plugins Uninstalled", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                SetStatus("UNINSTALL FAILED  •  CLOSE THE CLIENT FIRST");
+                MessageBox.Show(this, "Could not remove the plugins. Close the client and try again.\n\n" + ex.Message,
+                    "ReasonPVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                SetBusy(false, statusLabel.Text);
+                RefreshPluginButtonState();
+            }
+            return;
+        }
+
+        SetBusy(true, "CHECKING AVAILABLE PLUGINS...");
         try
         {
             using var http = new HttpClient();
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/2.0");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/3.0");
             using var releaseResponse = await http.GetAsync(LatestReleaseApi);
             releaseResponse.EnsureSuccessStatusCode();
-            await using var releaseStream = await releaseResponse.Content.ReadAsStreamAsync();
-            using var release = await JsonDocument.ParseAsync(releaseStream);
+            using var release = await JsonDocument.ParseAsync(await releaseResponse.Content.ReadAsStreamAsync());
 
             var releaseTag = release.RootElement.GetProperty("tag_name").GetString()
                 ?? throw new InvalidOperationException("The latest release tag is missing.");
-            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
-            var pluginVersionFile = Path.Combine(appData, "plugin-release.txt");
-            var installedPluginTag = File.Exists(pluginVersionFile) ? File.ReadAllText(pluginVersionFile).Trim() : "";
             var assets = release.RootElement.GetProperty("assets");
-            var requiredAssets = new List<(string Name, string Url)>();
-            foreach (var prefix in new[] { "Argentavis-", "ReasonPSTimeline-" })
+            var requiredAssets = new List<(string Name, string Url, string Prefix)>();
+            foreach (var prefix in ManagedPluginPrefixes)
             {
                 JsonElement found = default;
                 foreach (var candidate in assets.EnumerateArray())
@@ -665,42 +726,42 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 }
 
                 if (found.ValueKind == JsonValueKind.Undefined)
-                    throw new InvalidOperationException($"The latest release is missing the required {prefix} plugin JAR.");
+                    throw new InvalidOperationException($"The latest release is missing the {prefix} plugin JAR.");
 
                 requiredAssets.Add((
                     found.GetProperty("name").GetString()!,
-                    found.GetProperty("browser_download_url").GetString()!));
+                    found.GetProperty("browser_download_url").GetString()!,
+                    prefix));
             }
 
-            var releaseName = release.RootElement.TryGetProperty("name", out var rn) ? rn.GetString() : "latest release";
-            var targetsExist = requiredAssets.All(a => File.Exists(Path.Combine(pluginDirectory, a.Name)));
-            var hasInstalledRelease = string.Equals(installedPluginTag, releaseTag, StringComparison.OrdinalIgnoreCase)
-                && targetsExist;
+            var missingAssets = requiredAssets
+                .Where(asset => !Directory.Exists(pluginDirectory)
+                    || !Directory.EnumerateFiles(pluginDirectory, asset.Prefix + "*.jar").Any())
+                .ToList();
 
-            if (hasInstalledRelease)
+            if (missingAssets.Count == 0)
             {
-                SetStatus("PLUGINS UP TO DATE  •  STARTING REASONPS...");
-                LaunchClient();
+                SetStatus("ALL REASONPVM PLUGINS ARE ALREADY INSTALLED");
+                RefreshPluginButtonState();
                 return;
             }
 
-            var fileList = string.Join(Environment.NewLine, requiredAssets.Select(a => "• " + a.Name));
+            var fileList = string.Join(Environment.NewLine, missingAssets.Select(a => "• " + a.Name));
             if (confirmUpdates)
             {
                 var answer = MessageBox.Show(this,
-                    $"Reason PVM plugin updates are available.\\n\\nVersion: {releaseTag}\\n\\nThe following plugins will be installed:\\n{fileList}\\n\\nContinue?",
-                    "Reason PVM Updates Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+                    $"Install the missing ReasonPVM plugins from {releaseTag}?\n\n{fileList}\n\nContinue?",
+                    "Install ReasonPVM Plugins", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                 if (answer != DialogResult.Yes)
                 {
-                    SetStatus("PLUGIN UPDATES AVAILABLE  •  NOT INSTALLED");
+                    SetStatus("PLUGIN INSTALLATION CANCELLED");
                     return;
                 }
             }
 
             Directory.CreateDirectory(pluginDirectory);
-            Directory.CreateDirectory(appData);
             var downloadedFiles = new List<(string Name, string TempPath)>();
-            foreach (var item in requiredAssets)
+            foreach (var item in missingAssets)
             {
                 SetStatus($"DOWNLOADING {item.Name.ToUpperInvariant()}...");
                 var tempFile = Path.Combine(pluginDirectory, item.Name + ".download");
@@ -712,30 +773,29 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 downloadedFiles.Add((item.Name, tempFile));
             }
 
-            foreach (var pattern in new[] { "Argentavis-*.jar", "ReasonPSTimeline-*.jar" })
-                foreach (var oldFile in Directory.EnumerateFiles(pluginDirectory, pattern))
-                    File.Delete(oldFile);
-
             foreach (var item in downloadedFiles)
                 File.Move(item.TempPath, Path.Combine(pluginDirectory, item.Name), overwrite: true);
 
-            await File.WriteAllTextAsync(pluginVersionFile, releaseTag);
+            var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
+            Directory.CreateDirectory(appData);
+            await File.WriteAllTextAsync(Path.Combine(appData, "plugin-release.txt"), releaseTag);
+
+            SetStatus("REASONPVM PLUGINS INSTALLED");
             MessageBox.Show(this,
-                $"Reason PVM plugin updated successfully to {releaseTag}.",
-                "Plugin Update Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            SetStatus("PLUGIN UPDATED  •  STARTING REASONPS...");
-            LaunchClient();
+                $"Installed {missingAssets.Count} ReasonPVM plugin(s).\n\nRestart the client to load them.",
+                "Plugins Installed", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
         catch (Exception ex)
         {
-            SetStatus("UPDATE FAILED  •  CHECK THE CLIENT IS CLOSED");
+            SetStatus("PLUGIN INSTALL FAILED");
             MessageBox.Show(this,
-                "Could not update or launch Reason PVM. Make sure the client is closed before updating, then try again.\n\n" + ex.Message,
-                "Reason PVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                "Could not install ReasonPVM plugins. Make sure the client is closed, then try again.\n\n" + ex.Message,
+                "ReasonPVM Launcher", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
             SetBusy(false, statusLabel.Text);
+            RefreshPluginButtonState();
         }
     }
 
