@@ -1178,9 +1178,17 @@ public final class DodgeAttackTask implements Task
 	/** Escape destinations must be at least three tiles from the tornado's current true tile. */
 	private boolean atLeastThreeFromTornado(WorldPoint candidate)
 	{
+		if (candidate == null)
+		{
+			return true;
+		}
 		WorldPoint tornado = tornadoDisplayLocation;
-		return tornado == null || candidate == null || tornado.getPlane() != candidate.getPlane()
+		WorldPoint projected = tornadoCentre;
+		boolean clearOfTrueTile = tornado == null || tornado.getPlane() != candidate.getPlane()
 			|| chebyshevDistance(candidate, tornado) >= 3;
+		boolean clearOfProjectedTile = projected == null || projected.getPlane() != candidate.getPlane()
+			|| chebyshevDistance(candidate, projected) >= 3;
+		return clearOfTrueTile && clearOfProjectedTile;
 	}
 
 	/**
