@@ -45,7 +45,7 @@ public class ReasonPSPlugin extends Plugin
 	private TornadoOverlay tornadoOverlay;
 
 	private final TaskManager taskManager = new TaskManager();
-	private volatile DodgeAttackTask activeTask;
+	private volatile DodgeAttackTask activeTask;\n\tprivate TimelineRecorder timelineRecorder;
 
 	@Provides
 	ReasonPSConfig provideConfig(ConfigManager configManager)
