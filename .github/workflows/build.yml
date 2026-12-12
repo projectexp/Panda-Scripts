@@ -48,7 +48,7 @@ jobs:
           name: panda-scripts-plugin
           path: build/libs/*.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Prepare release notes
         id: release_notes
@@ -124,7 +124,7 @@ jobs:
           name: panda-scripts-launcher
           path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Upload Java launcher JAR as workflow artifact
         uses: actions/upload-artifact@v4
@@ -132,7 +132,7 @@ jobs:
           name: panda-scripts-java-launcher
           path: launcher/java/PandaLauncher.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Publish launcher EXE to public release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/panda-scripts-testing'
