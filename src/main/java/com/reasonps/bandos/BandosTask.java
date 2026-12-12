@@ -62,6 +62,8 @@ public final class BandosTask {
 
     private int tick;
     private boolean bossSeen;
+    private boolean encounterSeen;
+    private int emptyRoomTicks;
     private int lootTicksLeft;
     private int lastLootClick = -100;
     private String lastError = "";
@@ -132,9 +134,12 @@ public final class BandosTask {
         List<BandosTracker.NpcObs> npcObs = new ArrayList<>();
         Map<Integer, NPC> refs = new HashMap<>();
         boolean bossAlive = false;
+        boolean anyBandosAlive = false;
         boolean attackedByBandos = false;
         for (NPC n : compat.npcs()) {
-            if (n == null || !BandosTracker.isBandosNpc(n.getId()) || n.isDead()) continue;
+            if (n == null || !BandosTracker.isBandosNpc(n.getId())) continue;
+            if (n.isDead()) continue;
+            anyBandosAlive = true;
             boolean mine = n.getInteracting() == me;
             // Graardor must be tracked from the spawn tick: melee is the safe default
             // even before he has selected or displayed a target.
@@ -144,6 +149,25 @@ public final class BandosTask {
             if (mine) attackedByBandos = true;
             npcObs.add(new BandosTracker.NpcObs(n.getIndex(), n.getId(), n.getAnimation(), engaged));
             refs.put(n.getIndex(), n);
+        }
+
+        // Only treat an empty room as a completed encounter after we have actually
+        // seen Bandos NPCs. A short grace period avoids reacting to a one-tick despawn.
+        if (anyBandosAlive) {
+            encounterSeen = true;
+            emptyRoomTicks = 0;
+        } else if (encounterSeen) {
+            emptyRoomTicks++;
+            if (emptyRoomTicks >= 2) {
+                tracker.reset();
+                draws = Collections.emptyList();
+                nextStyle = null;
+                prayerCountdown = 0;
+                disableOneActivePrayer();
+                status = "room clear (turning prayers off)";
+                updateLoot(me, false);
+                return;
+            }
         }
 
         List<BandosTracker.ProjObs> projObs = new ArrayList<>();
@@ -212,6 +236,24 @@ public final class BandosTask {
             case AUGURY: return Prayer.AUGURY;
             default: return Prayer.RIGOUR;
         }
+    }
+
+    /** Deactivate one currently active prayer per tick until the room is fully unprayed. */
+    private boolean disableOneActivePrayer() {
+        for (int id = PRAYER_FIRST; id <= PRAYER_LAST; id++) {
+            Widget w = client.getWidget(id);
+            if (w == null || w.getName() == null) continue;
+            String[] actions = w.getActions();
+            if (actions == null) continue;
+            for (int i = 0; i < actions.length; i++) {
+                if (actions[i] != null && actions[i].equalsIgnoreCase("Deactivate")) {
+                    compat.menuAction(w.getIndex(), w.getId(), MenuAction.CC_OP, i + 1, -1,
+                            actions[i], w.getName());
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** Activating a protection prayer auto-deactivates the other overheads, so only "Activate" is needed. */
