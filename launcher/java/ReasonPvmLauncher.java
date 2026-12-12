@@ -16,7 +16,7 @@ import java.util.jar.JarFile;
 
 public final class ReasonPvmLauncher {
     private static final String API = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private static final String COMMITS_API = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=panda-scripts-testing&per_page=20";
+    private static final String COMMITS_API = "https://api.github.com/repos/projectexp/Panda-Scripts/commits?sha=panda-scripts-testing&per_page=20";
     private static final Path HOME = Paths.get(System.getProperty("user.home"), ".reason");
     private static final Path PLUGIN_HOME = Paths.get(System.getProperty("user.home"), ".reason-local", ".runelite");
     private static final Path JAVA = HOME.resolve("jre/bin/javaw.exe");
@@ -833,7 +833,7 @@ public final class ReasonPvmLauncher {
 
     private static void validatePluginJar(Path jarPath, String assetName) throws IOException {
         Map<String, List<String>> requiredEntries = new LinkedHashMap<>();
-        requiredEntries.put("Argentavis-", Arrays.asList(
+        requiredEntries.put("PandaScripts-", Arrays.asList(
             "com/reasonps/plugin/ReasonPSPlugin.class",
             "com/reasonps/plugin/ReasonPSConfig.class",
             "com/reasonps/plugin/TornadoOverlay.class",
