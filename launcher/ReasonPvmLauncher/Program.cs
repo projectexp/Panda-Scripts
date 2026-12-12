@@ -109,7 +109,8 @@ internal sealed class LauncherForm : Form
             SetStatus("CHECKING FOR LAUNCHER UPDATES...");
             using var http = new HttpClient();
             http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/2.1");
-            using var response = await http.GetAsync(LatestReleaseApi);
+            using var checkTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            using var response = await http.GetAsync(LatestReleaseApi, checkTimeout.Token);
             response.EnsureSuccessStatusCode();
             using var release = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
@@ -225,7 +226,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
         var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My Clients", false);
-        var updatesNav = NavButton("↻   Update Read Me", false);
+        var updatesNav = NavButton("↻   Updates", false);
         var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
@@ -279,12 +280,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsPage.Controls.Add(clientGrid);
 
         var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
-        updatesPage.Controls.Add(new Label { Text = "UPDATE READ ME", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        updatesPage.Controls.Add(new Label { Text = "Recent plugin features, changes and logic updates.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        updatesPage.Controls.Add(new Label { Text = "UPDATES", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        updatesPage.Controls.Add(new Label { Text = "Latest additions and changes for ReasonPVM plugins.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
         refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         updatesPage.Controls.Add(refreshNotes);
-        updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select Update Read Me to load the latest changes." };
+        updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select Updates to check the latest additions." };
         updatesPage.Controls.Add(updateNotesTextBox);
         refreshNotes.Click += async (_, _) => await LoadUpdateNotesIntoPageAsync();
 
@@ -337,7 +338,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
+        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nCheck Updates for the latest additions.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
         var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
@@ -1058,7 +1059,6 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             ["[P] Argentavis"] = new(),
             ["[P] Timeline Recorder"] = new(),
             ["[P] Developer Tools"] = new(),
-            ["Launcher"] = new()
         };
         foreach (var raw in notes.Replace("\r", "").Split('\n'))
         {
@@ -1071,18 +1071,17 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 : line.Contains("developer", StringComparison.OrdinalIgnoreCase) || line.Contains("debug", StringComparison.OrdinalIgnoreCase) || line.Contains("projectile", StringComparison.OrdinalIgnoreCase)
                     ? "[P] Developer Tools"
                     : line.Contains("launcher", StringComparison.OrdinalIgnoreCase) || line.Contains("install", StringComparison.OrdinalIgnoreCase) || line.Contains("update", StringComparison.OrdinalIgnoreCase)
-                        ? "Launcher"
+                        ? "[P] Argentavis"
                         : "[P] Argentavis";
             if (!groups[category].Contains(line)) groups[category].Add(line);
         }
 
         var output = new List<string>
         {
-            "LATEST RELEASE  •  " + tag,
-            string.IsNullOrWhiteSpace(published) ? "" : "Published: " + published,
+            "UPDATES",
             "",
             "FEATURES ADDED / CHANGED",
-            "Changes are grouped by plugin. Commit identifiers are hidden."
+            "Only plugin additions and changes are shown here."
         };
         foreach (var group in groups)
         {
@@ -1139,6 +1138,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         Process? selected = null;
         try
         {
+            if (!string.Equals(selectedClient, "ReasonPS", StringComparison.OrdinalIgnoreCase))
+            {
+                previewStatusLabel.Text = "Client Overview";
+                if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
+                return;
+            }
             // Use only the Java process launched by ReasonPS; do not select the OSRS client.
             if (reasonPsClientProcessId is int clientPid)
             {
@@ -1147,7 +1152,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             if (selected is null || selected.HasExited)
             {
-                previewStatusLabel.Text = "Launch ReasonPS to view its client here";
+                previewStatusLabel.Text = "Client Overview";
                 if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
                 return;
             }
@@ -1170,7 +1175,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var previous = livePreviewPicture.Image;
             livePreviewPicture.Image = preview;
             previous?.Dispose();
-            previewStatusLabel.Text = "ReasonPS client";
+            previewStatusLabel.Text = "Client Overview";
         }
         catch (Exception ex)
         {
