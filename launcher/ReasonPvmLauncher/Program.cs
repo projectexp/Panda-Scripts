@@ -1109,59 +1109,96 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private async Task LoadUpdateNotesIntoPageAsync()
     {
         if (updateNotesTextBox is null || IsDisposed) return;
-        updateNotesTextBox.Text = "Checking the Panda Scripts GitHub repository for recent changes...";
+        updateNotesTextBox.Text = "Checking Panda Scripts for recent logic and plugin updates...";
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/3.0");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
             var githubToken = Environment.GetEnvironmentVariable("PANDA_GITHUB_TOKEN");
-            if (!string.IsNullOrWhiteSpace(githubToken)) http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", githubToken);
+            if (!string.IsNullOrWhiteSpace(githubToken))
+                http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", githubToken);
+
             using var response = await http.GetAsync(CommitsApi);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                throw new InvalidOperationException("GitHub returned 404. The Argentavis repository is private or the branch is not accessible anonymously. Set PANDA_GITHUB_TOKEN to a GitHub token with read access to the repository.");
+                throw new InvalidOperationException("GitHub returned 404. Check that PANDA_GITHUB_TOKEN has read access to the Argentavis repository and that the update branch is available.");
             response.EnsureSuccessStatusCode();
+
             using var commits = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            var output = new List<string>
-            {
-                "LATEST GITHUB UPDATES",
-                "Live commit history from projectexp/Argentavis • reason-pvm-tornado-dodge",
-                ""
-            };
-            int count = 0;
+            var grouped = new Dictionary<string, Dictionary<string, List<string>>>();
             foreach (var item in commits.RootElement.EnumerateArray())
             {
                 if (!item.TryGetProperty("commit", out var commit)) continue;
                 var message = commit.TryGetProperty("message", out var messageValue) ? messageValue.GetString() : null;
                 if (string.IsNullOrWhiteSpace(message)) continue;
-                var firstLine = message.Replace("\r", "").Split('\n')[0].Trim();
-                var date = "";
+
+                var firstLine = message.Replace("\\r", "").Split('\\n')[0].Trim();
+                if (string.IsNullOrWhiteSpace(firstLine)) continue;
+
+                var date = "Recent";
                 if (commit.TryGetProperty("author", out var authorInfo) &&
                     authorInfo.TryGetProperty("date", out var dateValue) &&
                     DateTimeOffset.TryParse(dateValue.GetString(), out var parsedDate))
-                    date = parsedDate.ToLocalTime().ToString("dd MMM yyyy • HH:mm");
-                var authorName = commit.TryGetProperty("author", out var githubAuthor) &&
-                    githubAuthor.ValueKind == JsonValueKind.Object &&
-                    githubAuthor.TryGetProperty("login", out var loginValue)
-                    ? loginValue.GetString() : null;
-                if (string.IsNullOrWhiteSpace(authorName) &&
-                    commit.TryGetProperty("committer", out var committer) &&
-                    committer.TryGetProperty("name", out var committerName))
-                    authorName = committerName.GetString();
-                output.Add(firstLine);
-                output.Add(string.Join("   •   ", new[] { date, string.IsNullOrWhiteSpace(authorName) ? "Contributor" : authorName }.Where(x => !string.IsNullOrWhiteSpace(x))));
-                output.Add("");
-                count++;
+                    date = parsedDate.ToLocalTime().ToString("dd MMM yyyy");
+
+                var lower = firstLine.ToLowerInvariant();
+                var category = lower.Contains("timeline") || lower.Contains("recorder") || lower.Contains("replay")
+                    ? "[P] Timeline Recorder"
+                    : lower.Contains("developer") || lower.Contains("debug") || lower.Contains("projectile")
+                        ? "[P] Developer Tools"
+                        : lower.Contains("launcher") || lower.Contains("install") || lower.Contains("branding") || lower.Contains("settings") || lower.Contains("update")
+                            ? "Launcher"
+                            : lower.Contains("logic") || lower.Contains("fix") || lower.Contains("bug") || lower.Contains("dodge") || lower.Contains("combat") || lower.Contains("path")
+                                ? "Logic"
+                                : "[P] Argentavis";
+
+                if (!grouped.TryGetValue(date, out var dayGroups))
+                {
+                    dayGroups = new Dictionary<string, List<string>>();
+                    grouped[date] = dayGroups;
+                }
+                if (!dayGroups.TryGetValue(category, out var messages))
+                {
+                    messages = new List<string>();
+                    dayGroups[category] = messages;
+                }
+                if (!messages.Contains(firstLine, StringComparer.OrdinalIgnoreCase))
+                    messages.Add(firstLine);
             }
-            if (count == 0) output.Add("No commits were returned for this branch.");
+
+            var output = new List<string>
+            {
+                "RECENT PANDA SCRIPTS CHANGES",
+                "Grouped by date and plugin. Individual push details and contributor names are hidden.",
+                ""
+            };
+
+            foreach (var day in grouped)
+            {
+                output.Add(day.Key.ToUpperInvariant());
+                output.Add(new string('─', 28));
+                foreach (var category in day.Value)
+                {
+                    var entries = category.Value;
+                    var summary = entries.Count <= 2
+                        ? string.Join(" • ", entries)
+                        : string.Join(" • ", entries.Take(2)) + $" • +{entries.Count - 2} related changes";
+                    output.Add(category.Key + "  —  " + summary);
+                }
+                output.Add("");
+            }
+
+            if (grouped.Count == 0)
+                output.Add("No recent logic or plugin updates were found.");
+
             updateNotesTextBox.Text = string.Join(Environment.NewLine, output);
-            SetStatus("WHAT'S NEW UPDATED  •  " + count + " RECENT COMMITS");
+            SetStatus("WHAT'S NEW UPDATED  •  " + grouped.Count + " UPDATE DAYS");
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "Couldn't load the latest GitHub changes. Check your connection and select Refresh to try again.\r\n\r\n" + ex.Message;
+            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts changes. Check your connection and select Refresh to try again.\\r\\n\\r\\n" + ex.Message;
             SetStatus("GITHUB UPDATE HISTORY UNAVAILABLE");
-            Debug.WriteLine("Could not load GitHub commit history: " + ex);
+            Debug.WriteLine("Could not load GitHub update history: " + ex);
         }
     }
 
