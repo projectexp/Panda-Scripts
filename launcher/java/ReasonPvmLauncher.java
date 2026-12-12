@@ -437,7 +437,8 @@ public final class ReasonPvmLauncher {
         b.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 13));
         b.setForeground(Color.WHITE);
         b.setBackground(BACKGROUND);
-        b.setBorder(new EmptyBorder(8,12,8,8));\n        b.setOpaque(false); b.setContentAreaFilled(false); b.setBorderPainted(false);
+        b.setBorder(new EmptyBorder(8,12,8,8));
+        b.setOpaque(false); b.setContentAreaFilled(false); b.setBorderPainted(false);
         b.setFocusPainted(false);
         b.addActionListener(e -> cards.show(pages,page));
         return b;
@@ -611,7 +612,8 @@ public final class ReasonPvmLauncher {
         JButton select = button(name.equals(selectedClient) ? "SELECTED" : "SELECT CLIENT",
             name.equals(selectedClient) ? new Color(67,42,94) : new Color(35,48,68),
             name.equals(selectedClient) ? new Color(215,177,255) : Color.WHITE);
-        select.setPreferredSize(new Dimension(190,34));\n        select.setBorder(new EmptyBorder(8,10,8,10));
+        select.setPreferredSize(new Dimension(190,34));
+        select.setBorder(new EmptyBorder(8,10,8,10));
         select.addActionListener(e -> selectClient(name));
         selectionButtons.put(name,select);
         card.add(select,BorderLayout.SOUTH);
