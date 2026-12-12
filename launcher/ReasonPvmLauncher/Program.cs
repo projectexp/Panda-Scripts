@@ -235,7 +235,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             // Keep the existing launcher usable and show the actual failure instead of silently swallowing it.
             Debug.WriteLine("Panda Scripts launcher update failed: " + ex);
             if (!IsDisposed)
-                MessageBox.Show(this, "The launcher update could not be completed. Your current launcher is still available.\\n\\n" + ex.Message,
+                MessageBox.Show(this, "The launcher update could not be completed. Your current launcher is still available.\n\n" + ex.Message,
                     "Panda Scripts update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         }
@@ -1198,7 +1198,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts changes. Check your connection and select Refresh to try again.\\r\\n\\r\\n" + ex.Message;
+            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts changes. Check your connection and select Refresh to try again.\\r\n\\r\n" + ex.Message;
             SetStatus("GITHUB UPDATE HISTORY UNAVAILABLE");
             Debug.WriteLine("Could not load GitHub update history: " + ex);
         }
@@ -1346,7 +1346,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var executable = File.Exists(javaExe) ? javaExe : javaPath;
         if (!File.Exists(executable))
         {
-            MessageBox.Show(this, $"Java runtime was not found:\\n{javaExe}", "Panda Scripts",
+            MessageBox.Show(this, $"Java runtime was not found:\n{javaExe}", "Panda Scripts",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("JAVA RUNTIME NOT FOUND");
             return;
@@ -1354,7 +1354,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         if (!File.Exists(clientJarPath))
         {
-            MessageBox.Show(this, $"Reason client was not found:\\n{clientJarPath}", "Panda Scripts",
+            MessageBox.Show(this, $"Reason client was not found:\n{clientJarPath}", "Panda Scripts",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("CLIENT FILE NOT FOUND");
             return;
