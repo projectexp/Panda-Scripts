@@ -30,7 +30,7 @@ java {
 
 // Panda Scripts PvM and Timeline Recorder are delivered as independent plugins/JARs.
 tasks.named('jar', Jar) {
-    archiveBaseName = 'PandaScripts'
+    archiveBaseName = 'Reason'
     archiveVersion = '0.5.2'
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
@@ -49,7 +49,7 @@ tasks.named('jar', Jar) {
         def jarFile = archiveFile.get().asFile
         def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
         if (!missing.isEmpty()) {
-            throw new GradleException("Panda Scripts JAR is missing required plugin classes: ${missing}")
+            throw new GradleException("Reason JAR is missing required plugin classes: ${missing}")
         }
     }
 }
