@@ -801,12 +801,12 @@ public final class ReasonPvmLauncher {
                             String detail = jsonString(line,"detail");
                             details.add((event==null?"Event":event)+(detail==null||detail.isBlank()?"":": "+detail));
                         } else if ("tick".equalsIgnoreCase(type)) {
-                            Matcher player = Pattern.compile("\\"player\\"\\s*:\\s*\\{([^}]*)\\}").matcher(line);
+                            Matcher player = Pattern.compile("\\\"player\\\"\\s*:\\s*\\{([^}]*)\\}").matcher(line);
                             if (player.find()) {
                                 String data=player.group(1);
                                 details.add("PLAYER  "+valueOr(jsonString(data,"name"),"Player")+"  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
                             }
-                            Matcher npcs=Pattern.compile("\\"npcs\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
+                            Matcher npcs=Pattern.compile("\\\"npcs\\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
                             if(npcs.find()) {
                                 Matcher npc=Pattern.compile("\\{([^{}]*)\\}").matcher(npcs.group(1));
                                 while(npc.find()) {
@@ -887,7 +887,7 @@ public final class ReasonPvmLauncher {
                     String data=player.group(1);
                     details.add("PLAYER  "+valueOr(jsonString(data,"name"),"Player")+"  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
                 }
-                Matcher npcs=Pattern.compile("\\\"npcs\\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
+                            Matcher npcs=Pattern.compile("\\\"npcs\\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
                 if(npcs.find()) {
                     Matcher npc=Pattern.compile("\\{([^{}]*)\\}").matcher(npcs.group(1));
                     while(npc.find()) {
