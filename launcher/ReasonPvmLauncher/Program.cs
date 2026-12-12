@@ -20,10 +20,10 @@ internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
     private const string CommitsApi = "https://api.github.com/repos/projectexp/Panda-Scripts/commits?sha=panda-scripts-testing&per_page=20";
-    private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
-    private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
-    private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
-    private static readonly Color AccentColor = Color.FromArgb(137, 157, 170);
+    private static readonly Color BackgroundColor = Color.FromArgb(13, 17, 28);
+    private static readonly Color SurfaceColor = Color.FromArgb(22, 29, 44);
+    private static readonly Color MutedColor = Color.FromArgb(153, 165, 187);
+    private static readonly Color AccentColor = Color.FromArgb(177, 92, 255);
 
     private readonly string reasonHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason");
     private readonly string javaPath;
@@ -247,7 +247,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(15, 21, 34), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
         brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 21, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
         var mark = new Panel { Left = 0, Top = 38, Width = 194, Height = 126, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
@@ -1537,9 +1537,9 @@ internal sealed class GradientPanel : Panel
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         using var brush = new LinearGradientBrush(ClientRectangle,
-            Color.FromArgb(55, 63, 72), Color.FromArgb(34, 40, 47), 12f);
+            Color.FromArgb(43, 34, 66), Color.FromArgb(22, 29, 44), 12f);
         e.Graphics.FillRectangle(brush, ClientRectangle);
-        using var pen = new Pen(Color.FromArgb(45, 150, 164, 175), 1);
+        using var pen = new Pen(Color.FromArgb(65, 177, 92, 255), 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 }
