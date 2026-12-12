@@ -2,7 +2,7 @@ name: Bandos Prayer overlay test build
 
 on:
   push:
-    branches: [bandos-overlay-merge-test]
+    branches: [bandos-overlay-merge-test, bandos-prayer-cleanup-test]
   workflow_dispatch:
 
 jobs:
