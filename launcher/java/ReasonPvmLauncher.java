@@ -16,6 +16,7 @@ import java.util.jar.JarFile;
 
 public final class ReasonPvmLauncher {
     private static final String API = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
+    private static final String COMMITS_API = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=reason-pvm-tornado-dodge&per_page=20";
     private static final Path HOME = Paths.get(System.getProperty("user.home"), ".reason");
     private static final Path PLUGIN_HOME = Paths.get(System.getProperty("user.home"), ".reason-local", ".runelite");
     private static final Path JAVA = HOME.resolve("jre/bin/javaw.exe");
@@ -48,6 +49,20 @@ public final class ReasonPvmLauncher {
     private final JButton play = button("PLAY CLIENT", new Color(38,52,73), Color.WHITE);
     private final Map<String,JButton> selectionButtons = new LinkedHashMap<>();
     private final Map<String,JLabel> iconLabels = new LinkedHashMap<>();
+    private final Map<String,JPanel> pagePanels = new LinkedHashMap<>();
+    private JTextArea updateNotes;
+    private JList<String> replaySessions;
+    private JLabel replayPreview;
+    private JLabel replayInfo;
+    private JSlider replaySlider;
+    private javax.swing.Timer replayTimer;
+    private final java.util.List<ReplayFrame> replayFrames = new ArrayList<>();
+    private Path activeReplayFolder;
+    private boolean clientUpdateAvailable;
+    private static final class ReplayFrame {
+        final Path file; final long elapsedMs; final long tick;
+        ReplayFrame(Path file,long elapsedMs,long tick){this.file=file;this.elapsedMs=elapsedMs;this.tick=tick;}
+    }
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
     private String selectedClient = "ReasonPS";
 
@@ -77,32 +92,125 @@ public final class ReasonPvmLauncher {
         JPanel side = new JPanel();
         side.setBackground(new Color(14,21,34));
         side.setPreferredSize(new Dimension(220,0));
-        side.setBorder(new EmptyBorder(28,18,20,18));
+        side.setBorder(new EmptyBorder(24,18,20,18));
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
-        JLabel brand = new JLabel("<html><b style='font-size:22px'>PANDA</b><br><span style='color:#aebbd0'>S C R I P T S</span></html>");
+        JLabel brand = new JLabel("PANDA SCRIPTS");
         brand.setForeground(Color.WHITE);
-        brand.setBorder(new EmptyBorder(4,8,34,0));
+        brand.setFont(new Font("Segoe UI",Font.BOLD,19));
+        brand.setBorder(new EmptyBorder(4,8,18,0));
         side.add(brand);
         JLabel brandArtwork = new JLabel();
-        brandArtwork.setPreferredSize(new Dimension(180,150));
-        brandArtwork.setMaximumSize(new Dimension(180,150));
+        brandArtwork.setPreferredSize(new Dimension(180,126));
+        brandArtwork.setMaximumSize(new Dimension(180,126));
         brandArtwork.setAlignmentX(Component.LEFT_ALIGNMENT);
+        brandArtwork.setHorizontalAlignment(SwingConstants.CENTER);
         side.add(brandArtwork);
-        loadArtworkAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png", brandArtwork, 176, 140);
-        side.add(nav("⌂   Overview","overview"));
-        side.add(nav("▦   My clients","clients"));
+        loadArtworkAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png", brandArtwork, 176, 116);
+        side.add(Box.createVerticalStrut(16));
+        side.add(nav("⌂   Home","overview"));
+        side.add(nav("🎮   My Clients","clients"));
+        side.add(nav("🤖   What's New","updates"));
+        side.add(nav("▶   Event Viewer","replay"));
         side.add(nav("⚙   Settings","settings"));
         side.add(Box.createVerticalGlue());
         JLabel footer = new JLabel("PANDA SCRIPTS  •  GAME HUB");
         footer.setForeground(MUTED);
         side.add(footer);
 
-        pages.add(overviewPage(),"overview");
-        pages.add(clientsPage(),"clients");
-        pages.add(settingsPage(),"settings");
+        pagePanels.put("overview", overviewPage());
+        pagePanels.put("clients", clientsPage());
+        pagePanels.put("updates", updatesPage());
+        pagePanels.put("replay", replayPage());
+        pagePanels.put("settings", settingsPage());
+        for(Map.Entry<String,JPanel> entry:pagePanels.entrySet()) pages.add(entry.getValue(),entry.getKey());
         root.add(side,BorderLayout.WEST);
         root.add(pages,BorderLayout.CENTER);
         frame.setContentPane(root);
+    }
+
+    private JPanel updatesPage() {
+        JPanel p = page("What's New");
+        JLabel intro = new JLabel("Latest logic, launcher and plugin changes.");
+        intro.setForeground(MUTED);
+        intro.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(intro);
+        p.add(Box.createVerticalStrut(12));
+        JButton refresh = button("REFRESH",new Color(38,52,73),Color.WHITE);
+        refresh.setAlignmentX(Component.LEFT_ALIGNMENT);
+        refresh.addActionListener(e -> loadUpdateNotesAsync());
+        p.add(refresh);
+        p.add(Box.createVerticalStrut(12));
+        updateNotes = new JTextArea("Select Refresh to load the latest changes.");
+        updateNotes.setEditable(false);
+        updateNotes.setLineWrap(true);
+        updateNotes.setWrapStyleWord(true);
+        updateNotes.setBackground(SURFACE);
+        updateNotes.setForeground(new Color(220,226,231));
+        updateNotes.setFont(new Font("Segoe UI",Font.PLAIN,13));
+        updateNotes.setBorder(new EmptyBorder(16,16,16,16));
+        JScrollPane scroll = new JScrollPane(updateNotes);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
+        scroll.setPreferredSize(new Dimension(700,430));
+        p.add(scroll);
+        p.add(Box.createVerticalGlue());
+        loadUpdateNotesAsync();
+        return p;
+    }
+
+    private JPanel replayPage() {
+        JPanel p = page("Event Viewer");
+        JLabel intro = new JLabel("Browse Timeline Recorder sessions saved by the ReasonPS client.");
+        intro.setForeground(MUTED);
+        intro.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(intro);
+        p.add(Box.createVerticalStrut(14));
+        JPanel body = new JPanel(new BorderLayout(14,0));
+        body.setOpaque(false);
+        replaySessions = new JList<>();
+        replaySessions.setBackground(SURFACE);
+        replaySessions.setForeground(Color.WHITE);
+        replaySessions.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        replaySessions.setVisibleRowCount(14);
+        replaySessions.addListSelectionListener(e -> { if(!e.getValueIsAdjusting()) loadSelectedReplay(); });
+        JScrollPane sessionsScroll = new JScrollPane(replaySessions);
+        sessionsScroll.setPreferredSize(new Dimension(210,360));
+        body.add(sessionsScroll,BorderLayout.WEST);
+        JPanel viewer = new JPanel();
+        viewer.setOpaque(false);
+        viewer.setLayout(new BoxLayout(viewer,BoxLayout.Y_AXIS));
+        replayPreview = new JLabel("Select a recording",SwingConstants.CENTER);
+        replayPreview.setOpaque(true);
+        replayPreview.setBackground(new Color(8,12,19));
+        replayPreview.setForeground(MUTED);
+        replayPreview.setPreferredSize(new Dimension(500,300));
+        replayPreview.setMaximumSize(new Dimension(Integer.MAX_VALUE,300));
+        replayPreview.setAlignmentX(Component.LEFT_ALIGNMENT);
+        viewer.add(replayPreview);
+        replayInfo = new JLabel("No recording selected");
+        replayInfo.setForeground(MUTED);
+        replayInfo.setBorder(new EmptyBorder(8,0,8,0));
+        viewer.add(replayInfo);
+        replaySlider = new JSlider(0,0,0);
+        replaySlider.setEnabled(false);
+        replaySlider.addChangeListener(e -> { if(!replaySlider.getValueIsAdjusting()) showReplayFrame(); });
+        replaySlider.setAlignmentX(Component.LEFT_ALIGNMENT);
+        viewer.add(replaySlider);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
+        controls.setOpaque(false);
+        JButton playReplay = button("PLAY / PAUSE",new Color(38,52,73),Color.WHITE);
+        playReplay.addActionListener(e -> toggleReplay());
+        JButton refresh = button("REFRESH RECORDINGS",new Color(38,52,73),Color.WHITE);
+        refresh.addActionListener(e -> loadReplaySessions());
+        JButton openVideo = button("OPEN MP4",new Color(38,52,73),Color.WHITE);
+        openVideo.addActionListener(e -> openReplayVideo());
+        controls.add(playReplay); controls.add(refresh); controls.add(openVideo);
+        viewer.add(controls);
+        body.add(viewer,BorderLayout.CENTER);
+        p.add(body);
+        p.add(Box.createVerticalGlue());
+        loadReplaySessions();
+        return p;
     }
 
     private JButton nav(String label,String page) {
@@ -337,13 +445,21 @@ public final class ReasonPvmLauncher {
             protected ImageIcon doInBackground() throws Exception {
                 Image image=ImageIO.read(URI.create(url).toURL());
                 if(image==null) throw new IOException("Image could not be decoded.");
-                return new ImageIcon(image.getScaledInstance(width,height,Image.SCALE_SMOOTH));
+                return new ImageIcon(fitImage(image,width,height));
             }
             protected void done() {
                 try { target.setIcon(get()); target.setText(""); }
                 catch(Exception ignored) { target.setText("PANDA SCRIPTS"); }
             }
         }.execute();
+    }
+
+    private static Image fitImage(Image source,int maxWidth,int maxHeight) {
+        double scale=Math.min((double)maxWidth/source.getWidth(null),(double)maxHeight/source.getHeight(null));
+        int w=Math.max(1,(int)Math.round(source.getWidth(null)*scale));
+        int h=Math.max(1,(int)Math.round(source.getHeight(null)*scale));
+        Image scaled=source.getScaledInstance(w,h,Image.SCALE_SMOOTH);
+        return scaled;
     }
 
     private void loadClientIconsAsync() {
@@ -357,7 +473,7 @@ public final class ReasonPvmLauncher {
                     if (image == null) image = fetchClientIcon("https://icons.duckduckgo.com/ip3/" + domain + ".ico");
                     if (image == null) image = fetchClientIcon("https://" + domain + "/favicon.ico");
                     if (image != null) {
-                        result.put(name,new ImageIcon(image.getScaledInstance(42,42,Image.SCALE_SMOOTH)));
+                        result.put(name,new ImageIcon(fitImage(image,42,42)));
                     } else {
                         System.err.println("[Panda Scripts] Could not load client logo for " + name + " (" + domain + ")");
                     }
@@ -407,6 +523,134 @@ public final class ReasonPvmLauncher {
             System.err.println("[Panda Scripts] Icon source failed (" + address + "): " + ex.getMessage());
             return null;
         }
+    }
+
+    private void loadUpdateNotesAsync() {
+        if(updateNotes==null) return;
+        updateNotes.setText("Checking GitHub for recent changes...");
+        new SwingWorker<String,Void>() {
+            protected String doInBackground() throws Exception {
+                HttpRequest.Builder builder=HttpRequest.newBuilder(URI.create(COMMITS_API))
+                    .timeout(Duration.ofSeconds(25)).header("User-Agent","PandaScripts-JAR/3.0")
+                    .header("Accept","application/vnd.github+json").GET();
+                String token=System.getenv("PANDA_GITHUB_TOKEN");
+                if(token!=null&&!token.trim().isEmpty()) builder.header("Authorization","Bearer "+token.trim());
+                HttpResponse<String> response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
+                if(response.statusCode()==404) throw new IOException("GitHub returned 404. Check PANDA_GITHUB_TOKEN has read access to Argentavis and the update branch exists.");
+                if(response.statusCode()<200||response.statusCode()>=300) throw new IOException("GitHub returned HTTP "+response.statusCode());
+                String json=response.body();
+                Matcher commits=Pattern.compile("\\{\\s*\\"commit\\"\\s*:\\s*\\{.*?\\}\\s*,?\\s*\\"html_url\\".*?\\}",Pattern.DOTALL).matcher(json);
+                Map<String,Map<String,List<String>>> grouped=new LinkedHashMap<>();
+                Pattern messagePattern=Pattern.compile("\\"message\\"\\s*:\\s*\\"((?:\\\\.|[^\\"])*)\\"");
+                Pattern datePattern=Pattern.compile("\\"date\\"\\s*:\\s*\\"([^\\"]+)\\"");
+                while(commits.find()) {
+                    String block=commits.group();
+                    Matcher mm=messagePattern.matcher(block), dm=datePattern.matcher(block);
+                    if(!mm.find()) continue;
+                    String message=mm.group(1).replace("\\n"," ").replace("\\r"," ").replace("\\\"","\\\"").trim();
+                    String first=message.split("\\s{2,}|\\n",2)[0].trim();
+                    if(first.isEmpty()) continue;
+                    String date="Recent";
+                    if(dm.find()) try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(dm.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
+                    String lower=first.toLowerCase(Locale.ROOT);
+                    String category=lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay")?"[P] Timeline Recorder":
+                        lower.contains("developer")||lower.contains("debug")||lower.contains("projectile")?"[P] Developer Tools":
+                        lower.contains("launcher")||lower.contains("install")||lower.contains("branding")||lower.contains("settings")||lower.contains("update")?"Launcher":
+                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path")?"Logic":"[P] Argentavis";
+                    grouped.computeIfAbsent(date,k->new LinkedHashMap<>()).computeIfAbsent(category,k->new ArrayList<>()).add(first);
+                }
+                StringBuilder out=new StringBuilder("RECENT PANDA SCRIPTS CHANGES\\nGrouped by date and plugin. Contributor names and individual push details are hidden.\\n\\n");
+                for(Map.Entry<String,Map<String,List<String>>> day:grouped.entrySet()) {
+                    out.append(day.getKey().toUpperCase(Locale.ROOT)).append("\\n").append("────────────────────────────").append("\\n");
+                    for(Map.Entry<String,List<String>> group:day.getValue().entrySet()) {
+                        List<String> items=group.getValue();
+                        String summary=String.join(" • ",items.subList(0,Math.min(2,items.size())));
+                        if(items.size()>2) summary+=" • +"+(items.size()-2)+" related changes";
+                        out.append(group.getKey()).append(" — ").append(summary).append("\\n");
+                    }
+                    out.append("\\n");
+                }
+                if(grouped.isEmpty()) out.append("No recent changes were found.");
+                return out.toString();
+            }
+            protected void done() {
+                try { updateNotes.setText(get()); updateNotes.setCaretPosition(0); }
+                catch(Exception ex) { updateNotes.setText("Couldn't load the latest changes. Check your connection and PANDA_GITHUB_TOKEN.\\n\\n"+(ex.getCause()==null?ex.getMessage():ex.getCause().getMessage())); }
+            }
+        }.execute();
+    }
+
+    private static String formatTimeAgo(java.time.Duration age) {
+        long minutes=Math.max(0,age.toMinutes());
+        if(minutes<1) return "Just now";
+        if(minutes<60) return minutes+" min"+(minutes==1?"":"s")+" ago";
+        long hours=age.toHours();
+        if(hours<24) return hours+" hour"+(hours==1?"":"s")+" ago";
+        long days=age.toDays();
+        if(days<7) return days+" day"+(days==1?"":"s")+" ago";
+        return java.time.LocalDate.now().minusDays(days).toString();
+    }
+
+    private void loadReplaySessions() {
+        if(replaySessions==null) return;
+        DefaultListModel<String> model=new DefaultListModel<>();
+        Path root=HOME.resolve("panda-scripts/recordings");
+        if(Files.isDirectory(root)) try(Stream<Path> dirs=Files.list(root)) {
+            dirs.filter(Files::isDirectory).filter(d->Files.isRegularFile(d.resolve("video-index.jsonl")))
+                .sorted((a,b)->{try{return Files.getLastModifiedTime(b).compareTo(Files.getLastModifiedTime(a));}catch(IOException ex){return 0;}})
+                .forEach(d->model.addElement(d.getFileName().toString()));
+        } catch(IOException ignored) {}
+        if(model.isEmpty()) model.addElement("No video recordings found");
+        replaySessions.setModel(model);
+    }
+
+    private void loadSelectedReplay() {
+        if(replaySessions==null||replaySessions.getSelectedValue()==null) return;
+        String name=replaySessions.getSelectedValue();
+        Path folder=HOME.resolve("panda-scripts/recordings").resolve(name);
+        if(!Files.isDirectory(folder)) return;
+        activeReplayFolder=folder; replayFrames.clear();
+        try {
+            Pattern pattern=Pattern.compile("\\"file\\"\\s*:\\s*\\"([^\\"]+)\\".*?\\"elapsedMs\\"\\s*:\\s*(\\d+).*?\\"tick\\"\\s*:\\s*(\\d+)");
+            for(String line:Files.readAllLines(folder.resolve("video-index.jsonl"))) {
+                Matcher m=pattern.matcher(line);
+                if(m.find()) replayFrames.add(new ReplayFrame(folder.resolve(m.group(1)),Long.parseLong(m.group(2)),Long.parseLong(m.group(3))));
+            }
+            replaySlider.setMinimum(0); replaySlider.setMaximum(Math.max(0,replayFrames.size()-1)); replaySlider.setValue(0); replaySlider.setEnabled(!replayFrames.isEmpty());
+            showReplayFrame();
+        } catch(Exception ex) { replayInfo.setText("Could not read recording: "+ex.getMessage()); }
+    }
+
+    private void showReplayFrame() {
+        if(replayFrames.isEmpty()||replaySlider==null) return;
+        int index=Math.max(0,Math.min(replaySlider.getValue(),replayFrames.size()-1));
+        ReplayFrame frame=replayFrames.get(index);
+        try {
+            Image image=ImageIO.read(frame.file.toFile());
+            if(image==null) throw new IOException("Frame image could not be decoded.");
+            replayPreview.setIcon(new ImageIcon(fitImage(image,640,360)));
+            replayPreview.setText("");
+            replayInfo.setText("Frame "+(index+1)+"/"+replayFrames.size()+"  •  Tick "+frame.tick+"  •  "+String.format(Locale.ROOT,"%.1fs",frame.elapsedMs/1000.0));
+        } catch(Exception ex) { replayPreview.setIcon(null); replayPreview.setText("Frame unavailable"); replayInfo.setText(ex.getMessage()); }
+    }
+
+    private void toggleReplay() {
+        if(replayFrames.isEmpty()) return;
+        if(replayTimer!=null&&replayTimer.isRunning()) { replayTimer.stop(); return; }
+        replayTimer=new javax.swing.Timer(200,e->{
+            if(replaySlider.getValue()>=replaySlider.getMaximum()) { replayTimer.stop(); return; }
+            replaySlider.setValue(replaySlider.getValue()+1);
+        });
+        replayTimer.start();
+    }
+
+    private void openReplayVideo() {
+        if(activeReplayFolder==null) return;
+        Path video=activeReplayFolder.resolve("recording.mp4");
+        try {
+            if(!Files.isRegularFile(video)) throw new IOException("This recording has no MP4 export yet. Stop the recording first.");
+            Desktop.getDesktop().open(video.toFile());
+        } catch(Exception ex) { JOptionPane.showMessageDialog(frame,ex.getMessage(),"Event Viewer",JOptionPane.INFORMATION_MESSAGE); }
     }
 
     private void loadSettings() {
