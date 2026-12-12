@@ -1,6 +1,7 @@
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.*;
@@ -383,8 +384,20 @@ public final class ReasonPvmLauncher {
         replaySessions.setForeground(Color.WHITE);
         replaySessions.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         replaySessions.setVisibleRowCount(14);
+        replaySessions.setFixedCellHeight(34);
+        replaySessions.setFont(new Font("Segoe UI",Font.PLAIN,12));
+        replaySessions.setCellRenderer((list,value,index,isSelected,cellHasFocus) -> {
+            JLabel item = new JLabel(value);
+            item.setOpaque(true);
+            item.setFont(new Font("Segoe UI",Font.PLAIN,12));
+            item.setBorder(new EmptyBorder(7,10,7,8));
+            item.setForeground(isSelected ? Color.WHITE : new Color(205,210,215));
+            item.setBackground(isSelected ? new Color(74,61,88) : SURFACE);
+            return item;
+        });
         replaySessions.addListSelectionListener(e -> { if(!e.getValueIsAdjusting()) loadSelectedReplay(); });
         JScrollPane sessionsScroll = new JScrollPane(replaySessions);
+        styleRuneLiteScrollPane(sessionsScroll);
         sessionsScroll.setPreferredSize(new Dimension(220,460));
         body.add(sessionsScroll,BorderLayout.WEST);
         JPanel viewer = new JPanel();
@@ -394,6 +407,7 @@ public final class ReasonPvmLauncher {
         replayPreview.setOpaque(true);
         replayPreview.setBackground(new Color(30,34,38));
         replayPreview.setForeground(MUTED);
+        replayPreview.setBorder(BorderFactory.createLineBorder(new Color(57,62,67)));
         replayPreview.setPreferredSize(new Dimension(540,340));
         replayPreview.setMaximumSize(new Dimension(Integer.MAX_VALUE,340));
         replayPreview.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -432,6 +446,7 @@ public final class ReasonPvmLauncher {
             BorderFactory.createLineBorder(new Color(57,62,67)), "TICK EVENTS",
             javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
             new Font("Segoe UI",Font.BOLD,11), new Color(145,151,157)));
+        styleRuneLiteScrollPane(eventsScroll);
         eventsScroll.setPreferredSize(new Dimension(540,100));
         viewer.add(eventsScroll);
         body.add(viewer,BorderLayout.CENTER);
@@ -730,6 +745,47 @@ public final class ReasonPvmLauncher {
         p.add(save);
         p.add(Box.createVerticalGlue());
         return p;
+    }
+
+    private static void styleRuneLiteScrollPane(JScrollPane pane) {
+        pane.setBorder(BorderFactory.createLineBorder(new Color(57,62,67)));
+        pane.getViewport().setBackground(SURFACE);
+        pane.getVerticalScrollBar().setUI(new RuneLiteScrollBarUI());
+        pane.getHorizontalScrollBar().setUI(new RuneLiteScrollBarUI());
+        pane.getVerticalScrollBar().setUnitIncrement(18);
+        pane.getHorizontalScrollBar().setUnitIncrement(18);
+        pane.getVerticalScrollBar().setPreferredSize(new Dimension(10,0));
+        pane.getHorizontalScrollBar().setPreferredSize(new Dimension(0,10));
+        pane.getVerticalScrollBar().setBackground(BACKGROUND);
+        pane.getHorizontalScrollBar().setBackground(BACKGROUND);
+    }
+
+    private static final class RuneLiteScrollBarUI extends BasicScrollBarUI {
+        @Override protected JButton createDecreaseButton(int orientation) { return zeroButton(); }
+        @Override protected JButton createIncreaseButton(int orientation) { return zeroButton(); }
+        private JButton zeroButton() {
+            JButton button = new JButton();
+            button.setPreferredSize(new Dimension(0,0));
+            button.setMinimumSize(new Dimension(0,0));
+            button.setMaximumSize(new Dimension(0,0));
+            button.setFocusable(false);
+            button.setBorder(BorderFactory.createEmptyBorder());
+            return button;
+        }
+        @Override protected void paintTrack(Graphics graphics, JComponent component, Rectangle bounds) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setColor(BACKGROUND);
+            g.fillRect(bounds.x,bounds.y,bounds.width,bounds.height);
+            g.dispose();
+        }
+        @Override protected void paintThumb(Graphics graphics, JComponent component, Rectangle bounds) {
+            if (bounds.isEmpty() || !scrollbar.isEnabled()) return;
+            Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(isDragging ? new Color(151,112,190) : isThumbRollover() ? new Color(130,137,145) : new Color(91,98,106));
+            g.fillRoundRect(bounds.x+2,bounds.y+2,Math.max(1,bounds.width-4),Math.max(1,bounds.height-4),8,8);
+            g.dispose();
+        }
     }
 
     private void styleCheck(JCheckBox c) {

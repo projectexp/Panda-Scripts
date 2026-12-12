@@ -349,9 +349,26 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var replayPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         replayPage.Controls.Add(new Label { Text = "EVENT VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         replayPage.Controls.Add(new Label { Text = "Record a session with the [P] Timeline Recorder. Video overlays are controlled in the recorder settings.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
-        replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
+        replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left, DrawMode = DrawMode.OwnerDrawFixed, ItemHeight = 34 };
+        replaySessionsList.DrawItem += (_, e) =>
+        {
+            if (e.Index < 0) return;
+            bool selected = (e.State & DrawItemState.Selected) == DrawItemState.Selected;
+            using var background = new SolidBrush(selected ? Color.FromArgb(74, 61, 88) : SurfaceColor);
+            e.Graphics.FillRectangle(background, e.Bounds);
+            string label = replaySessionsList.Items[e.Index]?.ToString() ?? "";
+            TextRenderer.DrawText(e.Graphics, label, replaySessionsList.Font,
+                Rectangle.Inflate(e.Bounds, -10, 0), selected ? Color.White : Color.FromArgb(205, 210, 215),
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+            if (selected)
+            {
+                using var accent = new SolidBrush(Color.FromArgb(151, 112, 190));
+                e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + 5, 3, Math.Max(1, e.Bounds.Height - 10));
+            }
+        };
         replayPage.Controls.Add(replaySessionsList);
-        replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(30, 34, 38), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        ApplyDarkScrollbars(replaySessionsList);
+        replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(30, 34, 38), BorderStyle = BorderStyle.FixedSingle, SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         replayPage.Controls.Add(replayPicture);
         replayInfoLabel = new Label { Left = 236, Top = 426, Width = 540, Height = 24, Text = "Select a recording to begin.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         replayPage.Controls.Add(replayInfoLabel);
@@ -388,8 +405,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         reloadSessions.Left = 0; reloadSessions.Top = 548; reloadSessions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         reloadSessions.Click += (_, _) => LoadReplaySessions();
         replayPage.Controls.Add(reloadSessions);
-        replayEventsBox = new TextBox { Left = 236, Top = 542, Width = 540, Height = 100, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Consolas", 8.5f), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, Text = "Tick events will appear here." };
+        replayEventsBox = new TextBox { Left = 236, Top = 542, Width = 540, Height = 100, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.FixedSingle, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Consolas", 8.5f), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, Text = "Tick events will appear here." };
         replayPage.Controls.Add(replayEventsBox);
+        ApplyDarkScrollbars(replayEventsBox);
         replaySessionsList.SelectedIndexChanged += (_, _) => { if (replaySessionsList.SelectedItem is ReplaySessionItem item) LoadReplaySession(item.Folder); };
 
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
@@ -1414,6 +1432,24 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var safeValue = Math.Clamp(value, progress.Minimum, progress.Maximum);
         progress.Value = safeValue;
         progressPercentLabel.Text = safeValue + "%";
+    }
+
+    [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetWindowTheme(IntPtr hwnd, string appName, string? idList);
+
+    private static void ApplyDarkScrollbars(Control control)
+    {
+        void ApplyTheme()
+        {
+            if (!control.IsDisposed && control.IsHandleCreated)
+            {
+                try { SetWindowTheme(control.Handle, "DarkMode_Explorer", null); }
+                catch { /* Keep the standard scrollbar if dark theming is unavailable. */ }
+            }
+        }
+
+        if (control.IsHandleCreated) ApplyTheme();
+        else control.HandleCreated += (_, _) => ApplyTheme();
     }
 
     private void SetStatus(string message) => statusLabel.Text = message;
