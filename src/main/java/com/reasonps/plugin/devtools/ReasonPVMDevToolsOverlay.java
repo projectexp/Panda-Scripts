@@ -23,7 +23,6 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 	private final ReasonPVMDevToolsConfig config;
 	private long ticks;
 	private final Deque<String> recentProjectiles = new ArrayDeque<>();
-	private final Deque<String> recentGraphics = new ArrayDeque<>();
 
 	@Inject
 	public ReasonPVMDevToolsOverlay(Client client, ReasonPVMDevToolsConfig config)
@@ -36,18 +35,18 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 	public void onGameTick()
 	{
 		ticks++;
-		expireHistory(recentProjectiles);
-		expireHistory(recentGraphics);
-	}
-
-	private void expireHistory(Deque<String> history)
-	{
-		while (!history.isEmpty())
+		while (!recentProjectiles.isEmpty())
 		{
-			String entry = history.peekFirst();
+			String entry = recentProjectiles.peekFirst();
 			long eventTick = Long.parseLong(entry.substring(0, entry.indexOf(':')));
-			if (ticks - eventTick > 5) history.removeFirst();
-			else break;
+			if (ticks - eventTick > 5)
+			{
+				recentProjectiles.removeFirst();
+			}
+			else
+			{
+				break;
+			}
 		}
 	}
 
@@ -58,13 +57,6 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 		{
 			recentProjectiles.removeFirst();
 		}
-	}
-
-	public void onGraphicChanged(int graphicId)
-	{
-		if (graphicId < 0) return;
-		recentGraphics.addLast(ticks + ":" + graphicId);
-		while (recentGraphics.size() > 30) recentGraphics.removeFirst();
 	}
 
 	@Override
@@ -118,22 +110,6 @@ public final class ReasonPVMDevToolsOverlay extends Overlay
 			{
 				lines.add("  No recent projectiles");
 			}
-		}
-
-		if (config.showGraphics())
-		{
-			lines.add("Graphic / spot animation IDs (recent):");
-			int shown = 0;
-			for (java.util.Iterator<String> it = recentGraphics.descendingIterator(); it.hasNext(); )
-			{
-				String entry = it.next();
-				int separator = entry.indexOf(':');
-				long eventTick = Long.parseLong(entry.substring(0, separator));
-				int graphicId = Integer.parseInt(entry.substring(separator + 1));
-				lines.add("  ID " + graphicId + " (tick " + eventTick + ")");
-				if (++shown >= Math.max(1, Math.min(30, config.graphicLimit()))) break;
-			}
-			if (shown == 0) lines.add("  No recent graphics");
 		}
 
 		if (config.showNpcs())

@@ -30,10 +30,4 @@ public interface ReasonPVMDevToolsConfig extends Config
 
 	@ConfigItem(keyName = "projectileLimit", name = "Projectile history limit", description = "Maximum number of recent projectile spawns shown", position = 7)
 	default int projectileLimit() { return 12; }
-
-	@ConfigItem(keyName = "showGraphics", name = "Graphic / spot animation IDs", description = "Show recent actor graphic IDs for visual attack effects", position = 8)
-	default boolean showGraphics() { return true; }
-
-	@ConfigItem(keyName = "graphicLimit", name = "Graphic history limit", description = "Maximum recent graphic IDs shown", position = 9)
-	default int graphicLimit() { return 10; }
 }

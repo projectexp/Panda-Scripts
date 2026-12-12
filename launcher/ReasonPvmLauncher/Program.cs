@@ -349,34 +349,29 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         settingsPage.Controls.Add(openRecordingsFolder);
 
         settingsPage.Controls.Add(new Label { Text = "RESTRICTED EVENT VIEWER", Left = 0, Top = 310, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Enter the master access key to reveal Event Viewer. Access lasts until the launcher closes or you lock it.", Left = 0, Top = 340, Width = 760, Height = 42, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
-        var eventViewerCodeBox = new TextBox { Left = 0, Top = 390, Width = 260, Height = 34, UseSystemPasswordChar = true, BorderStyle = BorderStyle.FixedSingle, BackColor = SurfaceColor, ForeColor = Color.White, Font = new Font("Segoe UI", 10) };
-        settingsPage.Controls.Add(eventViewerCodeBox);
-        var unlockEventViewer = MakeButton("UNLOCK EVENT VIEWER", AccentColor, Color.FromArgb(8, 25, 23), 190, 36);
-        unlockEventViewer.Left = 274; unlockEventViewer.Top = 388;
-        settingsPage.Controls.Add(unlockEventViewer);
+        settingsPage.Controls.Add(new Label { Text = "Enable Dev Mode to unlock the Event Viewer for this launcher session.", Left = 0, Top = 340, Width = 760, Height = 34, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        var devModeToggle = new CheckBox { Text = "Dev Mode", Left = 0, Top = 386, Width = 180, Height = 32, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold), AutoSize = false };
+        settingsPage.Controls.Add(devModeToggle);
         var lockEventViewer = MakeButton("LOCK EVENT VIEWER", Color.FromArgb(48, 57, 66), Color.White, 170, 36);
-        lockEventViewer.Left = 0; lockEventViewer.Top = 438; lockEventViewer.Visible = false;
+        lockEventViewer.Left = 0; lockEventViewer.Top = 428; lockEventViewer.Visible = false;
         settingsPage.Controls.Add(lockEventViewer);
 
-        unlockEventViewer.Click += (_, _) =>
+        devModeToggle.CheckedChanged += (_, _) =>
         {
-            if (!string.Equals(eventViewerCodeBox.Text, EventViewerAccessCode, StringComparison.Ordinal))
+            if (!devModeToggle.Checked || eventViewerUnlocked) return;
+            var enteredKey = PromptForMasterKey();
+            if (!string.Equals(enteredKey, EventViewerAccessCode, StringComparison.Ordinal))
             {
-                eventViewerCodeBox.Clear();
-                MessageBox.Show(this, "That access key is not correct.", "Event Viewer", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                devModeToggle.Checked = false;
+                MessageBox.Show(this, "That master key is not correct.", "Dev Mode", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-
             eventViewerUnlocked = true;
-            eventViewerCodeBox.Clear();
             nav.Controls.Add(replayNav);
             replayNav.Visible = true;
             nav.Height = 300;
             lockEventViewer.Visible = true;
-            unlockEventViewer.Enabled = false;
-            eventViewerCodeBox.Enabled = false;
-            SetStatus("EVENT VIEWER UNLOCKED FOR THIS SESSION");
+            SetStatus("DEV MODE ENABLED • EVENT VIEWER UNLOCKED");
             ShowPage(settingsPage);
         };
         lockEventViewer.Click += (_, _) =>
@@ -386,10 +381,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             replayNav.Visible = false;
             nav.Height = 250;
             lockEventViewer.Visible = false;
-            unlockEventViewer.Enabled = true;
-            eventViewerCodeBox.Enabled = true;
+            devModeToggle.Checked = false;
             ShowPage(settingsPage);
-            SetStatus("EVENT VIEWER LOCKED");
+            SetStatus("DEV MODE DISABLED • EVENT VIEWER LOCKED");
         };
 
         pageHost.Controls.Add(settingsPage); pageHost.Controls.Add(replayPage); pageHost.Controls.Add(updatesPage); pageHost.Controls.Add(clientsPage); pageHost.Controls.Add(overviewPage);
@@ -435,6 +429,31 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         main.Controls.Add(pageHost); main.Controls.Add(footer); main.Controls.Add(header);
         Controls.Add(main); Controls.Add(sidebar);
+    }
+
+    private static string? PromptForMasterKey()
+    {
+        using var prompt = new Form
+        {
+            Text = "Enable Dev Mode",
+            Width = 360,
+            Height = 155,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            MaximizeBox = false,
+            MinimizeBox = false
+        };
+        var label = new Label { Text = "Enter the master key:", Left = 14, Top = 14, Width = 310, Height = 22 };
+        var input = new TextBox { Left = 14, Top = 42, Width = 310, UseSystemPasswordChar = true };
+        var ok = new Button { Text = "Unlock", Left = 164, Top = 78, Width = 76, DialogResult = DialogResult.OK };
+        var cancel = new Button { Text = "Cancel", Left = 248, Top = 78, Width = 76, DialogResult = DialogResult.Cancel };
+        prompt.Controls.Add(label);
+        prompt.Controls.Add(input);
+        prompt.Controls.Add(ok);
+        prompt.Controls.Add(cancel);
+        prompt.AcceptButton = ok;
+        prompt.CancelButton = cancel;
+        return prompt.ShowDialog() == DialogResult.OK ? input.Text : null;
     }
 
     private static void OpenLocalFolder(string path)
@@ -585,7 +604,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var card = new Panel
         {
             Width = 242, Height = 190, Margin = new Padding(0, 0, 16, 16),
-            BackColor = SurfaceColor, Padding = new Padding(14), Cursor = Cursors.Hand
+            BackColor = Color.FromArgb(242, 245, 248), Padding = new Padding(14), Cursor = Cursors.Hand
         };
         var icon = new PictureBox
         {
@@ -597,16 +616,16 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         card.Controls.Add(new Label
         {
             Text = name, Left = 14, Top = 67, Width = 210, Height = 26,
-            ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
+            ForeColor = Color.FromArgb(35, 44, 54), Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
         });
         card.Controls.Add(new Label
         {
             Text = description, Left = 14, Top = 96, Width = 210, Height = 34,
-            ForeColor = MutedColor, Font = new Font("Segoe UI", 8),
+            ForeColor = Color.FromArgb(92, 104, 116), Font = new Font("Segoe UI", 8),
         });
         var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
-            name == selectedClient ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66),
-            name == selectedClient ? Color.FromArgb(220, 227, 232) : Color.White, 210, 32);
+            name == selectedClient ? Color.FromArgb(88, 130, 165) : Color.FromArgb(222, 229, 235),
+            name == selectedClient ? Color.White : Color.FromArgb(35, 44, 54), 210, 32);
         select.Left = 14;
         select.Top = 145;
         select.Click += (_, _) => SelectClient(name);

@@ -8,7 +8,6 @@ import net.runelite.api.Player;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ProjectileMoved;
-import net.runelite.api.events.GraphicChanged;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -71,18 +70,6 @@ public class ReasonPVMDevToolsPlugin extends Plugin
 		if (config.verboseLogging())
 		{
 			log.info("[ReasonPVM DevTools] projectile moved id={}", projectileId);
-		}
-	}
-
-	@Subscribe
-	public void onGraphicChanged(GraphicChanged event)
-	{
-		if (!config.showGraphics() || event.getActor() == null) return;
-		int graphicId = event.getActor().getGraphic();
-		overlay.onGraphicChanged(graphicId);
-		if (config.verboseLogging())
-		{
-			log.info("[ReasonPVM DevTools] graphic changed id={} actor={}", graphicId, event.getActor().getName());
 		}
 	}
 
