@@ -190,6 +190,7 @@ public final class BandosTracker {
         }
     }
 
+    /** Graardor wins only when attacks compete for the same protection tick. */
     private static Source better(Source a, Source b) {
         return a == null || b.weight > a.weight ? b : a;
     }
@@ -258,6 +259,9 @@ public final class BandosTracker {
         }
 
         // 4. What lands on the tick our click will take effect?
+        // Evaluate only the next prayer-effective tick. If a minion attacks on a
+        // different tick from Graardor, it is handled on that tick instead (off-ticking).
+        // If both attacks collide, better() gives Graardor priority.
         int landing = tick + 1 + lead;
         Source best = null;
 
