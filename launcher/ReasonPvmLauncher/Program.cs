@@ -208,7 +208,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         {
             SetBusy(false, "AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
             // Keep the existing launcher usable if GitHub is unavailable or an update cannot be applied.
-            Debug.WriteLine("Reason PVM launcher update check failed: " + ex);
+            Debug.WriteLine("Panda Scripts launcher update check failed: " + ex);
         }
     }
 
@@ -337,7 +337,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the ReasonPVM plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
+        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
         var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
@@ -697,7 +697,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         });
         dialog.Controls.Add(new Label
         {
-            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\n\nUse Install / Uninstall Plugins to manage the ReasonPVM plugin set. Your other sideloaded plugins are not changed.\n\nUpdate Read Me shows the latest published plugin changes.",
+            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\n\nUse Install / Uninstall Plugins to manage the Panda Scripts plugin set. Your other sideloaded plugins are not changed.\n\nUpdate Read Me shows the latest published plugin changes.",
             Left = 24, Top = 66, Width = 405, Height = 155,
             ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f)
         });
@@ -789,7 +789,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         catch (Exception ex)
         {
             SetStatus("PLUGIN UPDATE CHECK UNAVAILABLE");
-            Debug.WriteLine("ReasonPVM automatic plugin update failed: " + ex);
+            Debug.WriteLine("Panda Scripts automatic plugin update failed: " + ex);
         }
         finally { SetBusy(false, statusLabel.Text); RefreshPluginButtonState(); }
     }
@@ -1268,7 +1268,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var folder = Path.GetDirectoryName(clientJarPath)!;
         if (!Directory.Exists(folder))
         {
-            MessageBox.Show(this, $"Client folder was not found:\n{folder}", "Reason PVM Launcher",
+            MessageBox.Show(this, $"Client folder was not found:\n{folder}", "Panda Scripts Launcher",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
