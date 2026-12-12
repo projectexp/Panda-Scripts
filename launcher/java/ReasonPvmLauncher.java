@@ -218,7 +218,7 @@ public final class ReasonPvmLauncher {
         bar.add(title, BorderLayout.WEST);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         controls.setOpaque(false);
-        JButton minimize = windowControl("—"), maximize = windowControl("□"), close = windowControl("×");
+        JButton minimize = windowControl("minimize"), maximize = windowControl("maximize"), close = windowControl("close");
         minimize.addActionListener(e -> frame.setState(Frame.ICONIFIED));
         maximize.addActionListener(e -> frame.setExtendedState(frame.getExtendedState() == Frame.MAXIMIZED_BOTH ? Frame.NORMAL : Frame.MAXIMIZED_BOTH));
         close.addActionListener(e -> frame.dispose());
@@ -241,14 +241,28 @@ public final class ReasonPvmLauncher {
         return bar;
     }
 
-    private JButton windowControl(String text) {
-        JButton button = new JButton(text);
-        button.setPreferredSize(new Dimension(42, 32));
-        button.setForeground(new Color(225, 225, 225)); button.setBackground(new Color(52, 56, 60));
-        button.setBorderPainted(false); button.setFocusPainted(false); button.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+    private JButton windowControl(String control) {
+        JButton button = new JButton() {
+            @Override protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? (control.equals("close") ? new Color(190,45,45) : new Color(75,80,85)) : new Color(52,56,60));
+                int cx = getWidth()/2, cy = getHeight()/2;
+                g2.setStroke(new BasicStroke(1.4f));
+                if (control.equals("minimize")) g2.drawLine(cx-5,cy+3,cx+5,cy+3);
+                else if (control.equals("maximize")) g2.drawRect(cx-5,cy-5,10,10);
+                else { g2.drawLine(cx-5,cy-5,cx+5,cy+5); g2.drawLine(cx+5,cy-5,cx-5,cy+5); }
+                g2.dispose();
+            }
+        };
+        button.setPreferredSize(new Dimension(42,32));
+        button.setBackground(new Color(52,56,60));
+        button.setBorderPainted(false); button.setFocusPainted(false); button.setContentAreaFilled(false);
+        button.setRolloverEnabled(true);
         button.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseEntered(java.awt.event.MouseEvent e) { button.setBackground(text.equals("×") ? new Color(190, 45, 45) : new Color(75, 80, 85)); }
-            public void mouseExited(java.awt.event.MouseEvent e) { button.setBackground(new Color(52, 56, 60)); }
+            public void mouseEntered(java.awt.event.MouseEvent e) { button.repaint(); }
+            public void mouseExited(java.awt.event.MouseEvent e) { button.repaint(); }
         });
         return button;
     }
@@ -258,23 +272,23 @@ public final class ReasonPvmLauncher {
         root.setBackground(BACKGROUND);
         root.add(buildWindowBar(), BorderLayout.NORTH);
         JPanel side = new JPanel();
-        side.setBackground(new Color(14,21,34));
-        side.setPreferredSize(new Dimension(238,0));
-        side.setBorder(new EmptyBorder(24,22,20,20));
+        side.setBackground(BACKGROUND);
+        side.setPreferredSize(new Dimension(220,0));
+        side.setBorder(new EmptyBorder(18,18,16,12));
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
+        JPanel brandRow = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        brandRow.setOpaque(false);
+        brandRow.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel brandArtwork = new JLabel();
+        brandArtwork.setPreferredSize(new Dimension(42,42));
+        brandArtwork.setHorizontalAlignment(SwingConstants.CENTER);
         JLabel brand = new JLabel("PANDA SCRIPTS");
         brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("Segoe UI",Font.BOLD,16));
-        brand.setBorder(new EmptyBorder(4,8,12,0));
-        side.add(brand);
-        JLabel brandArtwork = new JLabel();
-        brandArtwork.setPreferredSize(new Dimension(180,126));
-        brandArtwork.setMaximumSize(new Dimension(180,126));
-        brandArtwork.setAlignmentX(Component.LEFT_ALIGNMENT);
-        brandArtwork.setHorizontalAlignment(SwingConstants.CENTER);
-        side.add(brandArtwork);
-        loadArtworkAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png", brandArtwork, 176, 116);
-        side.add(Box.createVerticalStrut(16));
+        brand.setFont(new Font("Segoe UI",Font.BOLD,15));
+        brandRow.add(brandArtwork); brandRow.add(brand);
+        side.add(brandRow);
+        loadArtworkAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png", brandArtwork, 40, 40);
+        side.add(Box.createVerticalStrut(22));
         side.add(nav("⌂   Home","overview"));
         side.add(nav("🎮   My Clients","clients"));
         side.add(nav("🤖   What's New","updates"));
@@ -305,10 +319,10 @@ public final class ReasonPvmLauncher {
         main.add(header,BorderLayout.NORTH);
         main.add(pages,BorderLayout.CENTER);
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
-        footer.setBackground(BACKGROUND); footer.setPreferredSize(new Dimension(0, 42));
-        selectedClientFooterIcon = new JLabel(); selectedClientFooterIcon.setPreferredSize(new Dimension(24, 24));
+        footer.setBackground(BACKGROUND); footer.setPreferredSize(new Dimension(0, 48));
+        selectedClientFooterIcon = new JLabel(); selectedClientFooterIcon.setPreferredSize(new Dimension(36, 36));
         selectedClientFooterText = new JLabel("Reason Client selected");
-        selectedClientFooterText.setForeground(MUTED); selectedClientFooterText.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        selectedClientFooterText.setForeground(Color.WHITE); selectedClientFooterText.setFont(new Font("Segoe UI", Font.BOLD, 13));
         footer.add(selectedClientFooterIcon); footer.add(selectedClientFooterText);
         main.add(footer,BorderLayout.SOUTH);
         root.add(main,BorderLayout.CENTER);
@@ -326,10 +340,10 @@ public final class ReasonPvmLauncher {
         updateNotes.setEditable(false);
         updateNotes.setLineWrap(true);
         updateNotes.setWrapStyleWord(true);
-        updateNotes.setBackground(SURFACE);
+        updateNotes.setBackground(BACKGROUND);
         updateNotes.setForeground(new Color(220,226,231));
         updateNotes.setFont(new Font("Segoe UI",Font.PLAIN,13));
-        updateNotes.setBorder(new EmptyBorder(16,16,16,16));
+        updateNotes.setBorder(new EmptyBorder(12,12,12,12));
         JScrollPane scroll = new JScrollPane(updateNotes);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -419,8 +433,8 @@ public final class ReasonPvmLauncher {
         b.setHorizontalAlignment(SwingConstants.LEFT);
         b.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 13));
         b.setForeground(Color.WHITE);
-        b.setBackground(new Color(30,38,57));
-        b.setBorder(new EmptyBorder(8,12,8,8));
+        b.setBackground(BACKGROUND);
+        b.setBorder(new EmptyBorder(8,12,8,8));\n        b.setOpaque(false); b.setContentAreaFilled(false); b.setBorderPainted(false);
         b.setFocusPainted(false);
         b.addActionListener(e -> cards.show(pages,page));
         return b;
@@ -591,7 +605,7 @@ public final class ReasonPvmLauncher {
         JButton select = button(name.equals(selectedClient) ? "SELECTED" : "SELECT CLIENT",
             name.equals(selectedClient) ? new Color(67,42,94) : new Color(35,48,68),
             name.equals(selectedClient) ? new Color(215,177,255) : Color.WHITE);
-        select.setPreferredSize(new Dimension(190,34));
+        select.setPreferredSize(new Dimension(190,34));\n        select.setBorder(new EmptyBorder(8,10,8,10));
         select.addActionListener(e -> selectClient(name));
         selectionButtons.put(name,select);
         card.add(select,BorderLayout.SOUTH);
