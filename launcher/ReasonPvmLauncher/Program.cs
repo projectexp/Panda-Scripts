@@ -745,7 +745,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private static readonly string[] ManagedPluginPrefixes =
     {
-        "Argentavis-", "ReasonPSTimeline-", "ReasonPVM-DeveloperTools-"
+        "Argentavis-", "P-Timeline-", "ReasonPVM-DeveloperTools-"
     };
 
     private bool AreAllPluginsInstalled()
