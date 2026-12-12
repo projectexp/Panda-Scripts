@@ -1,4 +1,4 @@
-name: Build Reason PVM
+name: Reason PVM — Plugin & Launcher Builds
 
 on:
   workflow_dispatch:
@@ -58,9 +58,9 @@ jobs:
           repository: projectexp/ReasonPVM-Downloads
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
-          name: Reason PVM build ${{ github.run_number }}
+          name: Reason PVM — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
           body: |
-            ### Latest changes
+            ### What changed in this build
             ${{ steps.release_notes.outputs.notes }}
 
             ---
@@ -95,7 +95,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Java launcher compilation failed with exit code $LASTEXITCODE" }
           jar --create --file launcher/java/PandaLauncher.jar --main-class ReasonPvmLauncher -C launcher/java/build .
           if ($LASTEXITCODE -ne 0) { throw "Java launcher JAR packaging failed with exit code $LASTEXITCODE" }
-          if ((Get-Item launcher/java/PandaLauncher.jar).Length -lt 5000) { throw "Java launcher JAR is unexpectedly small; refusing to publish it." }
+          if ((Get-Item launcher/java/PandaLauncher.jar).Length -lt 5000) { throw "PandaLauncher.jar is unexpectedly small; refusing to publish it." }
 
       - name: Publish self-contained Windows launcher
         run: dotnet publish launcher/ReasonPvmLauncher/ReasonPvmLauncher.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
@@ -124,7 +124,7 @@ jobs:
           repository: projectexp/ReasonPVM-Downloads
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
-          name: Reason PVM build ${{ github.run_number }}
+          name: Reason PVM — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
           files: |
             launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
             launcher/java/PandaLauncher.jar
