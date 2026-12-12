@@ -1214,7 +1214,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"Reason-","PandaScripts-","P-Timeline-"};
+                String[] prefixes={"Reason-","P-LiveDebugging-","Bandos-Prayer-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
@@ -1242,17 +1242,21 @@ public final class ReasonPvmLauncher {
                     Files.write(stagedJar,response.body());
                     validatePluginJar(stagedJar, a.getKey());
                 }
+                // All new JARs have been downloaded and validated. Install them before
+                // removing superseded plugins, so a failed download never leaves the
+                // client without its previous working set.
+                for(String name:assets.keySet())
+                    Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
                 try(Stream<Path> files=Files.list(PLUGINS)) {
                     files.filter(f -> {
                         String name = f.getFileName().toString();
-                        return name.startsWith("Argentavis-") && name.endsWith(".jar")
-                            || name.startsWith("P-Timeline-") && name.endsWith(".jar");
+                        return (name.startsWith("Argentavis-") || name.startsWith("P-Timeline-")
+                            || name.startsWith("Bandos-Prayer-")) && name.endsWith(".jar")
+                            && !assets.containsKey(name);
                     }).forEach(f->{
                         try { Files.deleteIfExists(f); } catch(IOException ignored) { }
                     });
                 }
-                for(String name:assets.keySet())
-                    Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
                 Files.createDirectories(SETTINGS_DIR);
                 Files.writeString(tagFile,tag);
                 publish("PLUGINS UPDATED: "+tag);
@@ -1285,10 +1289,16 @@ public final class ReasonPvmLauncher {
             "com/reasonps/plugin/task/DodgeAttackTask.class",
             "com/reasonps/plugin/task/TaskManager.class"
         ));
-        requiredEntries.put("P-Timeline-", Arrays.asList(
+        requiredEntries.put("P-LiveDebugging-", Arrays.asList(
             "com/reasonps/plugin/ReasonPSTimelinePlugin.class",
             "com/reasonps/plugin/ReasonPSTimelineConfig.class",
             "com/reasonps/plugin/TimelineRecorder.class"
+        ));
+        requiredEntries.put("Bandos-Prayer-", Arrays.asList(
+            "com/reasonps/bandos/BandosPlugin.class",
+            "com/reasonps/bandos/BandosTracker.class",
+            "com/reasonps/bandos/BandosTask.class",
+            "com/reasonps/bandos/BandosOverlay.class"
         ));
 
         List<String> required = requiredEntries.entrySet().stream()
