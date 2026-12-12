@@ -247,11 +247,14 @@ public final class ReasonPvmLauncher {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(getModel().isRollover() ? (control.equals("close") ? new Color(190,45,45) : new Color(75,80,85)) : new Color(52,56,60));
+                Color hoverBackground = control.equals("close") ? new Color(190,45,45) : new Color(75,80,85);
+                g2.setColor(getModel().isRollover() ? hoverBackground : new Color(52,56,60));
+                g2.fillRect(0,0,getWidth(),getHeight());
+                g2.setColor(new Color(225,225,225));
                 int cx = getWidth()/2, cy = getHeight()/2;
-                g2.setStroke(new BasicStroke(1.4f));
+                g2.setStroke(new BasicStroke(1.8f));
                 if (control.equals("minimize")) g2.drawLine(cx-5,cy+3,cx+5,cy+3);
-                else if (control.equals("maximize")) g2.drawRect(cx-5,cy-5,10,10);
+                else if (control.equals("maximize")) g2.drawRect(cx-6,cy-6,12,12);
                 else { g2.drawLine(cx-5,cy-5,cx+5,cy+5); g2.drawLine(cx+5,cy-5,cx-5,cy+5); }
                 g2.dispose();
             }
