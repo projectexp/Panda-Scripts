@@ -55,4 +55,6 @@ public interface ReasonPSTimelineConfig extends Config
     default boolean overlayCoordinates() { return true; }
     @ConfigItem(keyName = "overlayAnimations", name = "Overlay: animations", description = "Include player and NPC animation IDs in the video overlay.", position = 16)
     default boolean overlayAnimations() { return true; }
+    @ConfigItem(keyName = "overlayRecordingIndicator", name = "Overlay: REC indicator", description = "Show a red REC marker in the captured video while recording.", position = 17)
+    default boolean overlayRecordingIndicator() { return true; }
 }
