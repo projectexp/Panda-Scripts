@@ -255,7 +255,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         emblem.Left = 570; emblem.Top = 42; emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         hero.Controls.Add(emblem);
         overviewPage.Controls.Add(hero);
-        overviewPage.Controls.Add(new Label { Text = "PANda SCRIPTS • TOOLKIT", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
+        overviewPage.Controls.Add(new Label { Text = "PANDA SCRIPTS • TOOLKIT", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
         overviewPage.Controls.Add(new Label { Text = "A growing collection of client tools and quality-of-life features.", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
