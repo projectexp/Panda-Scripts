@@ -1132,7 +1132,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 var message = commit.TryGetProperty("message", out var messageValue) ? messageValue.GetString() : null;
                 if (string.IsNullOrWhiteSpace(message)) continue;
 
-                var firstLine = message.Replace("\\r", "").Split('\\n')[0].Trim();
+                var firstLine = message.Replace("\r", "").Split('\n')[0].Trim();
                 if (string.IsNullOrWhiteSpace(firstLine)) continue;
 
                 var date = "Recent";
