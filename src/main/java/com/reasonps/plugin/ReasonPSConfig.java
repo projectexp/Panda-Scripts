@@ -8,7 +8,7 @@ import net.runelite.client.config.Range;
 @ConfigGroup("argentavis")
 public interface ReasonPSConfig extends Config
 {
-	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Enable or disable Argentavis automation", position = 0)
+	@ConfigItem(keyName = "running", name = "Start / Stop", description = "Enable or disable Panda Scripts automation", position = 0)
 	default boolean running()
 	{
 		return false;
