@@ -286,7 +286,6 @@ public class TimelineRecorder
 
     public void recordTick()
     {
-        if (!recording) return;
         StringBuilder json = new StringBuilder(768);
         json.append("{\"type\":\"tick\",\"tick\":").append(++tick)
             .append(",\"elapsedMs\":").append(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos))
@@ -313,7 +312,7 @@ public class TimelineRecorder
             json.append('}');
         }
         json.append("]}");
-        enqueue(json.toString());
+        if (recording) enqueue(json.toString());
         expireDiagnosticHistory();
         List<String> lines = new ArrayList<>();
         if (overlayTick) lines.add("Game tick: " + tick);
@@ -490,6 +489,8 @@ public class TimelineRecorder
             frameIndexWriter = null;
         }
     }
+
+    public List<String> getOverlayLines() { return overlayLines; }
 
     public boolean isRecording() { return recording; }
     public boolean isVideoRecording() { return videoRecording; }
