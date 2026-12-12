@@ -1,0 +1,32 @@
+name: Inspect Bandos 1.0.0 embedded sources
+on:
+  push:
+    branches: [panda-scripts-testing]
+    paths:
+      - '.github/workflows/inspect-bandos-source.yml'
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Extract embedded Java source
+        shell: bash
+        run: |
+          mkdir -p /tmp/bandos-src
+          cd /tmp/bandos-src
+          jar tf "$GITHUB_WORKSPACE/src/main/java/com/reasonps/plugin/Bandos-Prayer-1.0.0.jar" | tee "$GITHUB_WORKSPACE/bandos-jar-contents.txt"
+          jar xf "$GITHUB_WORKSPACE/src/main/java/com/reasonps/plugin/Bandos-Prayer-1.0.0.jar"
+          find . -type f -name '*.java' -print
+          zip -qr "$GITHUB_WORKSPACE/bandos-embedded-source.zip" .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bandos-1.0.0-embedded-source
+          path: |
+            bandos-embedded-source.zip
+            bandos-jar-contents.txt
+          if-no-files-found: error
+          retention-days: 7
