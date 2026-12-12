@@ -16,19 +16,19 @@ public final class Settings
 	/** Moving NPC that damages you every tick. */
 	public static String hazardNpcIds() { return "8921"; }
 
-	/** Same-ID NPCs that never move are ignored. */
-	public static boolean onlyMovingHazards() { return true; }
+	/** Arena perimeter objects used to keep escape movement inside the encounter area. */
+	public static String boundaryObjectIds() { return "2091,2092"; }
 
 	/** Once seen moving it stays a hazard until still for this many ticks (or despawns). */
-	public static int hazardForgetTicks() { return 100; }
+	public static int hazardForgetTicks() { return 10; }
 
-	/** Extra tiles around the hazard NPC that count as dangerous. */
-	public static int hazardNpcRadius() { return 2; }
+	/** 3x3 danger area centred two tiles ahead of the tornado. */
+	public static int hazardNpcRadius() { return 1; }
 
-	/** Minimum distance searched for a safe tile (auto-widens to fit the danger zone). */
+	/** Minimum distance searched for a safe tile. */
 	public static int searchRadius() { return 3; }
 
-	// not used for this server, left empty
+	// Not used for this server; retained because DodgeAttackTask references them.
 	public static String projectileIds() { return ""; }
 	public static String graphicsObjectIds() { return ""; }
 	public static int dangerRadius() { return 0; }
@@ -39,9 +39,16 @@ public final class Settings
 
 	public static String npcIds() { return "762,763"; }
 
+	/** Must be killed before NPC 763 can be damaged. */
+	public static int priorityNpcId() { return 762; }
+
 	public static String npcNames() { return ""; }
 
-	public static int attackRange() { return 8; }
+	public static int attackRange() { return 20; }
+
+	public static int galveksEyeItemId() { return 30591; }
+
+	public static int superiorPotionItemId() { return 30594; }
 
 	/** Minimum ticks between attack clicks. */
 	public static int attackCooldown() { return 3; }

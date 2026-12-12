@@ -1,15 +1,14 @@
-// Point runeliteVersion / the dependency lines at whatever your client fork publishes
-// (or swap them for a files('libs/your-client.jar') dependency).
+// Point runeliteVersion at the API version published by your client fork.
 plugins {
     id 'java'
 }
 
 group = 'com.reasonps'
-version = '0.5.0'
+version = '0.5.2'
 
 repositories {
     mavenLocal()
-    maven { url = 'https://repo.runelite.io' }
+    maven { url = 'https://repo.runelite.net' }
     mavenCentral()
 }
 
@@ -20,9 +19,71 @@ dependencies {
     compileOnly group: 'net.runelite', name: 'jshell', version: runeliteVersion
     compileOnly 'org.projectlombok:lombok:1.18.30'
     compileOnly 'com.google.inject:guice:4.1.0'
+    implementation 'org.jcodec:jcodec:0.2.5'
+    implementation 'org.jcodec:jcodec-javase:0.2.5'
 }
 
 java {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11
 }
+
+// Argentavis and Timeline Recorder are delivered as independent plugins/JARs.
+tasks.named('jar', Jar) {
+    archiveBaseName = 'Argentavis'
+    archiveVersion = '0.5.2'
+    exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
+    exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
+    exclude 'com/reasonps/plugin/TimelineRecorder*.class'
+    exclude 'com/reasonps/plugin/TimelineDebugOverlay*.class'
+    exclude 'com/reasonps/plugin/devtools/**'
+
+    doLast {
+        def required = [
+            'com/reasonps/plugin/ReasonPSPlugin.class',
+            'com/reasonps/plugin/ReasonPSConfig.class',
+            'com/reasonps/plugin/TornadoOverlay.class',
+            'com/reasonps/plugin/task/DodgeAttackTask.class',
+            'com/reasonps/plugin/task/TaskManager.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Argentavis JAR is missing required plugin classes: ${missing}")
+        }
+    }
+}
+
+tasks.register('timelineJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'P-LiveDebugging'
+    archiveVersion = '0.1.1'
+    from sourceSets.main.output
+    include 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
+    include 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
+    include 'com/reasonps/plugin/TimelineRecorder*.class'
+    include 'com/reasonps/plugin/TimelineDebugOverlay*.class'
+    include 'org/jcodec/**'
+    include 'META-INF/**'
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+}
+
+
+tasks.named('timelineJar', Jar) {
+    doLast {
+        def required = [
+            'com/reasonps/plugin/ReasonPSTimelinePlugin.class',
+            'com/reasonps/plugin/ReasonPSTimelineConfig.class',
+            'com/reasonps/plugin/TimelineRecorder.class',
+            'com/reasonps/plugin/TimelineDebugOverlay.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Timeline Recorder JAR is missing required plugin classes: ${missing}")
+        }
+    }
+}
+
+

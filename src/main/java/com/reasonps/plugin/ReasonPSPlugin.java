@@ -6,7 +6,10 @@ import com.reasonps.plugin.task.TaskManager;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
@@ -14,23 +17,17 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "ReasonPS Plugin Starter",
-	description = "Auto dodge + auto attack. Use the Run switch in the settings to start and stop.",
-	tags = {"reasonps", "starter", "dodge", "attack"},
+	name = "[P] Argentavis",
+	description = "All-in-one Argentavis PvM support for dodging, boss attacks, prayers, food and combat boosts.",
+	tags = {"argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
 )
 public class ReasonPSPlugin extends Plugin
 {
-	private static final String GROUP = "reasonpspluginstarter";
+	private static final String GROUP = "argentavis";
 
 	@Inject
 	private Client client;
-
-	@Inject
-	private OverlayManager overlayManager;
-
-	@Inject
-	private StatusOverlay overlay;
 
 	@Inject
 	private ReasonPSConfig config;
@@ -38,9 +35,17 @@ public class ReasonPSPlugin extends Plugin
 	@Inject
 	private ConfigManager configManager;
 
+	@Inject
+	private ClientThread clientThread;
+
+	@Inject
+	private OverlayManager overlayManager;
+
+	@Inject
+	private TornadoOverlay tornadoOverlay;
+
 	private final TaskManager taskManager = new TaskManager();
 	private volatile DodgeAttackTask activeTask;
-	private boolean overlayAdded;
 
 	@Provides
 	ReasonPSConfig provideConfig(ConfigManager configManager)
@@ -51,7 +56,6 @@ public class ReasonPSPlugin extends Plugin
 	@Override
 	protected void startUp()
 	{
-		overlayVisible(config.showOverlay());
 		applyRunning(config.running());
 	}
 
@@ -59,8 +63,6 @@ public class ReasonPSPlugin extends Plugin
 	protected void shutDown()
 	{
 		applyRunning(false);
-		overlayVisible(false);
-		// leave the switch off so it never starts by itself next time
 		if (config.running())
 		{
 			configManager.setConfiguration(GROUP, "running", false);
@@ -78,9 +80,25 @@ public class ReasonPSPlugin extends Plugin
 		{
 			applyRunning(config.running());
 		}
-		else if ("showOverlay".equals(event.getKey()))
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		DodgeAttackTask task = activeTask;
+		if (task != null && event.getType() == net.runelite.api.ChatMessageType.GAMEMESSAGE)
 		{
-			overlayVisible(config.showOverlay());
+			task.onChatMessage(event.getMessage());
+		}
+	}
+
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		DodgeAttackTask task = activeTask;
+		if (task != null && event.getActor() == client.getLocalPlayer())
+		{
+			task.onPlayerHit();
 		}
 	}
 
@@ -89,46 +107,37 @@ public class ReasonPSPlugin extends Plugin
 	{
 		taskManager.tick();
 		DodgeAttackTask task = activeTask;
-		overlay.update(task != null, task == null ? "" : task.getStatus());
+		boolean showTimer = task != null && config.dodgeEnabled();
+		tornadoOverlay.update(showTimer ? task.getTornadoDisplayLocation() : null,
+			showTimer ? task.getTornadoTicksRemaining() : 0);
+	}
+
+	private void postChatMessage(String message)
+	{
+		clientThread.invokeLater(() -> client.addChatMessage(
+			net.runelite.api.ChatMessageType.GAMEMESSAGE, "",
+			"<col=ff3333>[Argentavis]</col> <col=ff5555>" + message + "</col>", null));
 	}
 
 	private void applyRunning(boolean run)
 	{
 		if (run && activeTask == null)
 		{
-			DodgeAttackTask task = new DodgeAttackTask(client);
+			DodgeAttackTask task = new DodgeAttackTask(client, config);
 			if (taskManager.start(task))
 			{
 				activeTask = task;
+				overlayManager.add(tornadoOverlay);
+				postChatMessage("Started");
 			}
 		}
 		else if (!run && activeTask != null)
 		{
 			taskManager.stop();
 			activeTask = null;
-			overlay.update(false, "");
-		}
-	}
-
-	private void overlayVisible(boolean visible)
-	{
-		try
-		{
-			if (visible && !overlayAdded)
-			{
-				overlayManager.add(overlay);
-				overlayAdded = true;
-			}
-			else if (!visible && overlayAdded)
-			{
-				overlayManager.remove(overlay);
-				overlayAdded = false;
-			}
-		}
-		catch (Throwable t)
-		{
-			// overlay is optional; never let it stop the plugin loading
-			t.printStackTrace();
+			tornadoOverlay.update(null, 0);
+			overlayManager.remove(tornadoOverlay);
+			postChatMessage("Stopped");
 		}
 	}
 }

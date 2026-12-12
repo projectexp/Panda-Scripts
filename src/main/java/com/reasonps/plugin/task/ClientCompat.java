@@ -1,6 +1,11 @@
 package com.reasonps.plugin.task;
 
 import java.lang.reflect.InvocationTargetException;
+import java.util.Set;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.GameObject;
+import net.runelite.api.Scene;
+import net.runelite.api.Tile;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -70,6 +75,64 @@ final class ClientCompat
 	CollisionData[] collisionMaps()
 	{
 		return (CollisionData[]) call("getCollisionMaps", 0);
+	}
+
+	/** Returns world locations for matching scene game objects. */
+	List<WorldPoint> gameObjectLocations(Set<Integer> ids)
+	{
+		if (ids == null || ids.isEmpty()) return Collections.emptyList();
+		List<WorldPoint> out = new ArrayList<>();
+		Scene scene = client.getScene();
+		if (scene == null) return out;
+		Tile[][][] tiles = scene.getTiles();
+		if (tiles == null) return out;
+		for (Tile[][] planeTiles : tiles)
+		{
+			if (planeTiles == null) continue;
+			for (Tile[] row : planeTiles)
+			{
+				if (row == null) continue;
+				for (Tile tile : row)
+				{
+					if (tile == null) continue;
+					GameObject[] gameObjects = tile.getGameObjects();
+					if (gameObjects != null)
+					{
+						for (GameObject object : gameObjects)
+						{
+							if (object != null && ids.contains(object.getId()) && object.getWorldLocation() != null)
+							{
+								// Game objects can occupy several tiles. Recording only
+								// their anchor tile lets the route planner walk into the
+								// side of a large tree even though its origin is clear.
+								WorldPoint origin = object.getWorldLocation();
+								int sizeX = Math.max(1, object.sizeX());
+								int sizeY = Math.max(1, object.sizeY());
+								for (int dx = 0; dx < sizeX; dx++)
+								{
+									for (int dy = 0; dy < sizeY; dy++)
+									{
+										WorldPoint occupied = new WorldPoint(origin.getX() + dx,
+											origin.getY() + dy, origin.getPlane());
+										if (!out.contains(occupied))
+										{
+											out.add(occupied);
+										}
+									}
+								}
+							}
+						}
+					}
+					if (tile.getWallObject() != null && ids.contains(tile.getWallObject().getId()) && tile.getWallObject().getWorldLocation() != null)
+						out.add(tile.getWallObject().getWorldLocation());
+					if (tile.getDecorativeObject() != null && ids.contains(tile.getDecorativeObject().getId()) && tile.getDecorativeObject().getWorldLocation() != null)
+						out.add(tile.getDecorativeObject().getWorldLocation());
+					if (tile.getGroundObject() != null && ids.contains(tile.getGroundObject().getId()) && tile.getGroundObject().getWorldLocation() != null)
+						out.add(tile.getGroundObject().getWorldLocation());
+				}
+			}
+		}
+		return out;
 	}
 
 	int plane()
