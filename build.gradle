@@ -37,6 +37,7 @@ tasks.named('jar', Jar) {
     exclude 'com/reasonps/plugin/TimelineRecorder*.class'
     exclude 'com/reasonps/plugin/TimelineDebugOverlay*.class'
     exclude 'com/reasonps/plugin/devtools/**'
+    exclude 'com/reasonps/bandos/**'
 
     doLast {
         def required = [
