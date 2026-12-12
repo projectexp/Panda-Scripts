@@ -11,7 +11,7 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-        name = "[P] Bandos Prayer",
+        name = "[P] Bandos",
         description = "Auto protection prayers, attack-tick overlay and looting for General Graardor (Bandos GWD).",
         tags = {"bandos", "gwd", "graardor", "prayer", "pvm"}
 )

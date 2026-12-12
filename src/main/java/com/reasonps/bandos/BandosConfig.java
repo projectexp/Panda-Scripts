@@ -149,14 +149,6 @@ public interface BandosConfig extends Config {
         return Color.CYAN;
     }
 
-    @Alpha
-    @ConfigItem(keyName = "hitSquaresColor", name = "Hit squares", position = 19, section = npcOverlay,
-            description = "Outline of the tiles each tracked NPC occupies (set alpha to 0 to hide)")
-    default Color hitSquaresColor() {
-        // Keep the default overlay clean; enable a colour here if tile outlines are wanted.
-        return new Color(255, 0, 255, 0);
-    }
-
     // ---- loot -------------------------------------------------------------------------------
     @ConfigItem(keyName = "lootEnabled", name = "Looting", position = 31, section = loot,
             description = "Automatically loot configured items after the boss is killed")
@@ -172,14 +164,14 @@ public interface BandosConfig extends Config {
 
     // ---- tuning -----------------------------------------------------------------------------
     @Range(min = 0, max = 3)
-    @ConfigItem(keyName = "meleeHitDelay", name = "Melee hit delay (ticks)", position = 41, section = tuning,
+    @ConfigItem(keyName = "meleeHitDelay", name = "Melee hit delay (ticks)", position = 41, section = tuning, hidden = true,
             description = "Ticks between a melee animation starting and the hit landing. 0 = same tick (OSRS)")
     default int meleeHitDelay() {
         return 0;
     }
 
     @Range(min = 0, max = 2)
-    @ConfigItem(keyName = "switchEarly", name = "Switch early (ticks)", position = 42, section = tuning,
+    @ConfigItem(keyName = "switchEarly", name = "Switch early (ticks)", position = 42, section = tuning, hidden = true,
             description = "Switch prayers this many ticks earlier than normal. Raise only if you see late switches")
     default int switchEarly() {
         return 0;
