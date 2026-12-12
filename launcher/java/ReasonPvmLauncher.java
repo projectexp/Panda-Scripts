@@ -61,6 +61,8 @@ public final class ReasonPvmLauncher {
     private final java.util.List<ReplayFrame> replayFrames = new ArrayList<>();
     private Path activeReplayFolder;
     private boolean clientUpdateAvailable;
+    private JButton replayNav;
+    private boolean eventViewerUnlocked;
     private static final class ReplayFrame {
         final Path file; final long elapsedMs; final long tick;
         ReplayFrame(Path file,long elapsedMs,long tick){this.file=file;this.elapsedMs=elapsedMs;this.tick=tick;}
@@ -225,7 +227,9 @@ public final class ReasonPvmLauncher {
         side.add(nav("⌂   Home","overview"));
         side.add(nav("🎮   My Clients","clients"));
         side.add(nav("🤖   What's New","updates"));
-        side.add(nav("▶   Event Viewer","replay"));
+        replayNav = nav("▶   Event Viewer","replay");
+        side.add(replayNav);
+        replayNav.setVisible(false);
         side.add(nav("⚙   Settings","settings"));
         side.add(Box.createVerticalGlue());
         // Clean sidebar footer: keep the navigation area uncluttered.
@@ -523,6 +527,36 @@ public final class ReasonPvmLauncher {
         p.add(Box.createVerticalStrut(14));
         p.add(launchAfter);
         p.add(Box.createVerticalStrut(25));
+        JLabel devLabel = new JLabel("Developer tools");
+        devLabel.setForeground(Color.WHITE);
+        devLabel.setFont(new Font("Segoe UI",Font.BOLD,15));
+        devLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(devLabel);
+        p.add(Box.createVerticalStrut(8));
+        JCheckBox devMode = new JCheckBox("Enable Dev Mode (unlocks Event Viewer for this session)");
+        styleCheck(devMode);
+        devMode.addActionListener(e -> {
+            if (devMode.isSelected()) {
+                JPasswordField key = new JPasswordField(18);
+                int result = JOptionPane.showConfirmDialog(frame,key,"Enable Dev Mode — enter access key",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
+                if (result != JOptionPane.OK_OPTION || !"REASONPVM-7264".equals(new String(key.getPassword()))) {
+                    devMode.setSelected(false);
+                    JOptionPane.showMessageDialog(frame,"Access key was not accepted.","Dev Mode",JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                eventViewerUnlocked = true;
+                replayNav.setVisible(true);
+                status.setText("DEV MODE ENABLED");
+            } else {
+                eventViewerUnlocked = false;
+                replayNav.setVisible(false);
+                cards.show(pages,"settings");
+                status.setText("DEV MODE DISABLED • EVENT VIEWER LOCKED");
+            }
+        });
+        devMode.setSelected(eventViewerUnlocked);
+        p.add(devMode);
+        p.add(Box.createVerticalStrut(20));
         JButton save = button("SAVE SETTINGS",ACCENT,Color.BLACK);
         save.addActionListener(e -> { saveSettings(); status.setText("SETTINGS SAVED"); });
         p.add(save);
@@ -654,53 +688,53 @@ public final class ReasonPvmLauncher {
     }
 
     private void loadUpdateNotesAsync() {
-        if(updateNotes==null) return;
-        updateNotes.setText("Checking GitHub for recent changes...");
+        if (updateNotes == null) return;
+        updateNotes.setText("Loading recent changes…");
         new SwingWorker<String,Void>() {
             protected String doInBackground() throws Exception {
-                HttpRequest.Builder builder=HttpRequest.newBuilder(URI.create(COMMITS_API))
-                    .timeout(Duration.ofSeconds(25)).header("User-Agent","PandaScripts-JAR/3.0")
-                    .header("Accept","application/vnd.github+json").GET();
-                String token=System.getenv("PANDA_GITHUB_TOKEN");
-                if(token!=null&&!token.trim().isEmpty()) builder.header("Authorization","Bearer "+token.trim());
-                HttpResponse<String> response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
-                if(response.statusCode()==404) throw new IOException("GitHub returned 404. Check PANDA_GITHUB_TOKEN has read access to Panda Scripts and the update branch exists.");
-                if(response.statusCode()<200||response.statusCode()>=300) throw new IOException("GitHub returned HTTP "+response.statusCode());
-                String json=response.body();
-                String q=String.valueOf((char)34);
-                Pattern commitPattern=Pattern.compile(q+"date"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q+".*?"+q+"message"+q+"\\s*:\\s*"+q+"((?:\\\\.|[^"+q+"\\\\])*)"+q,Pattern.DOTALL);
-                Map<String,Map<String,List<String>>> grouped=new LinkedHashMap<>();
-                Matcher commits=commitPattern.matcher(json);
-                while(commits.find()) {
-                    String message=commits.group(2).replace("\\n"," ").replace("\\r"," ").trim();
-                    String first=message.split("\\n",2)[0].trim();
-                    if(first.isEmpty()) continue;
-                    String date="Recent";
-                    try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
-                    String lower=first.toLowerCase(Locale.ROOT);
-                    String category=lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay")?"[P] Timeline Recorder":
-                        lower.contains("developer")||lower.contains("debug")||lower.contains("projectile")?"[P] Developer Tools":
-                        lower.contains("launcher")||lower.contains("install")||lower.contains("branding")||lower.contains("settings")||lower.contains("update")?"Launcher":
-                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path")?"Logic":"Panda Scripts";
-                    grouped.computeIfAbsent(date,k->new LinkedHashMap<>()).computeIfAbsent(category,k->new ArrayList<>()).add(first);
+                HttpRequest request = HttpRequest.newBuilder(URI.create(COMMITS_API))
+                    .timeout(Duration.ofSeconds(25)).header("User-Agent","PandaScripts-JAR/3.1")
+                    .header("Accept","application/vnd.github+json").GET().build();
+                HttpResponse<String> response = http.send(request,HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() < 200 || response.statusCode() >= 300)
+                    throw new IOException("GitHub returned HTTP " + response.statusCode());
+                String json = response.body();
+                Pattern item = Pattern.compile("\\{.*?\\\"date\\\"\\s*:\\s*\\\"([^\\\"]+)\\\".*?\\\"message\\\"\\s*:\\s*\\\"((?:\\\\\\.|[^\\\"\\\\])*)\\\".*?\\}",Pattern.DOTALL);
+                Map<String,Map<String,List<String>>> grouped = new LinkedHashMap<>();
+                Matcher commits = item.matcher(json);
+                while (commits.find()) {
+                    String message = commits.group(2).replace("\\\\n"," ").replace("\\\\r"," ").trim();
+                    String first = message.split("\\\\n",2)[0].trim();
+                    if (first.isEmpty()) continue;
+                    String when = "Recently";
+                    try { when = formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
+                    String lower = first.toLowerCase(Locale.ROOT);
+                    String category = lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay") ? "Timeline Recorder" :
+                        lower.contains("developer")||lower.contains("debug")||lower.contains("projectile") ? "Developer Tools" :
+                        lower.contains("launcher")||lower.contains("install")||lower.contains("branding")||lower.contains("settings")||lower.contains("update") ? "Launcher" :
+                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path") ? "Gameplay & Logic" : "Panda Scripts";
+                    grouped.computeIfAbsent(when,k->new LinkedHashMap<>()).computeIfAbsent(category,k->new ArrayList<>()).add(first);
                 }
-                StringBuilder out=new StringBuilder("RECENT PANDA SCRIPTS CHANGES\\nGrouped by date and plugin. Contributor names and individual push details are hidden.\\n\\n");
-                for(Map.Entry<String,Map<String,List<String>>> day:grouped.entrySet()) {
-                    out.append(day.getKey().toUpperCase(Locale.ROOT)).append("\\n").append("────────────────────────────").append("\\n");
-                    for(Map.Entry<String,List<String>> group:day.getValue().entrySet()) {
-                        List<String> items=group.getValue();
-                        String summary=String.join(" • ",items.subList(0,Math.min(2,items.size())));
-                        if(items.size()>2) summary+=" • +"+(items.size()-2)+" related changes";
-                        out.append(group.getKey()).append(" — ").append(summary).append("\\n");
+                StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\nA readable summary of recent improvements.\n\n");
+                for (Map.Entry<String,Map<String,List<String>>> day : grouped.entrySet()) {
+                    out.append(day.getKey()).append("\n");
+                    out.append("────────────────────────────────\n");
+                    for (Map.Entry<String,List<String>> section : day.getValue().entrySet()) {
+                        out.append(section.getKey()).append("\n");
+                        for (String entry : section.getValue().stream().distinct().limit(6).collect(Collectors.toList()))
+                            out.append("  •  ").append(entry).append("\n");
+                        out.append("\n");
                     }
-                    out.append("\\n");
                 }
-                if(grouped.isEmpty()) out.append("No recent changes were found.");
+                if (grouped.isEmpty()) out.append("No recent changes were found.");
                 return out.toString();
             }
             protected void done() {
                 try { updateNotes.setText(get()); updateNotes.setCaretPosition(0); }
-                catch(Exception ex) { updateNotes.setText("Couldn't load the latest changes. Check your connection and PANDA_GITHUB_TOKEN.\\n\\n"+(ex.getCause()==null?ex.getMessage():ex.getCause().getMessage())); }
+                catch(Exception ex) {
+                    Throwable cause = ex.getCause()==null ? ex : ex.getCause();
+                    updateNotes.setText("Couldn't load recent changes.\n\n" + cause.getMessage());
+                }
             }
         }.execute();
     }
@@ -730,25 +764,87 @@ public final class ReasonPvmLauncher {
     }
 
     private void loadSelectedReplay() {
-        if(replaySessions==null||replaySessions.getSelectedValue()==null) return;
-        String name=replaySessions.getSelectedValue();
-        Path folder=HOME.resolve("panda-scripts/recordings").resolve(name);
-        if(!Files.isDirectory(folder)) return;
-        activeReplayFolder=folder; replayFrames.clear(); replayTickDetails.clear();
-        if(replayTimer!=null) replayTimer.stop();
-        replayEvents.setText("Loading recorded events...");
-        try {
-            String q=String.valueOf((char)34);
-            Pattern pattern=Pattern.compile(q+"file"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q+".*?"+q+"elapsedMs"+q+"\\s*:\\s*(\\d+).*?"+q+"tick"+q+"\\s*:\\s*(\\d+)");
-            for(String line:Files.readAllLines(folder.resolve("video-index.jsonl"))) {
-                Matcher m=pattern.matcher(line);
-                if(m.find()) replayFrames.add(new ReplayFrame(folder.resolve(m.group(1)),Long.parseLong(m.group(2)),Long.parseLong(m.group(3))));
+        if (replaySessions == null || replaySessions.getSelectedValue() == null) return;
+        String name = replaySessions.getSelectedValue();
+        Path folder = HOME.resolve("panda-scripts/recordings").resolve(name);
+        if (!Files.isDirectory(folder)) return;
+        activeReplayFolder = folder;
+        if (replayTimer != null) replayTimer.stop();
+        replayFrames.clear();
+        replayTickDetails.clear();
+        replayEvents.setText("Reading recording…");
+        replayInfo.setText("Loading session data…");
+        new SwingWorker<Void,Void>() {
+            private final List<ReplayFrame> frames = new ArrayList<>();
+            private final Map<Long,List<String>> events = new LinkedHashMap<>();
+            protected Void doInBackground() throws Exception {
+                Path index = folder.resolve("video-index.jsonl");
+                if (!Files.isRegularFile(index)) throw new IOException("Missing video-index.jsonl.");
+                for (String line : Files.readAllLines(index)) {
+                    String file = jsonString(line,"file");
+                    long elapsed = jsonLong(line,"elapsedMs",-1);
+                    long tick = jsonLong(line,"tick",-1);
+                    if (file == null || elapsed < 0 || tick < 0) continue;
+                    Path frame = folder.resolve(file).normalize();
+                    if (!frame.startsWith(folder.normalize())) continue;
+                    if (Files.isRegularFile(frame)) frames.add(new ReplayFrame(frame,elapsed,tick));
+                }
+                Path timeline = folder.resolve("timeline.jsonl");
+                if (Files.isRegularFile(timeline)) {
+                    for (String line : Files.readAllLines(timeline)) {
+                        long tick = jsonLong(line,"tick",-1);
+                        if (tick < 0) continue;
+                        String type = jsonString(line,"type");
+                        List<String> details = events.computeIfAbsent(tick,k->new ArrayList<>());
+                        if ("event".equalsIgnoreCase(type)) {
+                            String event = jsonString(line,"event");
+                            String detail = jsonString(line,"detail");
+                            details.add((event==null?"Event":event)+(detail==null||detail.isBlank()?"":": "+detail));
+                        } else if ("tick".equalsIgnoreCase(type)) {
+                            Matcher player = Pattern.compile("\\"player\\"\\s*:\\s*\\{([^}]*)\\}").matcher(line);
+                            if (player.find()) {
+                                String data=player.group(1);
+                                details.add("PLAYER  "+valueOr(jsonString(data,"name"),"Player")+"  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
+                            }
+                            Matcher npcs=Pattern.compile("\\"npcs\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
+                            if(npcs.find()) {
+                                Matcher npc=Pattern.compile("\\{([^{}]*)\\}").matcher(npcs.group(1));
+                                while(npc.find()) {
+                                    String data=npc.group(1);
+                                    details.add("NPC  "+valueOr(jsonString(data,"name"),"NPC")+" [id "+jsonLong(data,"id",-1)+"]  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
+                                }
+                            }
+                        }
+                    }
+                }
+                frames.sort(Comparator.comparingLong(f -> f.elapsedMs));
+                return null;
             }
-            loadReplayTimelineCache(folder);
-            replaySlider.setMinimum(0); replaySlider.setMaximum(Math.max(0,replayFrames.size()-1)); replaySlider.setValue(0); replaySlider.setEnabled(!replayFrames.isEmpty());
-            replayInfo.setText(replayFrames.size()+" frames • "+name);
-            showReplayFrame();
-        } catch(Exception ex) { replayInfo.setText("Could not read recording: "+ex.getMessage()); replayEvents.setText("Could not load timeline events."); }
+            protected void done() {
+                try {
+                    get();
+                    replayFrames.addAll(frames);
+                    replayTickDetails.putAll(events);
+                    replaySlider.setMinimum(0);
+                    replaySlider.setMaximum(Math.max(0,replayFrames.size()-1));
+                    replaySlider.setValue(0);
+                    replaySlider.setEnabled(!replayFrames.isEmpty());
+                    if (replayFrames.isEmpty()) {
+                        replayInfo.setText("No readable JPEG frames were found in this recording.");
+                        replayPreview.setIcon(null);
+                        replayPreview.setText("No video frames");
+                        replayEvents.setText(events.isEmpty() ? "No timeline events were recorded." : "Events loaded. Select a frame to inspect its tick.");
+                    } else {
+                        replayInfo.setText(replayFrames.size()+" frames • "+name);
+                        showReplayFrame();
+                    }
+                } catch(Exception ex) {
+                    Throwable cause=ex.getCause()==null?ex:ex.getCause();
+                    replayInfo.setText("Could not read recording: "+cause.getMessage());
+                    replayEvents.setText("Timeline load failed: "+cause.getMessage());
+                }
+            }
+        }.execute();
     }
 
     private void showReplayFrame() {
@@ -806,7 +902,7 @@ public final class ReasonPvmLauncher {
     private void loadReplayEventsForTick(long tick) {
         if(replayEvents==null) return;
         List<String> details=replayTickDetails.get(tick);
-        replayEvents.setText(details==null||details.isEmpty()?"No recorded events for this tick.":String.join("\\n",details));
+        replayEvents.setText(details==null||details.isEmpty()?"No recorded events for this tick.":String.join("\n",details));
         replayEvents.setCaretPosition(0);
     }
 
