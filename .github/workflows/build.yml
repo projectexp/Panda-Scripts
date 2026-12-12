@@ -30,8 +30,8 @@ jobs:
       - name: Build plugin
         run: gradle clean build
 
-      - name: Build standalone Timeline Recorder and Developer Tools JARs
-        run: gradle timelineJar devtoolsJar
+      - name: Build unified Live Debugging plugin JAR
+        run: gradle timelineJar
 
       - name: Upload plugin JAR as workflow artifact
         uses: actions/upload-artifact@v4
