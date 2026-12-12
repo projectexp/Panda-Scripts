@@ -835,10 +835,10 @@ public final class ReasonPvmLauncher {
                 StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\n\n");
                 if (grouped.isEmpty()) out.append("No detailed release notes were published for this build.");
                 for (Map.Entry<String,List<String>> section : grouped.entrySet()) {
-                    out.append(section.getKey()).append("\\n");
+                    out.append(section.getKey()).append("\n");
                     for (String line : section.getValue().stream().distinct().limit(12).collect(Collectors.toList()))
-                        out.append("  •  ").append(line).append("\\n");
-                    out.append("\\n");
+                        out.append("  •  ").append(line).append("\n");
+                    out.append("\n");
                 }
                 return out.toString();
             }
