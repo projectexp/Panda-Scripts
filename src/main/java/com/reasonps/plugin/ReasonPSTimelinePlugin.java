@@ -7,6 +7,7 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ProjectileMoved;
 import net.runelite.api.events.GraphicChanged;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -161,6 +162,19 @@ public class ReasonPSTimelinePlugin extends Plugin
             recorder.setOverlayOptions(config.overlayTick(), config.overlayPlayer(), config.overlayNpcIds(),
                 config.overlayProjectileIds(), config.overlayGraphicIds(), config.overlayCoordinates(), config.overlayAnimations(), config.overlayRecordingIndicator());
         }
+    }
+
+    @Subscribe
+    public void onMenuOptionClicked(MenuOptionClicked event)
+    {
+        if (recorder == null || !recorder.isRecording() || event == null) return;
+        String detail = "option=" + event.getMenuOption()
+            + " target=" + event.getMenuTarget()
+            + " action=" + event.getMenuAction()
+            + " id=" + event.getId()
+            + " param0=" + event.getParam0()
+            + " param1=" + event.getParam1();
+        recorder.recordInteraction(detail);
     }
 
     @Subscribe

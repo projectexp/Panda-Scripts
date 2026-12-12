@@ -61,6 +61,8 @@ public class TimelineRecorder
     private volatile boolean overlayProjectileIds = true, overlayGraphicIds = true;
     private volatile boolean overlayCoordinates = true, overlayAnimations = true, overlayRecordingIndicator = true;
     private volatile int lastProjectileId = -1, lastGraphicId = -1;
+    private volatile String lastInteraction = "";
+    private volatile long lastInteractionTick = -1;
     private final Deque<DiagnosticId> recentProjectileIds = new ArrayDeque<>();
     private final Deque<DiagnosticId> recentGraphicIds = new ArrayDeque<>();
     private static final int DIAGNOSTIC_HISTORY_TICKS = 5;
@@ -180,6 +182,14 @@ public class TimelineRecorder
         overlayProjectileIds = projectiles; overlayGraphicIds = graphics;
         overlayCoordinates = coordinates; overlayAnimations = animations; overlayRecordingIndicator = recordingIndicator;
     }
+    public void recordInteraction(String detail)
+    {
+        if (detail == null || detail.isBlank()) return;
+        lastInteraction = detail;
+        lastInteractionTick = tick;
+        recordEvent("interaction", detail);
+    }
+
     public void recordGraphic(int id)
     {
         if (id < 0) return;
@@ -318,6 +328,10 @@ public class TimelineRecorder
             }
         }
         if (overlayGraphicIds) appendDiagnosticOverlayLines(lines, recentGraphicIds, "Graphic IDs (recent):");
+        if (!lastInteraction.isEmpty() && tick - lastInteractionTick <= DIAGNOSTIC_HISTORY_TICKS)
+        {
+            lines.add("Last interaction: " + lastInteraction);
+        }
         if (overlayProjectileIds) appendDiagnosticOverlayLines(lines, recentProjectileIds, "Projectile IDs (recent):");
         if (overlayNpcIds)
         {
