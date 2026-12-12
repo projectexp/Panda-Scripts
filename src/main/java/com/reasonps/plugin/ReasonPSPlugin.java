@@ -7,7 +7,6 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
-import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.callback.ClientThread;
@@ -18,9 +17,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "[P] Bank Logic",
-	description = "Bank booth menu diagnostics and reusable PvM banking support.",
-	tags = {"bank", "banking", "presets", "pvm"},
+	name = "Panda Scripts",
+	description = "Panda Scripts PvM support for dodging, boss attacks, prayers, food and combat boosts.",
+	tags = {"panda-scripts", "argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
 )
 public class ReasonPSPlugin extends Plugin
@@ -103,34 +102,6 @@ public class ReasonPSPlugin extends Plugin
 		}
 	}
 
-
-	@Subscribe
-	public void onMenuEntryAdded(MenuEntryAdded event)
-	{
-		if (!config.bankMenuDiagnostics())
-		{
-			return;
-		}
-
-		String option = event.getOption();
-		if (option == null ||
-			(!"Bank".equalsIgnoreCase(option) &&
-				!"Collect".equalsIgnoreCase(option) &&
-				!"Presets".equalsIgnoreCase(option)))
-		{
-			return;
-		}
-
-		String target = event.getTarget() == null ? "" : event.getTarget();
-		String details = "[Panda Scripts bank debug] option=" + option
-			+ " target=" + target
-			+ " identifier=" + event.getIdentifier()
-			+ " actionId=" + event.getType()
-			+ " param0=" + event.getActionParam0()
-			+ " param1=" + event.getActionParam1();
-
-		client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", details, null);
-	}
 
 	@Subscribe
 	public void onGameTick(GameTick event)
