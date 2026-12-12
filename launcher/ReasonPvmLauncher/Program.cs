@@ -43,6 +43,9 @@ internal sealed class LauncherForm : Form
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
     private string selectedClient = "ReasonPS";
+    private string? lastPromptedLauncherTag;
+    private bool checkingLauncherUpdate;
+    private readonly System.Windows.Forms.Timer launcherUpdateTimer = new() { Interval = 300000 };
     private TextBox? updateNotesTextBox;
     private Label? selectedClientLabel;
     private PictureBox? livePreviewPicture;
@@ -98,11 +101,17 @@ internal sealed class LauncherForm : Form
 
         BuildInterface();
         RefreshPluginButtonState();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        FormClosed += (_, _) => launcherUpdateTimer.Stop();
     }
 
     private async Task CheckForLauncherUpdateAsync()
     {
+        if (checkingLauncherUpdate || IsDisposed) return;
+        checkingLauncherUpdate = true;
+        try
+        {
         var appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ReasonPVM");
         var versionFile = Path.Combine(appData, "launcher-version.txt");
         try
@@ -121,7 +130,13 @@ internal sealed class LauncherForm : Form
             var installedTag = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim() : "";
             if (string.Equals(installedTag, tag, StringComparison.OrdinalIgnoreCase))
             {
+                lastPromptedLauncherTag = null;
                 SetStatus("LAUNCHER UP TO DATE  •  READY TO PLAY");
+                return;
+            }
+            if (string.Equals(lastPromptedLauncherTag, tag, StringComparison.OrdinalIgnoreCase))
+            {
+                SetStatus("LAUNCHER UPDATE AVAILABLE  •  PLEASE RESTART WHEN CONVENIENT");
                 return;
             }
 
@@ -143,6 +158,7 @@ internal sealed class LauncherForm : Form
                 "Launcher update available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if (choice != DialogResult.Yes)
             {
+                lastPromptedLauncherTag = tag;
                 SetStatus("LAUNCHER UPDATE AVAILABLE  •  PLEASE RESTART WHEN CONVENIENT");
                 return;
             }
@@ -219,6 +235,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             SetBusy(false, "AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
             // Keep the existing launcher usable if GitHub is unavailable or an update cannot be applied.
             Debug.WriteLine("Panda Scripts launcher update check failed: " + ex);
+        }
+        }
+        finally
+        {
+            checkingLauncherUpdate = false;
         }
     }
 
