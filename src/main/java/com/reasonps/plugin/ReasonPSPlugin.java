@@ -7,6 +7,7 @@ import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.HitsplatApplied;
+import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.callback.ClientThread;
@@ -100,6 +101,35 @@ public class ReasonPSPlugin extends Plugin
 		{
 			task.onPlayerHit();
 		}
+	}
+
+
+	@Subscribe
+	public void onMenuEntryAdded(MenuEntryAdded event)
+	{
+		if (!config.bankMenuDiagnostics())
+		{
+			return;
+		}
+
+		String option = event.getOption();
+		if (option == null ||
+			(!"Bank".equalsIgnoreCase(option) &&
+				!"Collect".equalsIgnoreCase(option) &&
+				!"Presets".equalsIgnoreCase(option)))
+		{
+			return;
+		}
+
+		String target = event.getTarget() == null ? "" : event.getTarget();
+		String details = "[Panda Scripts bank debug] option=" + option
+			+ " target=" + target
+			+ " identifier=" + event.getIdentifier()
+			+ " action=" + event.getType()
+			+ " param0=" + event.getParam0()
+			+ " param1=" + event.getParam1();
+
+		client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", details, null);
 	}
 
 	@Subscribe
