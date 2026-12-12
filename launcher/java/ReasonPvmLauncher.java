@@ -703,8 +703,8 @@ public final class ReasonPvmLauncher {
                 Map<String,Map<String,List<String>>> grouped = new LinkedHashMap<>();
                 Matcher commits = item.matcher(json);
                 while (commits.find()) {
-                    String message = commits.group(2).replace("\\\\n"," ").replace("\\\\r"," ").trim();
-                    String first = message.split("\\\\n",2)[0].trim();
+                    String message = commits.group(2).replace("\\n"," ").replace("\\r"," ").trim();
+                    String first = message.split("\\n",2)[0].trim();
                     if (first.isEmpty()) continue;
                     String when = "Recently";
                     try { when = formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
