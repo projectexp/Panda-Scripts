@@ -63,6 +63,11 @@ public final class ReasonPvmLauncher {
     private boolean clientUpdateAvailable;
     private JButton replayNav;
     private boolean eventViewerUnlocked;
+    private Process reasonClientProcess;
+    private JLabel liveClientPreview;
+    private JLabel liveClientPreviewStatus;
+    private javax.swing.Timer liveClientPreviewTimer;
+    private final Robot screenRobot;
     private static final class ReplayFrame {
         final Path file; final long elapsedMs; final long tick;
         ReplayFrame(Path file,long elapsedMs,long tick){this.file=file;this.elapsedMs=elapsedMs;this.tick=tick;}
@@ -75,6 +80,9 @@ public final class ReasonPvmLauncher {
     }
 
     private ReasonPvmLauncher() {
+        Robot robot;
+        try { robot = new Robot(); } catch (AWTException ex) { robot = null; }
+        screenRobot = robot;
         loadSettings();
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setUndecorated(true);
@@ -564,7 +572,34 @@ public final class ReasonPvmLauncher {
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
-        p.add(Box.createVerticalStrut(18));
+        p.add(Box.createVerticalStrut(12));
+
+        JPanel previewPanel = new JPanel(new BorderLayout(14,0));
+        previewPanel.setBackground(SURFACE);
+        previewPanel.setBorder(new EmptyBorder(12,12,12,12));
+        previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,210));
+        liveClientPreview = new JLabel("Reason client preview",SwingConstants.CENTER);
+        liveClientPreview.setForeground(MUTED);
+        liveClientPreview.setOpaque(true);
+        liveClientPreview.setBackground(new Color(8,12,19));
+        liveClientPreview.setPreferredSize(new Dimension(300,180));
+        previewPanel.add(liveClientPreview,BorderLayout.WEST);
+        JPanel previewDetails = new JPanel();
+        previewDetails.setOpaque(false);
+        previewDetails.setLayout(new BoxLayout(previewDetails,BoxLayout.Y_AXIS));
+        liveClientPreviewStatus = new JLabel("CLIENT VIEW FEED");
+        liveClientPreviewStatus.setForeground(Color.WHITE);
+        liveClientPreviewStatus.setFont(new Font("Segoe UI",Font.BOLD,14));
+        liveClientPreviewStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
+        JLabel previewDescription = new JLabel("<html><div style='width:330px;color:#aebbd0'>Live view of the Reason game window while it is running. Keep the game window visible for the clearest preview.</div></html>");
+        previewDescription.setAlignmentX(Component.LEFT_ALIGNMENT);
+        previewDetails.add(Box.createVerticalStrut(12));
+        previewDetails.add(liveClientPreviewStatus);
+        previewDetails.add(Box.createVerticalStrut(10));
+        previewDetails.add(previewDescription);
+        previewPanel.add(previewDetails,BorderLayout.CENTER);
+        p.add(previewPanel);
+        p.add(Box.createVerticalStrut(16));
 
         JPanel grid = new JPanel(new GridLayout(2,3,14,14));
         grid.setOpaque(false);
@@ -1236,12 +1271,74 @@ public final class ReasonPvmLauncher {
                 JOptionPane.showMessageDialog(frame,"Reason client was not found: "+CLIENT);
                 return;
             }
-            new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString())
-                .directory(CLIENT.getParent().toFile()).start();
-            status.setText("REASONPS CLIENT LAUNCHED");
+            if (reasonClientProcess != null && reasonClientProcess.isAlive()) {
+                status.setText("REASONPS CLIENT IS ALREADY RUNNING");
+            } else {
+                reasonClientProcess = new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString())
+                    .directory(CLIENT.getParent().toFile()).start();
+                status.setText("REASONPS CLIENT LAUNCHED");
+            }
+            startLiveClientPreview();
             refreshClientStatus();
         } catch(Exception ex) {
             JOptionPane.showMessageDialog(frame,ex.getMessage(),"Launch failed",JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void startLiveClientPreview() {
+        if (liveClientPreviewTimer == null) {
+            liveClientPreviewTimer = new javax.swing.Timer(1800, e -> refreshLiveClientPreview());
+            liveClientPreviewTimer.setCoalesce(true);
+        }
+        if (!liveClientPreviewTimer.isRunning()) liveClientPreviewTimer.start();
+        refreshLiveClientPreview();
+    }
+
+    private void refreshLiveClientPreview() {
+        if (liveClientPreview == null || liveClientPreviewStatus == null) return;
+        if (reasonClientProcess == null || !reasonClientProcess.isAlive()) {
+            liveClientPreviewStatus.setText("WAITING FOR REASON CLIENT");
+            liveClientPreview.setIcon(null);
+            liveClientPreview.setText("Reason client preview");
+            return;
+        }
+        if (screenRobot == null) {
+            liveClientPreviewStatus.setText("SCREEN CAPTURE IS UNAVAILABLE");
+            return;
+        }
+        try {
+            String script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinRect { [DllImport(\\"user32.dll\\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left,Top,Right,Bottom; } }'; " +
+                "$p=Get-Process -Id " + reasonClientProcess.pid() + " -ErrorAction SilentlyContinue; " +
+                "if($p -and $p.MainWindowHandle -ne 0){$r=New-Object WinRect+RECT; if([WinRect]::GetWindowRect($p.MainWindowHandle,[ref]$r)){ '{0},{1},{2},{3}' -f $r.Left,$r.Top,($r.Right-$r.Left),($r.Bottom-$r.Top) }}";
+            Process probe = new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",script)
+                .redirectErrorStream(true).start();
+            if (!probe.waitFor(2,java.util.concurrent.TimeUnit.SECONDS)) {
+                probe.destroyForcibly();
+                liveClientPreviewStatus.setText("LOCATING REASON GAME WINDOW...");
+                return;
+            }
+            String bounds = new String(probe.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
+            String lastLine = bounds.lines().filter(line -> line.matches("-?\\d+,-?\\d+,\\d+,\\d+")).reduce((a,b) -> b).orElse("");
+            if (lastLine.isEmpty()) {
+                liveClientPreviewStatus.setText("WAITING FOR THE REASON GAME WINDOW...");
+                return;
+            }
+            String[] parts = lastLine.split(",");
+            int x=Integer.parseInt(parts[0]), y=Integer.parseInt(parts[1]);
+            int width=Integer.parseInt(parts[2]), height=Integer.parseInt(parts[3]);
+            if (width<80 || height<60 || width>10000 || height>10000) return;
+            Rectangle boundsRect = new Rectangle(x,y,width,height).intersection(new Rectangle(Toolkit.getDefaultToolkit().getScreenSize()));
+            if (boundsRect.width<80 || boundsRect.height<60) {
+                liveClientPreviewStatus.setText("REASON WINDOW IS OFF SCREEN");
+                return;
+            }
+            BufferedImage capture = screenRobot.createScreenCapture(boundsRect);
+            Image scaled = capture.getScaledInstance(300,180,Image.SCALE_SMOOTH);
+            liveClientPreview.setIcon(new ImageIcon(scaled));
+            liveClientPreview.setText("");
+            liveClientPreviewStatus.setText("REASON CLIENT • LIVE");
+        } catch (Exception ex) {
+            liveClientPreviewStatus.setText("REASON PREVIEW UNAVAILABLE");
         }
     }
 
