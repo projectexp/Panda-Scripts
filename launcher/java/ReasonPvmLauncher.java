@@ -457,7 +457,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"Argentavis-","ReasonPSTimeline-"};
+                String[] prefixes={"Argentavis-","P-Timeline-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
@@ -489,7 +489,7 @@ public final class ReasonPvmLauncher {
                     files.filter(f -> {
                         String name = f.getFileName().toString();
                         return name.startsWith("Argentavis-") && name.endsWith(".jar")
-                            || name.startsWith("ReasonPSTimeline-") && name.endsWith(".jar");
+                            || name.startsWith("P-Timeline-") && name.endsWith(".jar");
                     }).forEach(f->{
                         try { Files.deleteIfExists(f); } catch(IOException ignored) { }
                     });
@@ -528,7 +528,7 @@ public final class ReasonPvmLauncher {
             "com/reasonps/plugin/task/DodgeAttackTask.class",
             "com/reasonps/plugin/task/TaskManager.class"
         ));
-        requiredEntries.put("ReasonPSTimeline-", Arrays.asList(
+        requiredEntries.put("P-Timeline-", Arrays.asList(
             "com/reasonps/plugin/ReasonPSTimelinePlugin.class",
             "com/reasonps/plugin/ReasonPSTimelineConfig.class",
             "com/reasonps/plugin/TimelineRecorder.class"
