@@ -54,6 +54,29 @@ tasks.named('jar', Jar) {
     }
 }
 
+tasks.register('bandosJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'Bandos-Prayer'
+    archiveVersion = '1.2.0'
+    from sourceSets.main.output
+    include 'com/reasonps/bandos/**'
+    include 'META-INF/**'
+
+    doLast {
+        def required = [
+            'com/reasonps/bandos/BandosPlugin.class',
+            'com/reasonps/bandos/BandosTracker.class',
+            'com/reasonps/bandos/BandosTask.class',
+            'com/reasonps/bandos/BandosOverlay.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Bandos Prayer JAR is missing required classes: ${missing}")
+        }
+    }
+}
+
 tasks.register('timelineJar', Jar) {
     dependsOn tasks.named('classes')
     archiveBaseName = 'P-LiveDebugging'
