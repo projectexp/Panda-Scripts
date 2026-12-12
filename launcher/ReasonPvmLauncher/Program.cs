@@ -290,13 +290,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         emblem.Left = 570; emblem.Top = 42; emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         hero.Controls.Add(emblem);
         overviewPage.Controls.Add(hero);
-        overviewPage.Controls.Add(new Label { Text = "PANDA SCRIPTS • TOOLKIT", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
-        overviewPage.Controls.Add(new Label { Text = "Panda Scripts offers the following:", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        overviewPage.Controls.Add(new Label { Text = "FEATURES", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
+        overviewPage.Controls.Add(new Label { Text = "Included with the launcher", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("PVM PLUGINS", "Offered as helpers or full auto in most!", "AVAILABLE"),
-            ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
+            ("PVM PLUGINS", "Helper and automation options for supported bosses.", "AVAILABLE"),
+            ("LIVE DEBUGGING", "Record and review client activity.", "AVAILABLE"),
             ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
         };
@@ -313,12 +313,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var clientsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true, Visible = false };
         clientsPage.Controls.Add(new Label { Text = "CLIENT LIBRARY", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        clientsPage.Controls.Add(new Label { Text = "Browse the supported servers and open their official websites. Client artwork is displayed on each card.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        clientsPage.Controls.Add(new Label { Text = "Choose a client. Its official page and download details are shown here.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 210, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(14) };
         livePreviewPicture = new PictureBox { Left = 14, Top = 14, Width = 290, Height = 180, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
-        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "Client Live feed", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
+        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "Client preview", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
         previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
-        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "Live preview of your selected client.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "Preview for the selected client.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         clientsPage.Controls.Add(previewPanel);
         var clientGrid = new FlowLayoutPanel { Left = 0, Top = 278, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
@@ -336,7 +336,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         updatesPage.Controls.Add(new Label { Text = "WHAT'S NEW", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        updatesPage.Controls.Add(new Label { Text = "Latest Panda Scripts plugin updates and changes.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        updatesPage.Controls.Add(new Label { Text = "Recent launcher and plugin changes.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
         refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         updatesPage.Controls.Add(refreshNotes);
@@ -346,7 +346,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var replayPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         replayPage.Controls.Add(new Label { Text = "EVENT VIEWER", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        replayPage.Controls.Add(new Label { Text = "Enable [P] Timeline Recorder and start a recording. Developer Tools is optional; the recorder settings control the video overlays.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        replayPage.Controls.Add(new Label { Text = "Record a session with the [P] Timeline Recorder. Video overlays are controlled in the recorder settings.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
         replayPage.Controls.Add(replaySessionsList);
         replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(12, 15, 19), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
@@ -393,7 +393,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse What's New to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 112, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
+        settingsPage.Controls.Add(new Label { Text = "The launcher checks for updates to its own plugins.\nInstall / Uninstall Plugins only affects the Panda Scripts plugin set; other sideloaded plugins are not changed.\n\nSee What's New for a list of recent changes.", Left = 0, Top = 78, Width = 760, Height = 112, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
         var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
