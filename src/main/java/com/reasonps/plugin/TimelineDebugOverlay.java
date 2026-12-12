@@ -5,7 +5,6 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.util.List;
-import javax.inject.Inject;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
@@ -15,7 +14,6 @@ public final class TimelineDebugOverlay extends Overlay
     private final TimelineRecorder recorder;
     private final ReasonPSTimelineConfig config;
 
-    @Inject
     public TimelineDebugOverlay(TimelineRecorder recorder, ReasonPSTimelineConfig config)
     {
         this.recorder = recorder;
