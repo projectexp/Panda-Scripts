@@ -29,7 +29,7 @@ public final class ReasonPvmLauncher {
     private static final Color ACCENT = new Color(177,92,255);
 
     private static final String[][] CLIENTS = {
-        {"ReasonPS", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Reason PVM plugins."},
+        {"ReasonPS", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Panda Scripts plugins."},
         {"Ferox", "ferox.is", "https://ferox.is/download", "Explore the official Ferox client download."},
         {"Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Open the official Near Reality game page."},
         {"Orion", "orion.ps", "https://orion.ps/", "Explore the official Orion client and game."},
@@ -445,7 +445,7 @@ public final class ReasonPvmLauncher {
 
     private void updateAndLaunch() {
         if (!selectedClient.equals("ReasonPS")) {
-            status.setText("PLUGIN UPDATES ARE ONLY AVAILABLE FOR REASONPS");
+            status.setText("PLUGIN UPDATES ARE ONLY AVAILABLE FOR PANDA SCRIPTS");
             return;
         }
         updatePlay.setEnabled(false);
@@ -470,7 +470,7 @@ public final class ReasonPvmLauncher {
                 if(current) { publish("PLUGINS UP TO DATE  •  STARTING REASONPS"); SwingUtilities.invokeLater(ReasonPvmLauncher.this::launchClient); return null; }
                 if(setting("confirmUpdates",true)) {
                     int answer=JOptionPane.showConfirmDialog(frame,
-                        "Install Reason PVM updates?\n\n"+String.join("\n",assets.keySet()),
+                        "Install Panda Scripts updates?\n\n"+String.join("\n",assets.keySet()),
                         "Plugin updates available",JOptionPane.YES_NO_OPTION);
                     if(answer!=JOptionPane.YES_OPTION) { publish("UPDATE CANCELLED"); return null; }
                 }
