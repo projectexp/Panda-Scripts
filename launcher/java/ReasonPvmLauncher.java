@@ -293,18 +293,16 @@ public final class ReasonPvmLauncher {
         side.setPreferredSize(new Dimension(220,0));
         side.setBorder(new EmptyBorder(18,18,16,12));
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
-        JPanel brandRow = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
+        JPanel brandRow = new JPanel(new FlowLayout(FlowLayout.LEFT,0,0));
         brandRow.setOpaque(false);
         brandRow.setAlignmentX(Component.LEFT_ALIGNMENT);
         JLabel brandArtwork = new JLabel();
-        brandArtwork.setPreferredSize(new Dimension(42,42));
-        brandArtwork.setHorizontalAlignment(SwingConstants.CENTER);
-        JLabel brand = new JLabel("PANDA SCRIPTS");
-        brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("Segoe UI",Font.BOLD,15));
-        brandRow.add(brandArtwork); brandRow.add(brand);
+        brandArtwork.setPreferredSize(new Dimension(188,88));
+        brandArtwork.setHorizontalAlignment(SwingConstants.LEFT);
+        brandRow.add(brandArtwork);
         side.add(brandRow);
-        loadArtworkAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png", brandArtwork, 40, 40);
+        // Load the full combined artwork once, preserving its aspect ratio so neither the panda nor wordmark is clipped.
+        loadArtworkAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png", brandArtwork, 188, 88);
         side.add(Box.createVerticalStrut(22));
         side.add(nav("⌂   Home","overview"));
         side.add(nav("🎮   My Clients","clients"));
