@@ -68,6 +68,7 @@ public final class ReasonPvmLauncher {
     private Process reasonClientProcess;
     private JLabel liveClientPreview;
     private JLabel liveClientPreviewStatus;
+    private BufferedImage liveClientPreviewCapture;
     private javax.swing.Timer liveClientPreviewTimer;
     private javax.swing.Timer whatsNewRefreshTimer;
     private boolean livePreviewCaptureRunning;
@@ -594,7 +595,9 @@ public final class ReasonPvmLauncher {
         p.add(intro);
         p.add(Box.createVerticalStrut(12));
 
-        JPanel previewPanel = new JPanel(new BorderLayout(14,0));
+        // Keep the preview and its information column inside the available page width.
+        // The old fixed 520px preview + 330px details column exceeded the card's 780px width.
+        JPanel previewPanel = new JPanel(new BorderLayout(16,0));
         previewPanel.setBackground(SURFACE);
         previewPanel.setBorder(new EmptyBorder(12,12,12,12));
         previewPanel.setPreferredSize(new Dimension(780,316));
@@ -603,22 +606,24 @@ public final class ReasonPvmLauncher {
         liveClientPreview.setForeground(MUTED);
         liveClientPreview.setOpaque(true);
         liveClientPreview.setBackground(new Color(30,34,38));
-        liveClientPreview.setPreferredSize(new Dimension(520,292));
-        previewPanel.add(liveClientPreview,BorderLayout.WEST);
+        liveClientPreview.setPreferredSize(new Dimension(500,281));
+        liveClientPreview.setMinimumSize(new Dimension(240,135));
+        previewPanel.add(liveClientPreview,BorderLayout.CENTER);
         JPanel previewDetails = new JPanel();
         previewDetails.setOpaque(false);
+        previewDetails.setPreferredSize(new Dimension(190,0));
         previewDetails.setLayout(new BoxLayout(previewDetails,BoxLayout.Y_AXIS));
         liveClientPreviewStatus = new JLabel("CLIENT VIEW FEED");
         liveClientPreviewStatus.setForeground(Color.WHITE);
         liveClientPreviewStatus.setFont(new Font("Segoe UI",Font.BOLD,14));
         liveClientPreviewStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel previewDescription = new JLabel("<html><div style='width:330px;color:#aebbd0'>Live view of game window, Keep it open for cleanest view</div></html>");
+        JLabel previewDescription = new JLabel("<html><div style='width:180px;color:#aebbd0'>Live view of the game window. Keep the client open for the clearest preview.</div></html>");
         previewDescription.setAlignmentX(Component.LEFT_ALIGNMENT);
         previewDetails.add(Box.createVerticalStrut(12));
         previewDetails.add(liveClientPreviewStatus);
         previewDetails.add(Box.createVerticalStrut(10));
         previewDetails.add(previewDescription);
-        previewPanel.add(previewDetails,BorderLayout.CENTER);
+        previewPanel.add(previewDetails,BorderLayout.EAST);
         p.add(previewPanel);
         p.add(Box.createVerticalStrut(16));
 
@@ -1408,7 +1413,14 @@ public final class ReasonPvmLauncher {
                 try {
                     BufferedImage capture = get();
                     if (capture == null) { liveClientPreviewStatus.setText("WAITING FOR THE GAME WINDOW..."); return; }
-                    Image scaled = capture.getScaledInstance(520,292,Image.SCALE_SMOOTH);
+                    liveClientPreviewCapture = capture;
+                    int targetWidth = Math.max(1, liveClientPreview.getWidth());
+                    int targetHeight = Math.max(1, liveClientPreview.getHeight());
+                    double scale = Math.min((double) targetWidth / capture.getWidth(),
+                        (double) targetHeight / capture.getHeight());
+                    int scaledWidth = Math.max(1, (int) Math.round(capture.getWidth() * scale));
+                    int scaledHeight = Math.max(1, (int) Math.round(capture.getHeight() * scale));
+                    Image scaled = capture.getScaledInstance(scaledWidth,scaledHeight,Image.SCALE_SMOOTH);
                     liveClientPreview.setIcon(new ImageIcon(scaled));
                     liveClientPreview.setText("");
                     liveClientPreviewStatus.setText("GAME WINDOW • LIVE");
