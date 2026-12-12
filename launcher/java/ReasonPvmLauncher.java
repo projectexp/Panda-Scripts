@@ -77,6 +77,7 @@ public final class ReasonPvmLauncher {
     private ReasonPvmLauncher() {
         loadSettings();
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        frame.setUndecorated(true);
         loadWindowIconAsync();
         frame.setMinimumSize(new Dimension(980, 700));
         frame.setSize(1120, 780);
@@ -127,7 +128,7 @@ public final class ReasonPvmLauncher {
 
                 final int[] choice = {JOptionPane.NO_OPTION};
                 SwingUtilities.invokeAndWait(() -> choice[0] = JOptionPane.showConfirmDialog(frame,
-                    "A Panda Scripts launcher update is available (" + tag + ").\nInstall it and restart the launcher now?",
+                    "A new launcher update is available.\nInstall and restart now?",
                     "Launcher update available", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE));
                 if (choice[0] != JOptionPane.YES_OPTION) {
                     publish("LAUNCHER UPDATE AVAILABLE  •  SKIPPED");
@@ -206,6 +207,7 @@ public final class ReasonPvmLauncher {
     private void buildUi() {
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(BACKGROUND);
+        root.add(buildWindowBar(), BorderLayout.NORTH);
         JPanel side = new JPanel();
         side.setBackground(new Color(14,21,34));
         side.setPreferredSize(new Dimension(238,0));
@@ -222,7 +224,7 @@ public final class ReasonPvmLauncher {
         brandArtwork.setAlignmentX(Component.LEFT_ALIGNMENT);
         brandArtwork.setHorizontalAlignment(SwingConstants.CENTER);
         side.add(brandArtwork);
-        loadArtworkAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png", brandArtwork, 176, 116);
+        loadArtworkAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png", brandArtwork, 176, 116);
         side.add(Box.createVerticalStrut(16));
         side.add(nav("⌂   Home","overview"));
         side.add(nav("🎮   My Clients","clients"));
@@ -264,12 +266,7 @@ public final class ReasonPvmLauncher {
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
         p.add(Box.createVerticalStrut(12));
-        JButton refresh = button("REFRESH",new Color(38,52,73),Color.WHITE);
-        refresh.setAlignmentX(Component.LEFT_ALIGNMENT);
-        refresh.addActionListener(e -> loadUpdateNotesAsync());
-        p.add(refresh);
-        p.add(Box.createVerticalStrut(12));
-        updateNotes = new JTextArea("Select Refresh to load the latest changes.");
+        updateNotes = new JTextArea("Loading recent changes…");
         updateNotes.setEditable(false);
         updateNotes.setLineWrap(true);
         updateNotes.setWrapStyleWord(true);
@@ -284,6 +281,7 @@ public final class ReasonPvmLauncher {
         p.add(scroll);
         p.add(Box.createVerticalGlue());
         loadUpdateNotesAsync();
+        new javax.swing.Timer(300000, e -> loadUpdateNotesAsync()).start();
         return p;
     }
 
@@ -445,7 +443,7 @@ public final class ReasonPvmLauncher {
             tile.setLayout(new BoxLayout(tile,BoxLayout.Y_AXIS));
             JLabel symbol = new JLabel("◆");
             symbol.setForeground(ACCENT);
-            symbol.setFont(new Font("Segoe UI",Font.BOLD,13));
+            symbol.setFont(new Font("Segoe UI Symbol",Font.BOLD,13));
             symbol.setAlignmentX(Component.LEFT_ALIGNMENT);
             JLabel title = new JLabel(feature[0]);
             title.setForeground(Color.WHITE);
@@ -519,7 +517,7 @@ public final class ReasonPvmLauncher {
         top.setOpaque(false);
         JLabel icon = new JLabel("●");
         icon.setForeground(ACCENT);
-        icon.setFont(new Font("Segoe UI",Font.BOLD,26));
+        icon.setFont(new Font("Segoe UI Emoji",Font.BOLD,26));
         icon.setPreferredSize(new Dimension(42,42));
         iconLabels.put(name,icon);
         JLabel title = new JLabel(name);
@@ -742,19 +740,12 @@ public final class ReasonPvmLauncher {
                 if (response.statusCode() < 200 || response.statusCode() >= 300)
                     throw new IOException("GitHub returned HTTP " + response.statusCode());
                 String json = response.body();
-                String tag = valueOr(jsonString(json,"tag_name"),"Latest release");
                 String body = jsonString(json,"body");
-                String published = jsonString(json,"published_at");
-                String when = "LATEST RELEASE  •  " + tag;
-                if (published != null) {
-                    try { when = java.time.OffsetDateTime.parse(published).toLocalDate().toString() + "  •  " + tag; }
-                    catch (Exception ignored) { }
-                }
                 Map<String,List<String>> grouped = new LinkedHashMap<>();
                 if (body != null) {
-                    for (String raw : body.replace("\\r","").split("\\n")) {
+                    for (String raw : body.replace("\r","").split("\n")) {
                         String line = raw.trim().replaceFirst("^[-*]\\s*","");
-                        if (line.isEmpty() || line.startsWith("#") || line.toLowerCase(Locale.ROOT).contains("source commit")) continue;
+                        if (line.isEmpty() || line.startsWith("#") || line.toLowerCase(Locale.ROOT).contains("source commit") || line.toLowerCase(Locale.ROOT).matches(".*reason[- ]pvm[- ]build[- ]?\\d+.*") || line.toLowerCase(Locale.ROOT).startsWith("published:")) continue;
                         String lower = line.toLowerCase(Locale.ROOT);
                         String category = lower.contains("timeline") || lower.contains("recorder") || lower.contains("replay") ? "Timeline Recorder" :
                             lower.contains("debug") || lower.contains("projectile") || lower.contains("developer") ? "Developer Tools" :
@@ -763,7 +754,7 @@ public final class ReasonPvmLauncher {
                         grouped.computeIfAbsent(category,k->new ArrayList<>()).add(line);
                     }
                 }
-                StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\\n").append(when).append("\\n\\n");
+                StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\n\n");
                 if (grouped.isEmpty()) out.append("No detailed release notes were published for this build.");
                 for (Map.Entry<String,List<String>> section : grouped.entrySet()) {
                     out.append(section.getKey()).append("\\n");
