@@ -385,7 +385,7 @@ public final class ReasonPvmLauncher {
         replaySessions.setVisibleRowCount(14);
         replaySessions.addListSelectionListener(e -> { if(!e.getValueIsAdjusting()) loadSelectedReplay(); });
         JScrollPane sessionsScroll = new JScrollPane(replaySessions);
-        sessionsScroll.setPreferredSize(new Dimension(210,360));
+        sessionsScroll.setPreferredSize(new Dimension(220,460));
         body.add(sessionsScroll,BorderLayout.WEST);
         JPanel viewer = new JPanel();
         viewer.setOpaque(false);
@@ -394,16 +394,18 @@ public final class ReasonPvmLauncher {
         replayPreview.setOpaque(true);
         replayPreview.setBackground(new Color(30,34,38));
         replayPreview.setForeground(MUTED);
-        replayPreview.setPreferredSize(new Dimension(500,300));
-        replayPreview.setMaximumSize(new Dimension(Integer.MAX_VALUE,300));
+        replayPreview.setPreferredSize(new Dimension(540,340));
+        replayPreview.setMaximumSize(new Dimension(Integer.MAX_VALUE,340));
         replayPreview.setAlignmentX(Component.LEFT_ALIGNMENT);
         viewer.add(replayPreview);
         replayInfo = new JLabel("No recording selected");
         replayInfo.setForeground(MUTED);
-        replayInfo.setBorder(new EmptyBorder(8,0,8,0));
+        replayInfo.setBorder(new EmptyBorder(4,0,4,0));
+        replayInfo.setPreferredSize(new Dimension(540,24));
         viewer.add(replayInfo);
         replaySlider = new JSlider(0,0,0);
         replaySlider.setEnabled(false);
+        replaySlider.setPreferredSize(new Dimension(548,42));
         replaySlider.addChangeListener(e -> { if(!replaySlider.getValueIsAdjusting()) showReplayFrame(); });
         replaySlider.setAlignmentX(Component.LEFT_ALIGNMENT);
         viewer.add(replaySlider);
@@ -430,7 +432,7 @@ public final class ReasonPvmLauncher {
             BorderFactory.createLineBorder(new Color(57,62,67)), "TICK EVENTS",
             javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
             new Font("Segoe UI",Font.BOLD,11), new Color(145,151,157)));
-        eventsScroll.setPreferredSize(new Dimension(500,180));
+        eventsScroll.setPreferredSize(new Dimension(540,100));
         viewer.add(eventsScroll);
         body.add(viewer,BorderLayout.CENTER);
         p.add(body);
@@ -595,7 +597,7 @@ public final class ReasonPvmLauncher {
         liveClientPreviewStatus.setForeground(Color.WHITE);
         liveClientPreviewStatus.setFont(new Font("Segoe UI",Font.BOLD,14));
         liveClientPreviewStatus.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel previewDescription = new JLabel("<html><div style='width:330px;color:#aebbd0'>Live view of the Reason game window while it is running. Keep the game window visible for the clearest preview.</div></html>");
+        JLabel previewDescription = new JLabel("<html><div style='width:330px;color:#aebbd0'>Live view of game window, Keep it open for cleanest view</div></html>");
         previewDescription.setAlignmentX(Component.LEFT_ALIGNMENT);
         previewDetails.add(Box.createVerticalStrut(12));
         previewDetails.add(liveClientPreviewStatus);
@@ -1305,7 +1307,7 @@ public final class ReasonPvmLauncher {
 
     private void startLiveClientPreview() {
         if (liveClientPreviewTimer == null) {
-            liveClientPreviewTimer = new javax.swing.Timer(1800, e -> refreshLiveClientPreview());
+            liveClientPreviewTimer = new javax.swing.Timer(1800, e -> { if (frame.getState() != Frame.ICONIFIED) refreshLiveClientPreview(); });
             liveClientPreviewTimer.setCoalesce(true);
         }
         if (!liveClientPreviewTimer.isRunning()) liveClientPreviewTimer.start();
@@ -1314,8 +1316,8 @@ public final class ReasonPvmLauncher {
 
     private void refreshLiveClientPreview() {
         if (liveClientPreview == null || liveClientPreviewStatus == null || reasonClientProcess == null || !reasonClientProcess.isAlive()) {
-            if (liveClientPreviewStatus != null) liveClientPreviewStatus.setText("WAITING FOR REASON CLIENT");
-            if (liveClientPreview != null) { liveClientPreview.setIcon(null); liveClientPreview.setText("Reason client preview"); }
+            if (liveClientPreviewStatus != null) liveClientPreviewStatus.setText("WAITING FOR GAME WINDOW");
+            if (liveClientPreview != null) { liveClientPreview.setIcon(null); liveClientPreview.setText("Game window preview"); }
             return;
         }
         if (screenRobot == null) { liveClientPreviewStatus.setText("SCREEN CAPTURE IS UNAVAILABLE"); return; }
@@ -1344,13 +1346,13 @@ public final class ReasonPvmLauncher {
                 livePreviewCaptureRunning = false;
                 try {
                     BufferedImage capture = get();
-                    if (capture == null) { liveClientPreviewStatus.setText("WAITING FOR THE REASON GAME WINDOW..."); return; }
+                    if (capture == null) { liveClientPreviewStatus.setText("WAITING FOR THE GAME WINDOW..."); return; }
                     Image scaled = capture.getScaledInstance(520,292,Image.SCALE_SMOOTH);
                     liveClientPreview.setIcon(new ImageIcon(scaled));
                     liveClientPreview.setText("");
-                    liveClientPreviewStatus.setText("REASON CLIENT • LIVE");
+                    liveClientPreviewStatus.setText("GAME WINDOW • LIVE");
                 } catch (Exception ex) {
-                    liveClientPreviewStatus.setText("REASON PREVIEW UNAVAILABLE");
+                    liveClientPreviewStatus.setText("GAME WINDOW PREVIEW UNAVAILABLE");
                 }
             }
         }.execute();
