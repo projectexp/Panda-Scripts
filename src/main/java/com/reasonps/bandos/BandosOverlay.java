@@ -55,11 +55,10 @@ final class BandosOverlay extends Overlay {
         try {
             if (config.prayerOverlay()) drawPrayerTimer(g);
             List<BandosTask.NpcDraw> draws = task.getDraws();
-            if (config.hitSquaresColor().getAlpha() > 0) {
-                for (BandosTask.NpcDraw d : draws) {
-                    Polygon hull = footprint(d.npc);
-                    if (hull != null) paintFootprint(g, hull, config.hitSquaresColor(), d.view.countdown == 1);
-                }
+            // Tile outlines are integral to the NPC overlay and share the attack-tick accent colours.
+            for (BandosTask.NpcDraw d : draws) {
+                Polygon hull = footprint(d.npc);
+                if (hull != null) paintFootprint(g, hull, accent(d.view.id), d.view.countdown == 1);
             }
             if (config.showAttackTicks()) {
                 Font f = original.deriveFont(config.fontStyle().awt(), (float) config.fontSize());
