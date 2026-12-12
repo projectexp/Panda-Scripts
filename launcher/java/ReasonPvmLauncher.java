@@ -54,7 +54,9 @@ public final class ReasonPvmLauncher {
     private JList<String> replaySessions;
     private JLabel replayPreview;
     private JLabel replayInfo;
+    private JTextArea replayEvents;
     private JSlider replaySlider;
+    private final Map<Long,List<String>> replayTickDetails = new LinkedHashMap<>();
     private javax.swing.Timer replayTimer;
     private final java.util.List<ReplayFrame> replayFrames = new ArrayList<>();
     private Path activeReplayFolder;
@@ -206,6 +208,21 @@ public final class ReasonPvmLauncher {
         openVideo.addActionListener(e -> openReplayVideo());
         controls.add(playReplay); controls.add(refresh); controls.add(openVideo);
         viewer.add(controls);
+        replayEvents = new JTextArea("Select a recording to inspect tick events.");
+        replayEvents.setEditable(false);
+        replayEvents.setLineWrap(true);
+        replayEvents.setWrapStyleWord(true);
+        replayEvents.setBackground(SURFACE);
+        replayEvents.setForeground(new Color(220,226,231));
+        replayEvents.setFont(new Font("Consolas",Font.PLAIN,12));
+        replayEvents.setBorder(new EmptyBorder(12,12,12,12));
+        JScrollPane eventsScroll = new JScrollPane(replayEvents);
+        eventsScroll.setBorder(BorderFactory.createTitledBorder(
+            BorderFactory.createLineBorder(new Color(54,65,82)), "TICK EVENTS",
+            javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
+            new Font("Segoe UI",Font.BOLD,11), new Color(215,177,255)));
+        eventsScroll.setPreferredSize(new Dimension(500,180));
+        viewer.add(eventsScroll);
         body.add(viewer,BorderLayout.CENTER);
         p.add(body);
         p.add(Box.createVerticalGlue());
@@ -609,16 +626,20 @@ public final class ReasonPvmLauncher {
         String name=replaySessions.getSelectedValue();
         Path folder=HOME.resolve("panda-scripts/recordings").resolve(name);
         if(!Files.isDirectory(folder)) return;
-        activeReplayFolder=folder; replayFrames.clear();
+        activeReplayFolder=folder; replayFrames.clear(); replayTickDetails.clear();
+        if(replayTimer!=null) replayTimer.stop();
+        replayEvents.setText("Loading recorded events...");
         try {
             Pattern pattern=Pattern.compile("\\"file\\"\\s*:\\s*\\"([^\\"]+)\\".*?\\"elapsedMs\\"\\s*:\\s*(\\d+).*?\\"tick\\"\\s*:\\s*(\\d+)");
             for(String line:Files.readAllLines(folder.resolve("video-index.jsonl"))) {
                 Matcher m=pattern.matcher(line);
                 if(m.find()) replayFrames.add(new ReplayFrame(folder.resolve(m.group(1)),Long.parseLong(m.group(2)),Long.parseLong(m.group(3))));
             }
+            loadReplayTimelineCache(folder);
             replaySlider.setMinimum(0); replaySlider.setMaximum(Math.max(0,replayFrames.size()-1)); replaySlider.setValue(0); replaySlider.setEnabled(!replayFrames.isEmpty());
+            replayInfo.setText(replayFrames.size()+" frames • "+name);
             showReplayFrame();
-        } catch(Exception ex) { replayInfo.setText("Could not read recording: "+ex.getMessage()); }
+        } catch(Exception ex) { replayInfo.setText("Could not read recording: "+ex.getMessage()); replayEvents.setText("Could not load timeline events."); }
     }
 
     private void showReplayFrame() {
@@ -631,7 +652,53 @@ public final class ReasonPvmLauncher {
             replayPreview.setIcon(new ImageIcon(fitImage(image,640,360)));
             replayPreview.setText("");
             replayInfo.setText("Frame "+(index+1)+"/"+replayFrames.size()+"  •  Tick "+frame.tick+"  •  "+String.format(Locale.ROOT,"%.1fs",frame.elapsedMs/1000.0));
+            loadReplayEventsForTick(frame.tick);
         } catch(Exception ex) { replayPreview.setIcon(null); replayPreview.setText("Frame unavailable"); replayInfo.setText(ex.getMessage()); }
+    }
+
+    private static String jsonString(String json,String key) {
+        Matcher m=Pattern.compile("\\\""+Pattern.quote(key)+"\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"").matcher(json);
+        return m.find()?m.group(1).replace("\\n"," ").replace("\\r"," ").replace("\\\\" ,"\\"):null;
+    }
+    private static long jsonLong(String json,String key,long fallback) {
+        Matcher m=Pattern.compile("\\\""+Pattern.quote(key)+"\\\"\\s*:\\s*(-?\\d+)").matcher(json);
+        try{return m.find()?Long.parseLong(m.group(1)):fallback;}catch(Exception ex){return fallback;}
+    }
+    private void loadReplayTimelineCache(Path folder) throws IOException {
+        Path path=folder.resolve("timeline.jsonl");
+        if(!Files.isRegularFile(path)) return;
+        for(String line:Files.readAllLines(path)) {
+            long tick=jsonLong(line,"tick",-1);
+            if(tick<0) continue;
+            List<String> details=replayTickDetails.computeIfAbsent(tick,k->new ArrayList<>());
+            String type=jsonString(line,"type");
+            if("event".equalsIgnoreCase(type)) {
+                String event=jsonString(line,"event");
+                String detail=jsonString(line,"detail");
+                details.add((event==null?"Event":event)+(detail==null||detail.isBlank()?"":": "+detail));
+            } else if("tick".equalsIgnoreCase(type)) {
+                Matcher player=Pattern.compile("\\\"player\\\"\\s*:\\s*\\{([^}]*)\\}").matcher(line);
+                if(player.find()) {
+                    String data=player.group(1);
+                    details.add("PLAYER  "+valueOr(jsonString(data,"name"),"Player")+"  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
+                }
+                Matcher npcs=Pattern.compile("\\\"npcs\\\"\\s*:\\s*\\[(.*?)\\]").matcher(line);
+                if(npcs.find()) {
+                    Matcher npc=Pattern.compile("\\{([^{}]*)\\}").matcher(npcs.group(1));
+                    while(npc.find()) {
+                        String data=npc.group(1);
+                        details.add("NPC  "+valueOr(jsonString(data,"name"),"NPC")+" [id "+jsonLong(data,"id",-1)+"]  •  "+jsonLong(data,"x",0)+","+jsonLong(data,"y",0)+"  •  animation "+jsonLong(data,"animation",-1));
+                    }
+                }
+            }
+        }
+    }
+    private static String valueOr(String value,String fallback) { return value==null||value.isBlank()?fallback:value; }
+    private void loadReplayEventsForTick(long tick) {
+        if(replayEvents==null) return;
+        List<String> details=replayTickDetails.get(tick);
+        replayEvents.setText(details==null||details.isEmpty()?"No recorded events for this tick.":String.join("\\n",details));
+        replayEvents.setCaretPosition(0);
     }
 
     private void toggleReplay() {
@@ -639,7 +706,10 @@ public final class ReasonPvmLauncher {
         if(replayTimer!=null&&replayTimer.isRunning()) { replayTimer.stop(); return; }
         replayTimer=new javax.swing.Timer(200,e->{
             if(replaySlider.getValue()>=replaySlider.getMaximum()) { replayTimer.stop(); return; }
-            replaySlider.setValue(replaySlider.getValue()+1);
+            int current=replaySlider.getValue();
+            long delay=Math.max(40,Math.min(2000,replayFrames.get(current+1).elapsedMs-replayFrames.get(current).elapsedMs));
+            replayTimer.setDelay((int)delay);
+            replaySlider.setValue(current+1);
         });
         replayTimer.start();
     }
