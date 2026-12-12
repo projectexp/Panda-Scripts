@@ -1,0 +1,37 @@
+name: Inspect GWD source archive
+
+on:
+  push:
+    branches:
+      - panda-scripts-testing
+    paths:
+      - 'src/main/java/com/reasonps/Gwd.zip'
+      - '.github/workflows/gwd-source-inspect.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Extract GWD source
+        run: |
+          test -f src/main/java/com/reasonps/Gwd.zip
+          mkdir -p /tmp/gwd-source
+          unzip -q src/main/java/com/reasonps/Gwd.zip -d /tmp/gwd-source
+          echo "Archive contents:"
+          find /tmp/gwd-source -maxdepth 6 -type f -print | sort
+          echo "Build files:"
+          find /tmp/gwd-source -type f \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'pom.xml' -o -name 'gradlew' \) -print
+
+      - name: Upload extracted source for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: gwd-extracted-source
+          path: /tmp/gwd-source/
+          if-no-files-found: error
+          retention-days: 7
