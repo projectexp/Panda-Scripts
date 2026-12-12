@@ -68,6 +68,7 @@ public final class ReasonPvmLauncher {
     private JLabel liveClientPreview;
     private JLabel liveClientPreviewStatus;
     private javax.swing.Timer liveClientPreviewTimer;
+    private javax.swing.Timer whatsNewRefreshTimer;
     private boolean livePreviewCaptureRunning;
     private final Robot screenRobot;
     private static final class ReplayFrame {
@@ -100,6 +101,9 @@ public final class ReasonPvmLauncher {
         frame.addWindowListener(new java.awt.event.WindowAdapter() {
             @Override public void windowOpened(java.awt.event.WindowEvent e) {
                 checkLauncherUpdateAsync();
+                loadUpdateNotesAsync();
+                whatsNewRefreshTimer = new javax.swing.Timer(300000, event -> loadUpdateNotesAsync());
+                whatsNewRefreshTimer.start();
             }
         });
     }
@@ -325,9 +329,8 @@ public final class ReasonPvmLauncher {
         header.setBackground(BACKGROUND);
         header.setPreferredSize(new Dimension(0,74));
         header.setBorder(new EmptyBorder(12,36,12,36));
-        JLabel headerTitle = new JLabel("PANDA SCRIPTS");
-        headerTitle.setForeground(Color.WHITE);
-        headerTitle.setFont(new Font("Segoe UI",Font.BOLD,20));
+        // Sidebar brand carries the Panda Scripts logo and wordmark; avoid duplicating it in the page header.
+        JLabel headerTitle = new JLabel("");
         header.add(headerTitle,BorderLayout.WEST);
         main.add(header,BorderLayout.NORTH);
         main.add(pages,BorderLayout.CENTER);
@@ -581,7 +584,7 @@ public final class ReasonPvmLauncher {
         previewPanel.setBorder(new EmptyBorder(12,12,12,12));
         previewPanel.setPreferredSize(new Dimension(780,170));
         previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,170));
-        liveClientPreview = new JLabel("Reason client preview",SwingConstants.CENTER);
+        liveClientPreview = new JLabel("Client View Feed",SwingConstants.CENTER);
         liveClientPreview.setForeground(MUTED);
         liveClientPreview.setOpaque(true);
         liveClientPreview.setBackground(new Color(8,12,19));
