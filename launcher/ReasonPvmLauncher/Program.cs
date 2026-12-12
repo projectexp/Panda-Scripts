@@ -52,6 +52,8 @@ internal sealed class LauncherForm : Form
     private string? lastPromptedLauncherTag;
     private bool checkingLauncherUpdate;
     private readonly System.Windows.Forms.Timer launcherUpdateTimer = new() { Interval = 300000 };
+    private readonly System.Windows.Forms.Timer whatsNewRefreshTimer = new() { Interval = 300000 };
+    private bool loadingWhatsNew;
     private TextBox? updateNotesTextBox;
     private Label? selectedClientLabel;
     private PictureBox? livePreviewPicture;
@@ -104,8 +106,8 @@ internal sealed class LauncherForm : Form
         BuildInterface();
         RefreshPluginButtonState();
         launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
-        FormClosed += (_, _) => launcherUpdateTimer.Stop();
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        FormClosed += (_, _) => { launcherUpdateTimer.Stop(); whatsNewRefreshTimer.Stop(); };
     }
 
     private async Task CheckForLauncherUpdateAsync()
@@ -248,11 +250,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void BuildInterface()
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(15, 21, 34), Padding = new Padding(22, 24, 20, 20) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
-        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 16, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
-        var mark = new Panel { Left = 0, Top = 38, Width = 194, Height = 126, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
+        var brandTitle = new Label { Text = "PANDA SCRIPTS", Left = 68, Top = 12, Width = 150, Height = 28, Font = new Font("Segoe UI Black", 13, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246), TextAlign = ContentAlignment.MiddleLeft };
+        var mark = new Panel { Left = 0, Top = 4, Width = 60, Height = 60, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
-        brand.Controls.Add(mark);
+        brand.Controls.Add(mark); brand.Controls.Add(brandTitle);
+        var wordmark = new PictureBox { Left = 68, Top = 42, Width = 126, Height = 48, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+        brand.Controls.Add(wordmark);
         sidebar.Controls.Add(brand);
 
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
@@ -265,8 +269,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         sidebar.Controls.Add(nav);
 
         var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
-        var header = new Panel { Dock = DockStyle.Top, Height = 74 };
-        header.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 20, FontStyle.Bold) });
+        var header = new Panel { Dock = DockStyle.Top, Height = 48 };
         var pageHost = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor };
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
         selectedClientFooterIcon = new PictureBox { Left = 0, Top = 5, Width = 24, Height = 24, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
@@ -314,13 +317,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var clientsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true, Visible = false };
         clientsPage.Controls.Add(new Label { Text = "CLIENT LIBRARY", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         clientsPage.Controls.Add(new Label { Text = "Choose a client. Its official page and download details are shown here.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
-        var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 210, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(14) };
-        livePreviewPicture = new PictureBox { Left = 14, Top = 14, Width = 290, Height = 180, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
-        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "Client preview", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
+        var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 170, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(12) };
+        livePreviewPicture = new PictureBox { Left = 12, Top = 12, Width = 260, Height = 146, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
+        previewStatusLabel = new Label { Left = 286, Top = 18, Width = 440, Height = 28, Text = "Client View Feed", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
         previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
-        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "Preview for the selected client.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        previewPanel.Controls.Add(new Label { Left = 286, Top = 52, Width = 440, Height = 70, Text = "Live view of the Reason game window. Keep it visible for the clearest feed.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         clientsPage.Controls.Add(previewPanel);
-        var clientGrid = new FlowLayoutPanel { Left = 0, Top = 278, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
+        var clientGrid = new FlowLayoutPanel { Left = 0, Top = 238, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
         {
             ("Reason", "reasonps.com", "https://reasonps.com/", "Your configured client"),
@@ -561,7 +564,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var bytes = await http.GetByteArrayAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png");
             using var stream = new MemoryStream(bytes);
             using var decoded = Image.FromStream(stream);
-            var picture = FindControl<PictureBox>(this, p => p.Width == 194 && p.Height == 72);
+            var picture = FindControl<PictureBox>(this, p => p.Width == 126 && p.Height == 48);
             if (picture is not null) picture.Image = new Bitmap(decoded);
         }
         catch (Exception ex) { Debug.WriteLine("Transparent Panda Scripts artwork load failed: " + ex.Message); }
@@ -1110,8 +1113,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private async Task LoadUpdateNotesIntoPageAsync()
     {
-        if (updateNotesTextBox is null || IsDisposed) return;
-        updateNotesTextBox.Text = "Loading recent Panda Scripts changes...";
+        if (updateNotesTextBox is null || IsDisposed || loadingWhatsNew) return;
+        loadingWhatsNew = true;
+        if (string.IsNullOrWhiteSpace(updateNotesTextBox.Text) || updateNotesTextBox.Text.StartsWith("Select What's New", StringComparison.OrdinalIgnoreCase)) updateNotesTextBox.Text = "Loading recent Panda Scripts changes...";
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
@@ -1125,14 +1129,15 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var notes = root.TryGetProperty("body", out var bodyValue) ? bodyValue.GetString() ?? "" : "";
             var published = root.TryGetProperty("published_at", out var publishedValue) ? publishedValue.GetString() : null;
             updateNotesTextBox.Text = FormatReleaseNotes(notes, tag, published);
-            SetStatus("WHAT'S NEW UPDATED  •  " + tag);
+            SetStatus("WHAT'S NEW UPDATED");
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts release notes. Check your connection and select Refresh to try again.\\r\\n\\r\\n" + ex.Message;
-            SetStatus("GITHUB RELEASE NOTES UNAVAILABLE");
+            if (string.IsNullOrWhiteSpace(updateNotesTextBox.Text) || updateNotesTextBox.Text.StartsWith("Loading recent", StringComparison.OrdinalIgnoreCase)) updateNotesTextBox.Text = "What's New is temporarily unavailable. It will retry automatically in 5 minutes.\r\n\r\n" + ex.Message;
+            SetStatus("WHAT'S NEW REFRESH FAILED • WILL RETRY");
             Debug.WriteLine("Could not load GitHub release notes: " + ex);
         }
+        finally { loadingWhatsNew = false; }
     }
 
     private static string FormatTimeAgo(TimeSpan age)
@@ -1171,8 +1176,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var output = new List<string>
         {
-            "LATEST RELEASE  •  " + tag,
-            string.IsNullOrWhiteSpace(published) ? "" : "Published: " + published,
+            "LATEST CHANGES",
             "",
             "FEATURES ADDED / CHANGED",
             "Changes are grouped by plugin. Commit identifiers are hidden."
