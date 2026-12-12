@@ -19,7 +19,7 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private const string ReleasesApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases?per_page=10";
+    private const string CommitsApi = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=reason-pvm-tornado-dodge&per_page=20";
     private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
     private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
     private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
@@ -64,11 +64,7 @@ internal sealed class LauncherForm : Form
     private Panel? brandMark;
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly Dictionary<string, Panel> clientCards = new();
-    private readonly ProgressBar progress = new()
-    {
-        Style = ProgressBarStyle.Continuous, Minimum = 0, Maximum = 100, Value = 0,
-        Visible = false, Width = 650, Height = 7
-    };
+    private readonly ModernProgressBar progress = new() { Minimum = 0, Maximum = 100, Value = 0, Visible = false, Width = 650, Height = 8 };
     private readonly Label progressPercentLabel = new()
     {
         Text = "0%", AutoSize = false, Width = 48, Height = 20,
@@ -102,7 +98,7 @@ internal sealed class LauncherForm : Form
         BuildInterface();
         RefreshPluginButtonState();
         launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
         FormClosed += (_, _) => launcherUpdateTimer.Stop();
     }
 
@@ -248,15 +244,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
         brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 17, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
-        brand.Controls.Add(new Label { Text = "QOL AND MUCH MORE", Left = 1, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 8f, FontStyle.Regular), ForeColor = AccentColor, BackColor = Color.Transparent });
-        var mark = new Panel { Left = 0, Top = 48, Width = 194, Height = 112, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
+        var mark = new Panel { Left = 0, Top = 38, Width = 194, Height = 126, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
         sidebar.Controls.Add(brand);
 
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
-        var overviewNav = NavButton("⌂   Overview", true);
-        var clientsNav = NavButton("▦   My Clients", false);
+        var overviewNav = NavButton("⌂   Home", true);
+        var clientsNav = NavButton("🎮   My Clients", false);
         var updatesNav = NavButton("↻   What's New", false);
         var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
@@ -265,7 +260,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
         var header = new Panel { Dock = DockStyle.Top, Height = 74 };
-        header.Controls.Add(new Label { Text = "Select a client below", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 18, FontStyle.Bold) });
+        header.Controls.Add(new Label { Text = "Welcome to Panda Scripts", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 18, FontStyle.Bold) });
         var pageHost = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor };
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = Color.Transparent };
         statusLabel.Left = 0; statusLabel.Top = 0; statusLabel.Width = 700; statusLabel.Height = 25;
@@ -453,7 +448,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(52, 61, 69) : Color.Transparent;
                 item.Item1.ForeColor = item.Item2 == page ? Color.FromArgb(220, 227, 232) : MutedColor;
             }
-            if (page == updatesPage && updateNotesTextBox?.Text.StartsWith("Select Update") == true)
+            if (page == updatesPage)
                 _ = LoadUpdateNotesIntoPageAsync();
             if (page == clientsPage) UpdateClientPreview();
             if (page == replayPage) LoadReplaySessions();
@@ -1099,34 +1094,56 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private async Task LoadUpdateNotesIntoPageAsync()
     {
-        if (updateNotesTextBox is null) return;
-        updateNotesTextBox.Text = "Loading recent Panda Scripts updates...";
+        if (updateNotesTextBox is null || IsDisposed) return;
+        updateNotesTextBox.Text = "Checking the Panda Scripts GitHub repository for recent changes...";
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/5.0");
-            using var response = await http.GetAsync(ReleasesApi);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/3.0");
+            http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            using var response = await http.GetAsync(CommitsApi);
             response.EnsureSuccessStatusCode();
-            using var releases = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            var output = new List<string>();
-            foreach (var release in releases.RootElement.EnumerateArray())
+            using var commits = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var output = new List<string>
             {
-                var tag = release.TryGetProperty("tag_name", out var tagValue) ? tagValue.GetString() : null;
-                var published = release.TryGetProperty("published_at", out var dateValue) ? dateValue.GetString() : null;
-                var notes = release.TryGetProperty("body", out var bodyValue) ? bodyValue.GetString() : "";
-                if (output.Count > 0) { output.Add(""); output.Add(new string('─', 52)); output.Add(""); }
-                output.Add(FormatReleaseNotes(notes ?? "", tag ?? "Release", published));
+                "LATEST GITHUB UPDATES",
+                "Live commit history from projectexp/Argentavis • reason-pvm-tornado-dodge",
+                ""
+            };
+            int count = 0;
+            foreach (var item in commits.RootElement.EnumerateArray())
+            {
+                if (!item.TryGetProperty("commit", out var commit)) continue;
+                var message = commit.TryGetProperty("message", out var messageValue) ? messageValue.GetString() : null;
+                if (string.IsNullOrWhiteSpace(message)) continue;
+                var firstLine = message.Replace("\r", "").Split('\n')[0].Trim();
+                var date = "";
+                if (commit.TryGetProperty("author", out var authorInfo) &&
+                    authorInfo.TryGetProperty("date", out var dateValue) &&
+                    DateTimeOffset.TryParse(dateValue.GetString(), out var parsedDate))
+                    date = parsedDate.ToLocalTime().ToString("dd MMM yyyy • HH:mm");
+                var authorName = commit.TryGetProperty("author", out var githubAuthor) &&
+                    githubAuthor.ValueKind == JsonValueKind.Object &&
+                    githubAuthor.TryGetProperty("login", out var loginValue)
+                    ? loginValue.GetString() : null;
+                if (string.IsNullOrWhiteSpace(authorName) &&
+                    commit.TryGetProperty("committer", out var committer) &&
+                    committer.TryGetProperty("name", out var committerName))
+                    authorName = committerName.GetString();
+                output.Add(firstLine);
+                output.Add(string.Join("   •   ", new[] { date, string.IsNullOrWhiteSpace(authorName) ? "Contributor" : authorName }.Where(x => !string.IsNullOrWhiteSpace(x))));
+                output.Add("");
+                count++;
             }
-            updateNotesTextBox.Text = output.Count > 0
-                ? string.Join(Environment.NewLine, output)
-                : "No published releases were found yet.";
-            SetStatus("");
+            if (count == 0) output.Add("No commits were returned for this branch.");
+            updateNotesTextBox.Text = string.Join(Environment.NewLine, output);
+            SetStatus("WHAT'S NEW UPDATED  •  " + count + " RECENT COMMITS");
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "Recent update notes could not be loaded. Check your internet connection and try Refresh.";
-            SetStatus("UPDATE NOTES UNAVAILABLE");
-            Debug.WriteLine("Could not load update notes: " + ex);
+            updateNotesTextBox.Text = "Couldn't load the latest GitHub changes. Check your connection and select Refresh to try again.\r\n\r\n" + ex.Message;
+            SetStatus("GITHUB UPDATE HISTORY UNAVAILABLE");
+            Debug.WriteLine("Could not load GitHub commit history: " + ex);
         }
     }
 
@@ -1353,6 +1370,56 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     }
 
     private void SetStatus(string message) => statusLabel.Text = message;
+}
+
+internal sealed class ModernProgressBar : Control
+{
+    private int value;
+    public int Minimum { get; set; } = 0;
+    public int Maximum { get; set; } = 100;
+    public int Value
+    {
+        get => value;
+        set { this.value = Math.Clamp(value, Minimum, Maximum); Invalidate(); }
+    }
+
+    public ModernProgressBar()
+    {
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+        BackColor = Color.FromArgb(47, 55, 64);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
+        using var trackPath = Rounded(bounds, Height / 2);
+        using var trackBrush = new SolidBrush(Color.FromArgb(48, 57, 66));
+        e.Graphics.FillPath(trackBrush, trackPath);
+        var range = Math.Max(1, Maximum - Minimum);
+        var fraction = Math.Clamp((Value - Minimum) / (double)range, 0, 1);
+        var fillWidth = (int)Math.Round((Width - 1) * fraction);
+        if (fillWidth > 1)
+        {
+            using var fillPath = Rounded(new Rectangle(0, 0, fillWidth, Math.Max(1, Height - 1)), Height / 2);
+            using var fillBrush = new LinearGradientBrush(bounds, Color.FromArgb(119, 151, 166), Color.FromArgb(177, 197, 207), 0f);
+            e.Graphics.FillPath(fillBrush, fillPath);
+        }
+    }
+
+    private static GraphicsPath Rounded(Rectangle rect, int radius)
+    {
+        var path = new GraphicsPath();
+        int d = Math.Max(2, radius * 2);
+        path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
+        path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+        path.AddArc(rect.Left, rect.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
 }
 
 internal sealed class GradientPanel : Panel
