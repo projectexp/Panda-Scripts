@@ -260,10 +260,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("[P] ARGENTAVIS", "PvM overlays, encounter tools and gameplay utilities.", "AVAILABLE"),
-            ("[P] TIMELINE", "Record encounters and review your gameplay.", "AVAILABLE"),
-            ("[P] DEVELOPER TOOLS", "Advanced overlays and diagnostic utilities.", "AVAILABLE"),
-            ("TEXTURE PACKS", "Visual customization support is on the roadmap.", "COMING SOON")
+            ("[P] ARGENTAVIS", "All in One plugin for Argentavis", "AVAILABLE"),
+            ("[P] TIMELINE", "Encounter recording and replay", "AVAILABLE"),
+            ("[P] DEVELOPER TOOLS", "Developer Options", "AVAILABLE"),
+            ("TEXTURE PACKS", "Coming soon", "COMING SOON")
         };
         foreach (var feature in featureTiles)
         {
