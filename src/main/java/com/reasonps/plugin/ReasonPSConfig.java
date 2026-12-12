@@ -67,7 +67,4 @@ public interface ReasonPSConfig extends Config
 	@ConfigItem(keyName = "lootItems", name = "Loot item IDs / names", description = "Item IDs or exact item names to loot, separated by commas or new lines", position = 19)
 	default String lootItems() { return ""; }
 
-	@ConfigItem(keyName = "bankMenuDiagnostics", name = "Bank menu diagnostics", description = "Temporarily print Bank, Collect and Presets menu details when right-clicking a bank booth", position = 21)
-	default boolean bankMenuDiagnostics() { return false; }
-
 }
