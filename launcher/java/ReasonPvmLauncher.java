@@ -580,13 +580,13 @@ public final class ReasonPvmLauncher {
         JPanel previewPanel = new JPanel(new BorderLayout(14,0));
         previewPanel.setBackground(SURFACE);
         previewPanel.setBorder(new EmptyBorder(12,12,12,12));
-        previewPanel.setPreferredSize(new Dimension(780,170));
-        previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,170));
+        previewPanel.setPreferredSize(new Dimension(780,316));
+        previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,316));
         liveClientPreview = new JLabel("Client View Feed",SwingConstants.CENTER);
         liveClientPreview.setForeground(MUTED);
         liveClientPreview.setOpaque(true);
         liveClientPreview.setBackground(new Color(30,34,38));
-        liveClientPreview.setPreferredSize(new Dimension(260,146));
+        liveClientPreview.setPreferredSize(new Dimension(520,292));
         previewPanel.add(liveClientPreview,BorderLayout.WEST);
         JPanel previewDetails = new JPanel();
         previewDetails.setOpaque(false);
@@ -773,6 +773,7 @@ public final class ReasonPvmLauncher {
             protected ImageIcon doInBackground() throws Exception {
                 Image image=ImageIO.read(URI.create(url).toURL());
                 if(image==null) throw new IOException("Image could not be decoded.");
+                if(url.contains("Neon-Purple-Panda-Gaming-Logo.png")) image=toRuneLiteGrey(image);
                 return new ImageIcon(fitImage(image,width,height));
             }
             protected void done() {
@@ -780,6 +781,19 @@ public final class ReasonPvmLauncher {
                 catch(Exception ignored) { target.setText("PANDA SCRIPTS"); }
             }
         }.execute();
+    }
+
+    private static BufferedImage toRuneLiteGrey(Image source) {
+        int width=source.getWidth(null), height=source.getHeight(null);
+        BufferedImage result=new BufferedImage(width,height,BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g=result.createGraphics(); g.drawImage(source,0,0,null); g.dispose();
+        for(int y=0;y<height;y++) for(int x=0;x<width;x++) {
+            int pixel=result.getRGB(x,y), alpha=(pixel>>>24)&0xff;
+            int red=(pixel>>>16)&0xff, green=(pixel>>>8)&0xff, blue=pixel&0xff;
+            int grey=(int)Math.round(red*0.2126+green*0.7152+blue*0.0722);
+            result.setRGB(x,y,(alpha<<24)|(grey<<16)|(grey<<8)|grey);
+        }
+        return result;
     }
 
     private static Image fitImage(Image source,int maxWidth,int maxHeight) {
@@ -1331,7 +1345,7 @@ public final class ReasonPvmLauncher {
                 try {
                     BufferedImage capture = get();
                     if (capture == null) { liveClientPreviewStatus.setText("WAITING FOR THE REASON GAME WINDOW..."); return; }
-                    Image scaled = capture.getScaledInstance(260,146,Image.SCALE_SMOOTH);
+                    Image scaled = capture.getScaledInstance(520,292,Image.SCALE_SMOOTH);
                     liveClientPreview.setIcon(new ImageIcon(scaled));
                     liveClientPreview.setText("");
                     liveClientPreviewStatus.setText("REASON CLIENT • LIVE");
