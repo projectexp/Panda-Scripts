@@ -24,9 +24,9 @@ public final class ReasonPvmLauncher {
     private static final Path PLUGINS = PLUGIN_HOME.resolve("sideloaded-plugins");
     private static final Path SETTINGS_DIR = Paths.get(System.getenv("APPDATA") == null ? System.getProperty("user.home") : System.getenv("APPDATA"), "PandaScripts");
     private static final Path SETTINGS_FILE = SETTINGS_DIR.resolve("launcher.properties");
-    private static final Color BACKGROUND = new Color(11,16,27);
-    private static final Color SURFACE = new Color(19,27,43);
-    private static final Color MUTED = new Color(151,164,185);
+    private static final Color BACKGROUND = new Color(13,17,28);
+    private static final Color SURFACE = new Color(22,29,44);
+    private static final Color MUTED = new Color(153,165,187);
     private static final Color ACCENT = new Color(177,92,255);
 
     private static final String[][] CLIENTS = {
@@ -247,7 +247,7 @@ public final class ReasonPvmLauncher {
 
     private JPanel updatesPage() {
         JPanel p = page("What's New");
-        JLabel intro = new JLabel("Latest logic, launcher and plugin changes.");
+        JLabel intro = new JLabel("Recent launcher and plugin changes.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
@@ -277,7 +277,7 @@ public final class ReasonPvmLauncher {
 
     private JPanel replayPage() {
         JPanel p = page("Event Viewer");
-        JLabel intro = new JLabel("Browse Timeline Recorder sessions saved by the Reason client.");
+        JLabel intro = new JLabel("Open recordings made by the Reason client.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
@@ -387,7 +387,7 @@ public final class ReasonPvmLauncher {
         reasonLogo.setHorizontalAlignment(SwingConstants.RIGHT);
         heroHeader.add(reasonLogo,BorderLayout.EAST);
         loadArtworkAsync("https://reasonps.com/static/img/logo.png",reasonLogo,160,88);
-        JLabel desc = new JLabel("Choose a client and launch your game.");
+        JLabel desc = new JLabel("Manage your plugins or launch the selected client.");
         desc.setForeground(new Color(190,202,218));
         hero.add(heroHeader);
         hero.add(Box.createVerticalStrut(8));
@@ -403,7 +403,7 @@ public final class ReasonPvmLauncher {
 
         JPanel active = panel();
         active.setLayout(new BorderLayout());
-        JLabel activeTitle = new JLabel("REASON STATUS");
+        JLabel activeTitle = new JLabel("CLIENT STATUS");
         activeTitle.setForeground(Color.WHITE);
         activeTitle.setFont(new Font("Segoe UI",Font.BOLD,14));
         clientState.setForeground(ACCENT);
@@ -416,7 +416,7 @@ public final class ReasonPvmLauncher {
         quick.setOpaque(false);
         JButton folders = button("OPEN PLUGIN FOLDER",new Color(29,42,61),Color.WHITE);
         folders.addActionListener(e -> open(PLUGINS));
-        JButton clientFolder = button("OPEN CLIENT FOLDER",new Color(29,42,61),Color.WHITE);
+        JButton clientFolder = button("OPEN REASON FOLDER",new Color(29,42,61),Color.WHITE);
         clientFolder.addActionListener(e -> open(CLIENT.getParent()));
         JButton choose = button("CHOOSE CLIENT",new Color(47,28,72),new Color(215,177,255));
         choose.addActionListener(e -> cards.show(pages,"clients"));
@@ -436,7 +436,7 @@ public final class ReasonPvmLauncher {
 
     private JPanel clientsPage() {
         JPanel p = page("My clients");
-        JLabel intro = new JLabel("Select a client to make it your active launch option.");
+        JLabel intro = new JLabel("Choose which client to launch.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
@@ -511,13 +511,13 @@ public final class ReasonPvmLauncher {
             entry.getValue().setBackground(selected ? new Color(67,42,94) : new Color(35,48,68));
             entry.getValue().setForeground(selected ? new Color(215,177,255) : Color.WHITE);
         }
-        status.setText(name.equals("Reason") ? "REASONPS SELECTED  •  READY TO PLAY" :
+        status.setText(name.equals("Reason") ? "Reason selected — ready to play" :
             name.toUpperCase(Locale.ROOT) + " SELECTED  •  OFFICIAL CLIENT PAGE");
     }
 
     private JPanel settingsPage() {
         JPanel p = page("Settings");
-        JCheckBox confirm = new JCheckBox("Ask before installing plugin updates",setting("confirmUpdates",true));
+        JCheckBox confirm = new JCheckBox("Confirm before installing plugin updates",setting("confirmUpdates",true));
         styleCheck(confirm);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
         p.add(confirm);
@@ -533,10 +533,10 @@ public final class ReasonPvmLauncher {
         devMode.addActionListener(e -> {
             if (devMode.isSelected()) {
                 JPasswordField key = new JPasswordField(18);
-                int result = JOptionPane.showConfirmDialog(frame,key,"Enable Dev Mode — enter access key",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
+                int result = JOptionPane.showConfirmDialog(frame,key,"Unlock developer tools",JOptionPane.OK_CANCEL_OPTION,JOptionPane.PLAIN_MESSAGE);
                 if (result != JOptionPane.OK_OPTION || !"REASONPVM-7264".equals(new String(key.getPassword()))) {
                     devMode.setSelected(false);
-                    JOptionPane.showMessageDialog(frame,"Access key was not accepted.","Dev Mode",JOptionPane.WARNING_MESSAGE);
+                    JOptionPane.showMessageDialog(frame,"The access key was incorrect.","Dev Mode",JOptionPane.WARNING_MESSAGE);
                     return;
                 }
                 eventViewerUnlocked = true;
@@ -553,7 +553,7 @@ public final class ReasonPvmLauncher {
         p.add(devMode);
         p.add(Box.createVerticalStrut(20));
         JButton save = button("SAVE SETTINGS",ACCENT,Color.BLACK);
-        save.addActionListener(e -> { saveSettings(); status.setText("SETTINGS SAVED"); });
+        save.addActionListener(e -> { saveSettings(); status.setText("Settings saved."); });
         p.add(save);
         p.add(Box.createVerticalGlue());
         return p;
