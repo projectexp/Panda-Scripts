@@ -204,6 +204,55 @@ public final class ReasonPvmLauncher {
         }.execute();
     }
 
+    private JLabel selectedClientFooterIcon;
+    private JLabel selectedClientFooterText;
+
+    private JPanel buildWindowBar() {
+        JPanel bar = new JPanel(new BorderLayout());
+        bar.setBackground(new Color(52, 56, 60));
+        bar.setPreferredSize(new Dimension(0, 32));
+        bar.setBorder(new EmptyBorder(0, 10, 0, 4));
+        JLabel title = new JLabel("PANDA SCRIPTS");
+        title.setForeground(new Color(220, 220, 220));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        bar.add(title, BorderLayout.WEST);
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        controls.setOpaque(false);
+        JButton minimize = windowControl("—"), maximize = windowControl("□"), close = windowControl("×");
+        minimize.addActionListener(e -> frame.setState(Frame.ICONIFIED));
+        maximize.addActionListener(e -> frame.setExtendedState(frame.getExtendedState() == Frame.MAXIMIZED_BOTH ? Frame.NORMAL : Frame.MAXIMIZED_BOTH));
+        close.addActionListener(e -> frame.dispose());
+        controls.add(minimize); controls.add(maximize); controls.add(close);
+        bar.add(controls, BorderLayout.EAST);
+        final Point[] drag = {null};
+        bar.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mousePressed(java.awt.event.MouseEvent e) { drag[0] = e.getPoint(); }
+            public void mouseReleased(java.awt.event.MouseEvent e) { drag[0] = null; }
+            public void mouseClicked(java.awt.event.MouseEvent e) { if (e.getClickCount() == 2) maximize.doClick(); }
+        });
+        bar.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
+            public void mouseDragged(java.awt.event.MouseEvent e) {
+                if (drag[0] != null && frame.getExtendedState() != Frame.MAXIMIZED_BOTH) {
+                    Point p = frame.getLocation();
+                    frame.setLocation(p.x + e.getX() - drag[0].x, p.y + e.getY() - drag[0].y);
+                }
+            }
+        });
+        return bar;
+    }
+
+    private JButton windowControl(String text) {
+        JButton button = new JButton(text);
+        button.setPreferredSize(new Dimension(42, 32));
+        button.setForeground(new Color(225, 225, 225)); button.setBackground(new Color(52, 56, 60));
+        button.setBorderPainted(false); button.setFocusPainted(false); button.setFont(new Font("Segoe UI", Font.PLAIN, 15));
+        button.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent e) { button.setBackground(text.equals("×") ? new Color(190, 45, 45) : new Color(75, 80, 85)); }
+            public void mouseExited(java.awt.event.MouseEvent e) { button.setBackground(new Color(52, 56, 60)); }
+        });
+        return button;
+    }
+
     private void buildUi() {
         JPanel root = new JPanel(new BorderLayout());
         root.setBackground(BACKGROUND);
@@ -255,6 +304,13 @@ public final class ReasonPvmLauncher {
         header.add(headerTitle,BorderLayout.WEST);
         main.add(header,BorderLayout.NORTH);
         main.add(pages,BorderLayout.CENTER);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        footer.setBackground(BACKGROUND); footer.setPreferredSize(new Dimension(0, 42));
+        selectedClientFooterIcon = new JLabel(); selectedClientFooterIcon.setPreferredSize(new Dimension(24, 24));
+        selectedClientFooterText = new JLabel("Reason Client selected");
+        selectedClientFooterText.setForeground(MUTED); selectedClientFooterText.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        footer.add(selectedClientFooterIcon); footer.add(selectedClientFooterText);
+        main.add(footer,BorderLayout.SOUTH);
         root.add(main,BorderLayout.CENTER);
         frame.setContentPane(root);
     }
@@ -548,6 +604,13 @@ public final class ReasonPvmLauncher {
     private void selectClient(String name) {
         selectedClient = name;
         selectedName.setText(name);
+        if (selectedClientFooterText != null) selectedClientFooterText.setText(name + " Client selected");
+        if (selectedClientFooterIcon != null) {
+            JLabel selectedIcon = iconLabels.get(name);
+            selectedClientFooterIcon.setIcon(selectedIcon == null ? null : selectedIcon.getIcon());
+            selectedClientFooterIcon.setText(selectedIcon != null && selectedIcon.getIcon() == null ? selectedIcon.getText() : "");
+            selectedClientFooterIcon.setForeground(new Color(215,177,255));
+        }
         play.setText(name.equals("Reason") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
         updatePlay.setEnabled(name.equals("Reason"));
         updatePlay.setToolTipText(name.equals("Reason") ? null : "Plugin updates are for Reason only.");
