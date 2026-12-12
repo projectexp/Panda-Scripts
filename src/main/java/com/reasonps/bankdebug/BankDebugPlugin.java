@@ -4,9 +4,10 @@ import com.google.inject.Provides;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.ChatMessageType;
-import net.runelite.api.Widget;
+import net.runelite.api.MenuAction;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuEntryAdded;
+import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -40,18 +41,15 @@ public class BankDebugPlugin extends Plugin
     @Inject
     private BankDebugConfig config;
 
-    @Inject
-    private ConfigManager configManager;
-
-    private boolean testWasEnabled;
-    private boolean testWaitingForBank;
-    private int testTicksRemaining;
-
     @Provides
     BankDebugConfig provideConfig(ConfigManager configManager)
     {
         return configManager.getConfig(BankDebugConfig.class);
     }
+
+    private boolean testWasEnabled;
+    private boolean testWaitingForBank;
+    private int testTicksRemaining;
 
     @Override
     protected void shutDown()
@@ -91,7 +89,7 @@ public class BankDebugPlugin extends Plugin
         if (--testTicksRemaining <= 0)
         {
             testWaitingForBank = false;
-            client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "[P] Bank Debug: TIMEOUT - bank interface did not open within 10 ticks. Press Start again to retry.", null);
+            client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "[P] Bank Debug: TIMEOUT - bank interface did not open within 10 ticks. Disable and re-enable the test to retry.", null);
         }
     }
 
@@ -113,8 +111,16 @@ public class BankDebugPlugin extends Plugin
         testTicksRemaining = BANK_OPEN_TIMEOUT_TICKS;
         client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "[P] Bank Debug: START - sending Bank booth interaction (id=32666, action=4, param0=56, param1=50).", null);
 
-        // Replay the exact booth menu entry observed on this RSPS.
-        client.invokeMenuAction("Bank", "Bank booth", BOOTH_IDENTIFIER, BOOTH_INTERACT_ACTION, 56, 50);
+        // Replays the observed booth menu entry: action 4 is GAME_OBJECT_SECOND_OPTION in this client.
+        client.menuAction(
+            56,
+            50,
+            MenuAction.GAME_OBJECT_SECOND_OPTION,
+            BOOTH_IDENTIFIER,
+            -1,
+            "Bank",
+            "Bank booth"
+        );
     }
 
     private void stopBankTest(String message)
