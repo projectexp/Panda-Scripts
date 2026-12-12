@@ -160,8 +160,7 @@ internal sealed class LauncherForm : Form
                 throw new InvalidOperationException("The latest release does not contain the launcher EXE.");
 
             lastPromptedLauncherTag = tag;
-            SetStatus("LAUNCHER UPDATE AVAILABLE  •  RESTART TO INSTALL");
-            return;
+            SetStatus("LAUNCHER UPDATE AVAILABLE  •  INSTALLING...");
 
             SetBusy(true, "DOWNLOADING LAUNCHER UPDATE...");
             Directory.CreateDirectory(appData);
