@@ -18,9 +18,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "Panda Scripts",
-	description = "Panda Scripts PvM support for dodging, boss attacks, prayers, food and combat boosts.",
-	tags = {"panda-scripts", "argentavis", "pvm", "dodge", "combat", "prayer"},
+	name = "[P] Bank Logic",
+	description = "Bank booth menu diagnostics and reusable PvM banking support.",
+	tags = {"bank", "banking", "presets", "pvm"},
 	enabledByDefault = false
 )
 public class ReasonPSPlugin extends Plugin
