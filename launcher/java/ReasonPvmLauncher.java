@@ -557,15 +557,15 @@ public final class ReasonPvmLauncher {
                 if(response.statusCode()<200||response.statusCode()>=300) throw new IOException("GitHub returned HTTP "+response.statusCode());
                 String json=response.body();
                 String q=String.valueOf((char)34);
-                Pattern commitPattern=Pattern.compile(q+"message"+q+"\\s*:\\s*"+q+"((?:\\\\.|[^"+q+"\\\\])*)"+q+".*?"+q+"date"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q,Pattern.DOTALL);
+                Pattern commitPattern=Pattern.compile(q+"date"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q+".*?"+q+"message"+q+"\\s*:\\s*"+q+"((?:\\\\.|[^"+q+"\\\\])*)"+q,Pattern.DOTALL);
                 Map<String,Map<String,List<String>>> grouped=new LinkedHashMap<>();
                 Matcher commits=commitPattern.matcher(json);
                 while(commits.find()) {
-                    String message=commits.group(1).replace("\\\\n"," ").replace("\\\\r"," ").trim();
+                    String message=commits.group(2).replace("\\n"," ").replace("\\r"," ").trim();
                     String first=message.split("\\n",2)[0].trim();
                     if(first.isEmpty()) continue;
                     String date="Recent";
-                    try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(2)),java.time.Instant.now())); } catch(Exception ignored) {}
+                    try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
                     String lower=first.toLowerCase(Locale.ROOT);
                     String category=lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay")?"[P] Timeline Recorder":
                         lower.contains("developer")||lower.contains("debug")||lower.contains("projectile")?"[P] Developer Tools":
