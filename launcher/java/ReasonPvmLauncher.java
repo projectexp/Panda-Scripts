@@ -1214,7 +1214,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"Reason-","P-LiveDebugging-","Bandos-Prayer-"};
+                String[] prefixes={"Reason-","Argentavis-","P-Timeline-","P-LiveDebugging-","Bandos-Prayer-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
@@ -1247,16 +1247,8 @@ public final class ReasonPvmLauncher {
                 // client without its previous working set.
                 for(String name:assets.keySet())
                     Files.move(PLUGINS.resolve(name+".download"),PLUGINS.resolve(name),StandardCopyOption.REPLACE_EXISTING);
-                try(Stream<Path> files=Files.list(PLUGINS)) {
-                    files.filter(f -> {
-                        String name = f.getFileName().toString();
-                        return (name.startsWith("Argentavis-") || name.startsWith("P-Timeline-")
-                            || name.startsWith("Bandos-Prayer-")) && name.endsWith(".jar")
-                            && !assets.containsKey(name);
-                    }).forEach(f->{
-                        try { Files.deleteIfExists(f); } catch(IOException ignored) { }
-                    });
-                }
+                // Retain other installed plugins such as Argentavis and P-Timeline.
+                // Only the exact managed JARs downloaded above are replaced.
                 Files.createDirectories(SETTINGS_DIR);
                 Files.writeString(tagFile,tag);
                 publish("PLUGINS UPDATED: "+tag);
