@@ -84,7 +84,7 @@ public interface BandosConfig extends Config {
     }
 
     @ConfigItem(keyName = "prayerOverlay", name = "Enable prayer overlay", position = 3,
-            description = "Show the prayer being set above your character")
+            description = "Show a countdown badge on the next protection prayer in the prayer book; 1 is the final tick to switch")
     default boolean prayerOverlay() {
         return true;
     }
@@ -153,7 +153,8 @@ public interface BandosConfig extends Config {
     @ConfigItem(keyName = "hitSquaresColor", name = "Hit squares", position = 19, section = npcOverlay,
             description = "Outline of the tiles each tracked NPC occupies (set alpha to 0 to hide)")
     default Color hitSquaresColor() {
-        return Color.MAGENTA;
+        // Keep the default overlay clean; enable a colour here if tile outlines are wanted.
+        return new Color(255, 0, 255, 0);
     }
 
     // ---- loot -------------------------------------------------------------------------------
