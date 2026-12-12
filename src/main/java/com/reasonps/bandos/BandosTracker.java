@@ -295,7 +295,7 @@ public final class BandosTracker {
             int remaining = speed - ((tick - s.lastAttackTick) % speed);
             if (remaining > 0) best = Math.min(best, remaining);
         }
-        return best == Integer.MAX_VALUE ? 1 : best;
+        return best == Integer.MAX_VALUE ? 0 : best;
     }
 
     /** Per-NPC attack countdowns for the overlay. */
