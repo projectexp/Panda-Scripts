@@ -1214,7 +1214,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"Reason-","P-LiveDebugging-","Bandos-Prayer-"};
+                String[] prefixes={"Reason-","Argentavis-","P-Timeline-","P-LiveDebugging-","Bandos-Prayer-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
@@ -1295,6 +1295,9 @@ public final class ReasonPvmLauncher {
             "com/reasonps/plugin/ReasonPSTimelineConfig.class",
             "com/reasonps/plugin/TimelineRecorder.class"
         ));
+        // Legacy standalone plugins are retained and validated as readable JARs.
+        requiredEntries.put("Argentavis-", Collections.emptyList());
+        requiredEntries.put("P-Timeline-", Collections.emptyList());
         requiredEntries.put("Bandos-Prayer-", Arrays.asList(
             "com/reasonps/bandos/BandosPlugin.class",
             "com/reasonps/bandos/BandosTracker.class",
