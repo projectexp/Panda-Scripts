@@ -1310,7 +1310,7 @@ public final class ReasonPvmLauncher {
             @Override protected BufferedImage doInBackground() throws Exception {
                 String script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinRect { [DllImport(\\"user32.dll\\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left,Top,Right,Bottom; } }'; " +
                     "$p=Get-Process -Id " + clientPid + " -ErrorAction SilentlyContinue; " +
-                    "if($p -and $p.MainWindowHandle -ne 0){$r=New-Object WinRect+RECT; if([WinRect]::GetWindowRect($p.MainWindowHandle,[ref]$r)){ '{0},{1},{2},{3}' -f $r.Left,$r.Top,($r.Right-$r.Left),($r.Bottom-$r.Top) }}";
+                    "if($p -and $p.MainWindowHandle -ne 0){$r=New-Object 'WinRect+RECT'; if([WinRect]::GetWindowRect($p.MainWindowHandle,[ref]$r)){ '{0},{1},{2},{3}' -f $r.Left,$r.Top,($r.Right-$r.Left),($r.Bottom-$r.Top) }}";
                 Process probe = new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",script).redirectErrorStream(true).start();
                 if (!probe.waitFor(2,java.util.concurrent.TimeUnit.SECONDS)) { probe.destroyForcibly(); return null; }
                 String bounds = new String(probe.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
