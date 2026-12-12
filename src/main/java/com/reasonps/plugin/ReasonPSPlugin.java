@@ -17,9 +17,9 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @PluginDescriptor(
-	name = "[P] Argentavis",
-	description = "All-in-one Argentavis PvM support for dodging, boss attacks, prayers, food and combat boosts.",
-	tags = {"argentavis", "pvm", "dodge", "combat", "prayer"},
+	name = "Panda Scripts",
+	description = "Panda Scripts PvM support for dodging, boss attacks, prayers, food and combat boosts.",
+	tags = {"panda-scripts", "argentavis", "pvm", "dodge", "combat", "prayer"},
 	enabledByDefault = false
 )
 public class ReasonPSPlugin extends Plugin
@@ -116,7 +116,7 @@ public class ReasonPSPlugin extends Plugin
 	{
 		clientThread.invokeLater(() -> client.addChatMessage(
 			net.runelite.api.ChatMessageType.GAMEMESSAGE, "",
-			"<col=ff3333>[Argentavis]</col> <col=ff5555>" + message + "</col>", null));
+			"<col=ff3333>[Panda Scripts]</col> <col=ff5555>" + message + "</col>", null));
 	}
 
 	private void applyRunning(boolean run)
