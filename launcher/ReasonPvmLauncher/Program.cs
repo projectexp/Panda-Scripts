@@ -256,7 +256,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
         var overviewNav = NavButton("⌂   Home", true);
         var clientsNav = NavButton("🎮   My Clients", false);
-        var updatesNav = NavButton("↻   What's New", false);
+        var updatesNav = NavButton("🤖   What's New", false);
         var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
@@ -1202,6 +1202,15 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
     }
 
+    private static string FormatTimeAgo(TimeSpan age)
+    {
+        if (age < TimeSpan.Zero) age = TimeSpan.Zero;
+        if (age.TotalMinutes < 1) return "Just now";
+        if (age.TotalMinutes < 60) { var minutes = Math.Max(1, (int)age.TotalMinutes); return minutes == 1 ? "1 min ago" : minutes + " mins ago"; }
+        if (age.TotalHours < 24) { var hours = Math.Max(1, (int)age.TotalHours); return hours == 1 ? "1 hour ago" : hours + " hours ago"; }
+        if (age.TotalDays < 7) { var days = Math.Max(1, (int)age.TotalDays); return days == 1 ? "1 day ago" : days + " days ago"; }
+        return DateTimeOffset.Now.Subtract(age).ToString("dd MMM yyyy");
+    }
     private static string FormatReleaseNotes(string notes, string tag, string? published)
     {
         var groups = new Dictionary<string, List<string>>
