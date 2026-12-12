@@ -1,4 +1,4 @@
-name: Reason PVM — Plugin & Launcher Builds
+name: Panda Scripts — Plugin & Launcher Builds
 
 on:
   workflow_dispatch:
@@ -58,7 +58,7 @@ jobs:
           repository: projectexp/ReasonPVM-Downloads
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
-          name: Reason PVM — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
+          name: Panda Scripts — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
           body: |
             ### What changed in this build
             ${{ steps.release_notes.outputs.notes }}
@@ -124,7 +124,7 @@ jobs:
           repository: projectexp/ReasonPVM-Downloads
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
-          name: Reason PVM — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
+          name: Panda Scripts — ${{ github.event.head_commit.message || 'Plugin & Launcher update' }}
           files: |
             launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
             launcher/java/PandaLauncher.jar
