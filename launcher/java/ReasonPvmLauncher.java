@@ -84,9 +84,114 @@ public final class ReasonPvmLauncher {
         new javax.swing.Timer(2000, e -> refreshClientStatus()).start();
         refreshClientStatus();
         loadClientIconsAsync();
+        frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override public void windowOpened(java.awt.event.WindowEvent e) {
+                checkLauncherUpdateAsync();
+            }
+        });
     }
 
     private void show() { frame.setVisible(true); }
+
+    private void checkLauncherUpdateAsync() {
+        new SwingWorker<Void, String>() {
+            protected Void doInBackground() throws Exception {
+                Path runningJar;
+                try {
+                    runningJar = Paths.get(ReasonPvmLauncher.class.getProtectionDomain()
+                        .getCodeSource().getLocation().toURI()).toAbsolutePath();
+                } catch (Exception ex) {
+                    return null;
+                }
+                if (!Files.isRegularFile(runningJar) || !runningJar.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    return null;
+
+                publish("CHECKING FOR PANDA SCRIPTS LAUNCHER UPDATES...");
+                HttpRequest request = HttpRequest.newBuilder(URI.create(API))
+                    .header("User-Agent", "PandaScripts-JAR/1.0")
+                    .timeout(Duration.ofSeconds(30)).GET().build();
+                HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                if (response.statusCode() != 200) throw new IOException("GitHub returned HTTP " + response.statusCode());
+                String json = response.body();
+                String tag = match(json, "\\"tag_name\\"\\s*:\\s*\\"([^\\"]+)\\"");
+                Matcher asset = Pattern.compile("\\"name\\"\\s*:\\s*\\"PandaLauncher\\.jar\\".*?\\"browser_download_url\\"\\s*:\\s*\\"([^\\"]+)\\"", Pattern.DOTALL).matcher(json);
+                if (!asset.find()) return null;
+
+                Path versionFile = SETTINGS_DIR.resolve("launcher-version.txt");
+                if (Files.exists(versionFile) && Files.readString(versionFile).trim().equals(tag)) {
+                    publish("LAUNCHER UP TO DATE");
+                    return null;
+                }
+
+                int choice = JOptionPane.showConfirmDialog(frame,
+                    "A Panda Scripts launcher update is available (" + tag + ").\nInstall it and restart the launcher now?",
+                    "Launcher update available", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
+                if (choice != JOptionPane.YES_OPTION) {
+                    publish("LAUNCHER UPDATE AVAILABLE  •  SKIPPED");
+                    return null;
+                }
+
+                publish("DOWNLOADING PANDA SCRIPTS LAUNCHER UPDATE...");
+                HttpRequest download = HttpRequest.newBuilder(URI.create(asset.group(1)))
+                    .header("User-Agent", "PandaScripts-JAR/1.0")
+                    .timeout(Duration.ofMinutes(2)).GET().build();
+                HttpResponse<byte[]> jarResponse = http.send(download, HttpResponse.BodyHandlers.ofByteArray());
+                if (jarResponse.statusCode() != 200 || jarResponse.body().length < 5000)
+                    throw new IOException("Launcher download was incomplete.");
+                Path staged = SETTINGS_DIR.resolve("PandaLauncher.jar.download");
+                Files.createDirectories(SETTINGS_DIR);
+                Files.write(staged, jarResponse.body());
+                try (JarFile jar = new JarFile(staged.toFile())) {
+                    if (jar.getEntry("ReasonPvmLauncher.class") == null)
+                        throw new IOException("Downloaded file is not a valid Panda Scripts launcher JAR.");
+                }
+
+                Path javaExe = Paths.get(System.getProperty("java.home"), "bin", "javaw.exe");
+                if (!Files.isRegularFile(javaExe)) javaExe = Paths.get(System.getProperty("java.home"), "bin", "java.exe");
+                if (!Files.isRegularFile(javaExe)) throw new IOException("Could not find Java to restart the launcher.");
+
+                Path script = SETTINGS_DIR.resolve("update-panda-launcher.ps1");
+                String ps = String.join("\n",
+                    "param([int]$WaitPid,[string]$Downloaded,[string]$Target,[string]$VersionFile,[string]$Version,[string]$JavaExe)",
+                    "while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
+                    "$New = $Target + '.new'",
+                    "$Backup = $Target + '.backup'",
+                    "Copy-Item -LiteralPath $Downloaded -Destination $New -Force",
+                    "if (Test-Path -LiteralPath $Target) { Move-Item -LiteralPath $Target -Destination $Backup -Force }",
+                    "try { Move-Item -LiteralPath $New -Destination $Target -Force; Set-Content -LiteralPath $VersionFile -Value $Version; Start-Process -FilePath $JavaExe -ArgumentList @('-jar', ('\"' + $Target + '\"')) }",
+                    "catch { if (Test-Path -LiteralPath $Backup) { Move-Item -LiteralPath $Backup -Destination $Target -Force }; throw }",
+                    "Remove-Item -LiteralPath $Backup -Force -ErrorAction SilentlyContinue",
+                    "Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue"
+                );
+                Files.writeString(script, ps);
+                String powershell = Paths.get(System.getenv("WINDIR") == null ? "C:\\Windows" : System.getenv("WINDIR"),
+                    "System32", "WindowsPowerShell", "v1.0", "powershell.exe").toString();
+                new ProcessBuilder(powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.toString(),
+                    "-WaitPid", Long.toString(ProcessHandle.current().pid()),
+                    "-Downloaded", staged.toString(), "-Target", runningJar.toString(),
+                    "-VersionFile", versionFile.toString(), "-Version", tag, "-JavaExe", javaExe.toString()).start();
+                publish("INSTALLING LAUNCHER UPDATE  •  RESTARTING...");
+                SwingUtilities.invokeLater(() -> {
+                    frame.setEnabled(false);
+                    frame.dispose();
+                    System.exit(0);
+                });
+                return null;
+            }
+            protected void process(List<String> messages) {
+                if (!messages.isEmpty()) status.setText(messages.get(messages.size() - 1));
+            }
+            protected void done() {
+                try { get(); }
+                catch (Exception ex) {
+                    status.setText("LAUNCHER UPDATE CHECK FAILED  •  CONTINUING");
+                    JOptionPane.showMessageDialog(frame,
+                        ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage(),
+                        "Panda Scripts launcher update", JOptionPane.WARNING_MESSAGE);
+                }
+            }
+        }.execute();
+    }
 
     private void buildUi() {
         JPanel root = new JPanel(new BorderLayout());
