@@ -14,6 +14,7 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
  * Standalone encounter timeline recorder. It is independent of Argentavis automation.
@@ -37,6 +38,11 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Inject
     private ConfigManager configManager;
 
+    @Inject
+    private OverlayManager overlayManager;
+
+    private TimelineDebugOverlay liveOverlay;
+
     private TimelineRecorder recorder;
 
     @Provides
@@ -49,6 +55,8 @@ public class ReasonPSTimelinePlugin extends Plugin
     protected void startUp()
     {
         recorder = new TimelineRecorder(client);
+        liveOverlay = new TimelineDebugOverlay(recorder, config);
+        overlayManager.add(liveOverlay);
         applyOverlayOptions();
         if (config.recordingEnabled())
         {
@@ -59,6 +67,11 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Override
     protected void shutDown()
     {
+        if (liveOverlay != null)
+        {
+            overlayManager.remove(liveOverlay);
+            liveOverlay = null;
+        }
         if (recorder != null)
         {
             recorder.stop();
@@ -104,7 +117,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Subscribe
     public void onGameTick(GameTick event)
     {
-        if (recorder != null && recorder.isRecording())
+        if (recorder != null)
         {
             applyOverlayOptions();
             recorder.recordTick();
@@ -124,13 +137,16 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Subscribe
     public void onProjectileMoved(ProjectileMoved event)
     {
-        if (recorder != null && recorder.isRecording() && event.getProjectile() != null)
+        if (recorder != null && event.getProjectile() != null)
         {
-            recorder.recordEvent("projectile", "id=" + event.getProjectile().getId()
-                + " x=" + event.getProjectile().getX()
-                + " y=" + event.getProjectile().getY()
-                + " z=" + event.getProjectile().getZ());
             recorder.recordProjectile(event.getProjectile().getId());
+            if (recorder.isRecording())
+            {
+                recorder.recordEvent("projectile", "id=" + event.getProjectile().getId()
+                    + " x=" + event.getProjectile().getX()
+                    + " y=" + event.getProjectile().getY()
+                    + " z=" + event.getProjectile().getZ());
+            }
         }
     }
 
@@ -138,7 +154,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Subscribe
     public void onGraphicChanged(GraphicChanged event)
     {
-        if (recorder != null && recorder.isRecording() && event.getActor() != null)
+        if (recorder != null && event.getActor() != null)
         {
             net.runelite.api.Actor actor = event.getActor();
             int id = actor.getGraphic();
@@ -150,7 +166,7 @@ public class ReasonPSTimelinePlugin extends Plugin
             {
                 detail += " x=" + point.getX() + " y=" + point.getY() + " plane=" + point.getPlane();
             }
-            recorder.recordEvent("graphic", detail);
+            if (recorder.isRecording()) recorder.recordEvent("graphic", detail);
         }
     }
 
@@ -167,7 +183,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Subscribe
     public void onMenuOptionClicked(MenuOptionClicked event)
     {
-        if (recorder == null || !recorder.isRecording() || event == null) return;
+        if (recorder == null || event == null) return;
         String detail = "option=" + event.getMenuOption()
             + " target=" + event.getMenuTarget()
             + " action=" + event.getMenuAction()
