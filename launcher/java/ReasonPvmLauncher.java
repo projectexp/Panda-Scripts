@@ -858,8 +858,10 @@ public final class ReasonPvmLauncher {
     }
 
     private static String jsonString(String json,String key) {
-        Matcher m=Pattern.compile("\\\""+Pattern.quote(key)+"\\\"\\s*:\\s*\\\"((?:\\\\.|[^\\\"])*)\\\"").matcher(json);
-        return m.find()?m.group(1).replace("\\n"," ").replace("\\r"," ").replace("\\\\" ,"\\"):null;
+        Matcher m=Pattern.compile("\\\""+Pattern.quote(key)+"\\\"\\s*:\\s*\\\"((?:\\\\\\\\.|[^\\\"\\\\\\\\])*)\\\"").matcher(json);
+        if (!m.find()) return null;
+        return m.group(1).replace("\\\\n","\\n").replace("\\\\r","\\r").replace("\\\\t","\\t")
+            .replace("\\\\\\"","\\\"").replace("\\\\\\\\","\\\\");
     }
     private static long jsonLong(String json,String key,long fallback) {
         Matcher m=Pattern.compile("\\\""+Pattern.quote(key)+"\\\"\\s*:\\s*(-?\\d+)").matcher(json);
