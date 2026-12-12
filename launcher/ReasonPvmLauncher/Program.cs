@@ -225,7 +225,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
         var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My Clients", false);
-        var updatesNav = NavButton("↻   Update Read Me", false);
+        var updatesNav = NavButton("↻   What's New", false);
         var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
@@ -279,12 +279,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsPage.Controls.Add(clientGrid);
 
         var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
-        updatesPage.Controls.Add(new Label { Text = "UPDATE READ ME", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
-        updatesPage.Controls.Add(new Label { Text = "Recent plugin features, changes and logic updates.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        updatesPage.Controls.Add(new Label { Text = "WHAT'S NEW", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        updatesPage.Controls.Add(new Label { Text = "Latest Panda Scripts plugin updates and changes.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
         refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         updatesPage.Controls.Add(refreshNotes);
-        updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select Update Read Me to load the latest changes." };
+        updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select What's New to load the latest changes." };
         updatesPage.Controls.Add(updateNotesTextBox);
         refreshNotes.Click += async (_, _) => await LoadUpdateNotesIntoPageAsync();
 
@@ -337,7 +337,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse Update Read Me to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
+        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse What's New to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
         var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
@@ -604,7 +604,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var card = new Panel
         {
             Width = 242, Height = 190, Margin = new Padding(0, 0, 16, 16),
-            BackColor = Color.FromArgb(242, 245, 248), Padding = new Padding(14), Cursor = Cursors.Hand
+            BackColor = Color.FromArgb(32, 38, 45), Padding = new Padding(14), Cursor = Cursors.Hand
         };
         var icon = new PictureBox
         {
@@ -616,16 +616,16 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         card.Controls.Add(new Label
         {
             Text = name, Left = 14, Top = 67, Width = 210, Height = 26,
-            ForeColor = Color.FromArgb(35, 44, 54), Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
+            ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
         });
         card.Controls.Add(new Label
         {
             Text = description, Left = 14, Top = 96, Width = 210, Height = 34,
-            ForeColor = Color.FromArgb(92, 104, 116), Font = new Font("Segoe UI", 8),
+            ForeColor = MutedColor, Font = new Font("Segoe UI", 8),
         });
         var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
-            name == selectedClient ? Color.FromArgb(88, 130, 165) : Color.FromArgb(222, 229, 235),
-            name == selectedClient ? Color.White : Color.FromArgb(35, 44, 54), 210, 32);
+            name == selectedClient ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66),
+            Color.White, 210, 32);
         select.Left = 14;
         select.Top = 145;
         select.Click += (_, _) => SelectClient(name);
@@ -697,7 +697,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         });
         dialog.Controls.Add(new Label
         {
-            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\n\nUse Install / Uninstall Plugins to manage the Panda Scripts plugin set. Your other sideloaded plugins are not changed.\n\nUpdate Read Me shows the latest published plugin changes.",
+            Text = "Panda Scripts manages plugin updates automatically. New plugin releases download quietly in the background.\n\nUse Install / Uninstall Plugins to manage the Panda Scripts plugin set. Your other sideloaded plugins are not changed.\n\nWhat's New shows the latest published plugin changes.",
             Left = 24, Top = 66, Width = 405, Height = 155,
             ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f)
         });
