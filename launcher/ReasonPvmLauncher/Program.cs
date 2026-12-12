@@ -271,7 +271,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
         var hero = new GradientPanel { Left = 0, Top = 8, Width = 780, Height = 240, Padding = new Padding(30), Radius = 18, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), BackColor = Color.Transparent });
-        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
+        selectedClientLabel = new Label { Text = (selectedClient == "ReasonPS" ? "Reason" : selectedClient), Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
         hero.Controls.Add(selectedClientLabel);
         hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
         updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
@@ -307,9 +307,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsPage.Controls.Add(new Label { Text = "Browse the supported servers and open their official websites. Client artwork is displayed on each card.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 210, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(14) };
         livePreviewPicture = new PictureBox { Left = 14, Top = 14, Width = 290, Height = 180, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
-        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "No open client detected", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
+        previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "Client Live feed", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
         previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
-        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "When a supported game client is open, a small preview will appear here.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        previewPanel.Controls.Add(new Label { Left = 324, Top = 58, Width = 400, Height = 66, Text = "Live preview of your selected client.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         clientsPage.Controls.Add(previewPanel);
         var clientGrid = new FlowLayoutPanel { Left = 0, Top = 278, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
@@ -688,7 +688,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void SelectClient(string name)
     {
         selectedClient = name;
-        if (selectedClientLabel is not null) selectedClientLabel.Text = name;
+        if (selectedClientLabel is not null) selectedClientLabel.Text = name == "ReasonPS" ? "Reason" : name;
         launchButton.Text = name == "ReasonPS" ? "PLAY" : "OPEN DOWNLOAD PAGE";
         foreach (var pair in clientCards)
         {
@@ -703,7 +703,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             pair.Value.Invalidate();
         }
-        SetStatus(name == "ReasonPS" ? "REASONPS SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
+        SetStatus(name == "ReasonPS" ? "REASON SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
     }
 
     private void DrawPanda(Graphics graphics, Rectangle bounds)
@@ -1243,13 +1243,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             if (selected is null || selected.HasExited)
             {
-                previewStatusLabel.Text = "Launch ReasonPS to view its client here";
+                previewStatusLabel.Text = "Launch Reason to view its client here";
                 if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
                 return;
             }
             var handle = selected.MainWindowHandle;
-            if (handle == IntPtr.Zero) { previewStatusLabel.Text = "Waiting for the ReasonPS game window..."; return; }
-            if (!GetWindowRect(handle, out var rect)) { previewStatusLabel.Text = "ReasonPS window is not available"; return; }
+            if (handle == IntPtr.Zero) { previewStatusLabel.Text = "Waiting for the Reason game window..."; return; }
+            if (!GetWindowRect(handle, out var rect)) { previewStatusLabel.Text = "Reason window is not available"; return; }
             var width = rect.Right - rect.Left;
             var height = rect.Bottom - rect.Top;
             if (width < 80 || height < 60 || width > 10000 || height > 10000) return;
@@ -1266,11 +1266,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var previous = livePreviewPicture.Image;
             livePreviewPicture.Image = preview;
             previous?.Dispose();
-            previewStatusLabel.Text = "ReasonPS client";
+            previewStatusLabel.Text = "Reason client";
         }
         catch (Exception ex)
         {
-            previewStatusLabel.Text = "ReasonPS preview unavailable";
+            previewStatusLabel.Text = "Reason preview unavailable";
             Debug.WriteLine("ReasonPS preview capture failed: " + ex.Message);
         }
         finally { selected?.Dispose(); }
@@ -1288,7 +1288,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         if (!File.Exists(clientJarPath))
         {
-            MessageBox.Show(this, $"ReasonPS client was not found:\\n{clientJarPath}", "Panda Scripts",
+            MessageBox.Show(this, $"Reason client was not found:\\n{clientJarPath}", "Panda Scripts",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
             SetStatus("CLIENT FILE NOT FOUND");
             return;
