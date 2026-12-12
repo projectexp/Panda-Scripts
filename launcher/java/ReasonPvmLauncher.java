@@ -123,10 +123,11 @@ public final class ReasonPvmLauncher {
                     return null;
                 }
 
-                int choice = JOptionPane.showConfirmDialog(frame,
+                final int[] choice = {JOptionPane.NO_OPTION};
+                SwingUtilities.invokeAndWait(() -> choice[0] = JOptionPane.showConfirmDialog(frame,
                     "A Panda Scripts launcher update is available (" + tag + ").\nInstall it and restart the launcher now?",
-                    "Launcher update available", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE);
-                if (choice != JOptionPane.YES_OPTION) {
+                    "Launcher update available", JOptionPane.YES_NO_OPTION, JOptionPane.INFORMATION_MESSAGE));
+                if (choice[0] != JOptionPane.YES_OPTION) {
                     publish("LAUNCHER UPDATE AVAILABLE  •  SKIPPED");
                     return null;
                 }
@@ -185,9 +186,7 @@ public final class ReasonPvmLauncher {
                 try { get(); }
                 catch (Exception ex) {
                     status.setText("LAUNCHER UPDATE CHECK FAILED  •  CONTINUING");
-                    JOptionPane.showMessageDialog(frame,
-                        ex.getCause() == null ? ex.getMessage() : ex.getCause().getMessage(),
-                        "Panda Scripts launcher update", JOptionPane.WARNING_MESSAGE);
+                    System.err.println("Panda Scripts launcher update check failed: " + ex);
                 }
             }
         }.execute();
