@@ -1,0 +1,33 @@
+name: Bandos Prayer overlay test build
+
+on:
+  push:
+    branches: [bandos-overlay-merge-test]
+  workflow_dispatch:
+
+jobs:
+  bandos-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build standalone Bandos Prayer JAR
+        run: gradle clean bandosJar
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: bandos-prayer-overlay-test
+          path: build/libs/Bandos-Prayer-1.2.0.jar
+          if-no-files-found: error
+          retention-days: 14
