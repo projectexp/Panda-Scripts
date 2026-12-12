@@ -67,6 +67,7 @@ public final class ReasonPvmLauncher {
     private JLabel liveClientPreview;
     private JLabel liveClientPreviewStatus;
     private javax.swing.Timer liveClientPreviewTimer;
+    private boolean livePreviewCaptureRunning;
     private final Robot screenRobot;
     private static final class ReplayFrame {
         final Path file; final long elapsedMs; final long tick;
@@ -577,12 +578,13 @@ public final class ReasonPvmLauncher {
         JPanel previewPanel = new JPanel(new BorderLayout(14,0));
         previewPanel.setBackground(SURFACE);
         previewPanel.setBorder(new EmptyBorder(12,12,12,12));
-        previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,210));
+        previewPanel.setPreferredSize(new Dimension(780,170));
+        previewPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE,170));
         liveClientPreview = new JLabel("Reason client preview",SwingConstants.CENTER);
         liveClientPreview.setForeground(MUTED);
         liveClientPreview.setOpaque(true);
         liveClientPreview.setBackground(new Color(8,12,19));
-        liveClientPreview.setPreferredSize(new Dimension(300,180));
+        liveClientPreview.setPreferredSize(new Dimension(260,146));
         previewPanel.add(liveClientPreview,BorderLayout.WEST);
         JPanel previewDetails = new JPanel();
         previewDetails.setOpaque(false);
@@ -1295,51 +1297,47 @@ public final class ReasonPvmLauncher {
     }
 
     private void refreshLiveClientPreview() {
-        if (liveClientPreview == null || liveClientPreviewStatus == null) return;
-        if (reasonClientProcess == null || !reasonClientProcess.isAlive()) {
-            liveClientPreviewStatus.setText("WAITING FOR REASON CLIENT");
-            liveClientPreview.setIcon(null);
-            liveClientPreview.setText("Reason client preview");
+        if (liveClientPreview == null || liveClientPreviewStatus == null || reasonClientProcess == null || !reasonClientProcess.isAlive()) {
+            if (liveClientPreviewStatus != null) liveClientPreviewStatus.setText("WAITING FOR REASON CLIENT");
+            if (liveClientPreview != null) { liveClientPreview.setIcon(null); liveClientPreview.setText("Reason client preview"); }
             return;
         }
-        if (screenRobot == null) {
-            liveClientPreviewStatus.setText("SCREEN CAPTURE IS UNAVAILABLE");
-            return;
-        }
-        try {
-            String script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinRect { [DllImport(\\"user32.dll\\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left,Top,Right,Bottom; } }'; " +
-                "$p=Get-Process -Id " + reasonClientProcess.pid() + " -ErrorAction SilentlyContinue; " +
-                "if($p -and $p.MainWindowHandle -ne 0){$r=New-Object WinRect+RECT; if([WinRect]::GetWindowRect($p.MainWindowHandle,[ref]$r)){ '{0},{1},{2},{3}' -f $r.Left,$r.Top,($r.Right-$r.Left),($r.Bottom-$r.Top) }}";
-            Process probe = new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",script)
-                .redirectErrorStream(true).start();
-            if (!probe.waitFor(2,java.util.concurrent.TimeUnit.SECONDS)) {
-                probe.destroyForcibly();
-                liveClientPreviewStatus.setText("LOCATING REASON GAME WINDOW...");
-                return;
+        if (screenRobot == null) { liveClientPreviewStatus.setText("SCREEN CAPTURE IS UNAVAILABLE"); return; }
+        if (livePreviewCaptureRunning) return;
+        livePreviewCaptureRunning = true;
+        final long clientPid = reasonClientProcess.pid();
+        new SwingWorker<BufferedImage,Void>() {
+            @Override protected BufferedImage doInBackground() throws Exception {
+                String script = "Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinRect { [DllImport(\\"user32.dll\\")] public static extern bool GetWindowRect(IntPtr h, out RECT r); [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left,Top,Right,Bottom; } }'; " +
+                    "$p=Get-Process -Id " + clientPid + " -ErrorAction SilentlyContinue; " +
+                    "if($p -and $p.MainWindowHandle -ne 0){$r=New-Object WinRect+RECT; if([WinRect]::GetWindowRect($p.MainWindowHandle,[ref]$r)){ '{0},{1},{2},{3}' -f $r.Left,$r.Top,($r.Right-$r.Left),($r.Bottom-$r.Top) }}";
+                Process probe = new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",script).redirectErrorStream(true).start();
+                if (!probe.waitFor(2,java.util.concurrent.TimeUnit.SECONDS)) { probe.destroyForcibly(); return null; }
+                String bounds = new String(probe.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
+                String lastLine = bounds.lines().filter(line -> line.matches("-?\\\\d+,-?\\\\d+,\\\\d+,\\\\d+")).reduce((a,b) -> b).orElse("");
+                if (lastLine.isEmpty()) return null;
+                String[] parts = lastLine.split(",");
+                int x=Integer.parseInt(parts[0]), y=Integer.parseInt(parts[1]);
+                int width=Integer.parseInt(parts[2]), height=Integer.parseInt(parts[3]);
+                if (width<80 || height<60 || width>10000 || height>10000) return null;
+                Rectangle boundsRect = new Rectangle(x,y,width,height).intersection(new Rectangle(Toolkit.getDefaultToolkit().getScreenSize()));
+                if (boundsRect.width<80 || boundsRect.height<60) return null;
+                return screenRobot.createScreenCapture(boundsRect);
             }
-            String bounds = new String(probe.getInputStream().readAllBytes(),java.nio.charset.StandardCharsets.UTF_8).trim();
-            String lastLine = bounds.lines().filter(line -> line.matches("-?\\d+,-?\\d+,\\d+,\\d+")).reduce((a,b) -> b).orElse("");
-            if (lastLine.isEmpty()) {
-                liveClientPreviewStatus.setText("WAITING FOR THE REASON GAME WINDOW...");
-                return;
+            @Override protected void done() {
+                livePreviewCaptureRunning = false;
+                try {
+                    BufferedImage capture = get();
+                    if (capture == null) { liveClientPreviewStatus.setText("WAITING FOR THE REASON GAME WINDOW..."); return; }
+                    Image scaled = capture.getScaledInstance(260,146,Image.SCALE_SMOOTH);
+                    liveClientPreview.setIcon(new ImageIcon(scaled));
+                    liveClientPreview.setText("");
+                    liveClientPreviewStatus.setText("REASON CLIENT • LIVE");
+                } catch (Exception ex) {
+                    liveClientPreviewStatus.setText("REASON PREVIEW UNAVAILABLE");
+                }
             }
-            String[] parts = lastLine.split(",");
-            int x=Integer.parseInt(parts[0]), y=Integer.parseInt(parts[1]);
-            int width=Integer.parseInt(parts[2]), height=Integer.parseInt(parts[3]);
-            if (width<80 || height<60 || width>10000 || height>10000) return;
-            Rectangle boundsRect = new Rectangle(x,y,width,height).intersection(new Rectangle(Toolkit.getDefaultToolkit().getScreenSize()));
-            if (boundsRect.width<80 || boundsRect.height<60) {
-                liveClientPreviewStatus.setText("REASON WINDOW IS OFF SCREEN");
-                return;
-            }
-            BufferedImage capture = screenRobot.createScreenCapture(boundsRect);
-            Image scaled = capture.getScaledInstance(300,180,Image.SCALE_SMOOTH);
-            liveClientPreview.setIcon(new ImageIcon(scaled));
-            liveClientPreview.setText("");
-            liveClientPreviewStatus.setText("REASON CLIENT • LIVE");
-        } catch (Exception ex) {
-            liveClientPreviewStatus.setText("REASON PREVIEW UNAVAILABLE");
-        }
+        }.execute();
     }
 
     private void open(Path path) {
