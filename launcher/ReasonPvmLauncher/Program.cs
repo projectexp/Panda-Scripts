@@ -20,10 +20,10 @@ internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
     private const string CommitsApi = "https://api.github.com/repos/projectexp/Panda-Scripts/commits?sha=panda-scripts-testing&per_page=20";
-    private static readonly Color BackgroundColor = Color.FromArgb(13, 17, 28);
-    private static readonly Color SurfaceColor = Color.FromArgb(22, 29, 44);
-    private static readonly Color MutedColor = Color.FromArgb(153, 165, 187);
-    private static readonly Color AccentColor = Color.FromArgb(177, 92, 255);
+    private static readonly Color BackgroundColor = Color.FromArgb(30, 34, 38);
+    private static readonly Color SurfaceColor = Color.FromArgb(39, 43, 47);
+    private static readonly Color MutedColor = Color.FromArgb(164, 170, 176);
+    private static readonly Color AccentColor = Color.FromArgb(112, 120, 128);
 
     private readonly string reasonHome = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason");
     private readonly string javaPath;
@@ -99,8 +99,8 @@ internal sealed class LauncherForm : Form
         pluginDirectory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".reason-local", ".runelite", "sideloaded-plugins");
         Icon = CreatePandaIcon();
 
-        updateLaunchButton = MakeButton("INSTALL PLUGINS", AccentColor, Color.FromArgb(8, 25, 23), 176, 46);
-        launchButton = MakeButton("PLAY", Color.FromArgb(55, 64, 73), Color.White, 150, 46);
+        updateLaunchButton = MakeButton("INSTALL PLUGINS", AccentColor, Color.FromArgb(30, 34, 38), 176, 46);
+        launchButton = MakeButton("PLAY", Color.FromArgb(65, 70, 75), Color.White, 150, 46);
         updateLaunchButton.Click += async (_, _) => await TogglePluginsAsync();
         launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
@@ -250,7 +250,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(15, 21, 34), Padding = new Padding(22, 24, 20, 20) };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(30, 34, 38), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = Color.Transparent };
         // Use the single complete Panda Scripts artwork. The previous mascot + text + artwork stack duplicated the panda and clipped the wordmark in the narrow sidebar.
         sidebarBrandLogo = new PictureBox { Left = 0, Top = 0, Width = 190, Height = 88, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
@@ -283,7 +283,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), BackColor = Color.Transparent });
         selectedClientLabel = new Label { Text = (selectedClient == "Reason" ? "Reason" : selectedClient), Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
         hero.Controls.Add(selectedClientLabel);
-        hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
+        hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 195, 200), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
         updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
         launchButton.Left = 224; launchButton.Top = 170;
         hero.Controls.Add(updateLaunchButton); hero.Controls.Add(launchButton);
@@ -316,7 +316,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsPage.Controls.Add(new Label { Text = "CLIENT LIBRARY", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         clientsPage.Controls.Add(new Label { Text = "Choose a client. Its official page and download details are shown here.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 170, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(12) };
-        livePreviewPicture = new PictureBox { Left = 12, Top = 12, Width = 260, Height = 146, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
+        livePreviewPicture = new PictureBox { Left = 12, Top = 12, Width = 260, Height = 146, BackColor = Color.FromArgb(30, 34, 38), SizeMode = PictureBoxSizeMode.Zoom };
         previewStatusLabel = new Label { Left = 286, Top = 18, Width = 440, Height = 28, Text = "Client View Feed", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
         previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
         previewPanel.Controls.Add(new Label { Left = 286, Top = 52, Width = 440, Height = 70, Text = "Live view of the Reason game window. Keep it visible for the clearest feed.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
@@ -338,7 +338,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         updatesPage.Controls.Add(new Label { Text = "WHAT'S NEW", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         updatesPage.Controls.Add(new Label { Text = "Recent launcher and plugin changes.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
-        var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
+        var refreshNotes = MakeButton("REFRESH", Color.FromArgb(57, 62, 67), Color.White, 110, 34);
         refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         updatesPage.Controls.Add(refreshNotes);
         updateNotesTextBox = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None, Left = 0, Top = 76, Width = 780, Height = 560, Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right, BackColor = SurfaceColor, ForeColor = Color.FromArgb(220, 226, 231), Font = new Font("Segoe UI", 9.5f), Text = "Select What's New to load the latest changes." };
@@ -350,14 +350,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         replayPage.Controls.Add(new Label { Text = "Record a session with the [P] Timeline Recorder. Video overlays are controlled in the recorder settings.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         replaySessionsList = new ListBox { Left = 0, Top = 78, Width = 220, Height = 460, BackColor = SurfaceColor, ForeColor = Color.White, BorderStyle = BorderStyle.None, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left };
         replayPage.Controls.Add(replaySessionsList);
-        replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(12, 15, 19), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+        replayPicture = new PictureBox { Left = 236, Top = 78, Width = 540, Height = 340, BackColor = Color.FromArgb(30, 34, 38), SizeMode = PictureBoxSizeMode.Zoom, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         replayPage.Controls.Add(replayPicture);
         replayInfoLabel = new Label { Left = 236, Top = 426, Width = 540, Height = 24, Text = "Select a recording to begin.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         replayPage.Controls.Add(replayInfoLabel);
         replayTrackBar = new TrackBar { Left = 232, Top = 452, Width = 548, Height = 42, Minimum = 0, Maximum = 0, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         replayTrackBar.Scroll += (_, _) => { replayFrameIndex = replayTrackBar.Value; ShowReplayFrame(); };
         replayPage.Controls.Add(replayTrackBar);
-        var replayPlay = MakeButton("PLAY", Color.FromArgb(48, 57, 66), Color.White, 90, 34);
+        var replayPlay = MakeButton("PLAY", Color.FromArgb(57, 62, 67), Color.White, 90, 34);
         replayPlay.Left = 236; replayPlay.Top = 500;
         replayPlay.Click += (_, _) =>
         {
@@ -366,7 +366,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             else { if (replayFrameIndex >= replayFrames.Count - 1) replayFrameIndex = 0; replayTimer ??= new System.Windows.Forms.Timer { Interval = 200 }; replayTimer.Tick -= ReplayTimerTick; replayTimer.Tick += ReplayTimerTick; replayTimer.Start(); replayPlay.Text = "PAUSE"; }
         };
         replayPage.Controls.Add(replayPlay);
-        var openVideo = MakeButton("OPEN MP4 VIDEO", Color.FromArgb(48, 57, 66), Color.White, 160, 34);
+        var openVideo = MakeButton("OPEN MP4 VIDEO", Color.FromArgb(57, 62, 67), Color.White, 160, 34);
         openVideo.Left = 336; openVideo.Top = 500;
         openVideo.Click += (_, _) =>
         {
@@ -383,7 +383,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
         };
         replayPage.Controls.Add(openVideo);
-        var reloadSessions = MakeButton("REFRESH RECORDINGS", Color.FromArgb(48, 57, 66), Color.White, 170, 34);
+        var reloadSessions = MakeButton("REFRESH RECORDINGS", Color.FromArgb(57, 62, 67), Color.White, 170, 34);
         reloadSessions.Left = 0; reloadSessions.Top = 548; reloadSessions.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
         reloadSessions.Click += (_, _) => LoadReplaySessions();
         replayPage.Controls.Add(reloadSessions);
@@ -396,11 +396,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "The launcher checks for updates to its own plugins.\nInstall / Uninstall Plugins only affects the Panda Scripts plugin set; other sideloaded plugins are not changed.\n\nSee What's New for a list of recent changes.", Left = 0, Top = 78, Width = 760, Height = 112, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
-        var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
+        var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(57, 62, 67), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
         openPluginsFolder.Click += (_, _) => OpenLocalFolder(pluginDirectory);
         settingsPage.Controls.Add(openPluginsFolder);
-        var openRecordingsFolder = MakeButton("OPEN RECORDINGS FOLDER", Color.FromArgb(48, 57, 66), Color.White, 210, 38);
+        var openRecordingsFolder = MakeButton("OPEN RECORDINGS FOLDER", Color.FromArgb(57, 62, 67), Color.White, 210, 38);
         openRecordingsFolder.Left = 204; openRecordingsFolder.Top = 245;
         openRecordingsFolder.Click += (_, _) => OpenLocalFolder(Path.Combine(reasonHome, "panda-scripts", "recordings"));
         settingsPage.Controls.Add(openRecordingsFolder);
@@ -414,7 +414,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var devModeToggle = new CheckBox { Text = "Dev Mode", Left = 0, Top = 386, Width = 180, Height = 32, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold), AutoSize = false };
         settingsPage.Controls.Add(devModeToggle);
-        var lockEventViewer = MakeButton("LOCK EVENT VIEWER", Color.FromArgb(48, 57, 66), Color.White, 170, 36);
+        var lockEventViewer = MakeButton("LOCK EVENT VIEWER", Color.FromArgb(57, 62, 67), Color.White, 170, 36);
         lockEventViewer.Left = 0; lockEventViewer.Top = 428; lockEventViewer.Visible = false;
         settingsPage.Controls.Add(lockEventViewer);
 
@@ -460,7 +460,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             page.BringToFront();
             foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (replayNav, replayPage), (settingsNav, settingsPage) })
             {
-                item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(52, 61, 69) : Color.Transparent;
+                item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(57, 62, 67) : Color.Transparent;
                 item.Item1.ForeColor = item.Item2 == page ? Color.FromArgb(220, 227, 232) : MutedColor;
             }
             if (page == updatesPage)
@@ -666,7 +666,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var card = new Panel
         {
             Width = 242, Height = 190, Margin = new Padding(0, 0, 16, 16),
-            BackColor = Color.FromArgb(32, 38, 45), Padding = new Padding(14), Cursor = Cursors.Hand
+            BackColor = Color.FromArgb(39, 43, 47), Padding = new Padding(14), Cursor = Cursors.Hand
         };
         var icon = new PictureBox
         {
@@ -686,7 +686,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             ForeColor = MutedColor, Font = new Font("Segoe UI", 8),
         });
         var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
-            name == selectedClient ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66),
+            name == selectedClient ? Color.FromArgb(72, 77, 82) : Color.FromArgb(57, 62, 67),
             Color.White, 210, 32);
         select.Left = 14;
         select.Top = 145;
@@ -712,7 +712,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 if (child is Button button)
                 {
                     button.Text = pair.Key == name ? "SELECTED" : "SELECT CLIENT";
-                    button.BackColor = pair.Key == name ? Color.FromArgb(67, 78, 88) : Color.FromArgb(48, 57, 66);
+                    button.BackColor = pair.Key == name ? Color.FromArgb(72, 77, 82) : Color.FromArgb(57, 62, 67);
                     button.ForeColor = pair.Key == name ? Color.FromArgb(220, 227, 232) : Color.White;
                 }
             }
@@ -728,9 +728,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
         graphics.TranslateTransform(bounds.Left, bounds.Top);
         graphics.ScaleTransform(bounds.Width / 256f, bounds.Height / 256f);
-        using var dark = new SolidBrush(Color.FromArgb(10, 10, 18));
-        using var white = new SolidBrush(Color.FromArgb(239, 237, 244));
-        using var eye = new SolidBrush(Color.FromArgb(194, 142, 255));
+        using var dark = new SolidBrush(Color.FromArgb(30, 34, 38));
+        using var white = new SolidBrush(Color.FromArgb(225, 228, 231));
+        using var eye = new SolidBrush(Color.FromArgb(145, 151, 157));
         graphics.FillEllipse(dark, 25, 18, 82, 88);
         graphics.FillEllipse(dark, 149, 18, 82, 88);
         graphics.FillEllipse(white, 37, 54, 182, 190);
@@ -764,7 +764,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             Left = 24, Top = 66, Width = 405, Height = 155,
             ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f)
         });
-        var close = MakeButton("CLOSE", Color.FromArgb(48, 57, 66), Color.White, 110, 36);
+        var close = MakeButton("CLOSE", Color.FromArgb(57, 62, 67), Color.White, 110, 36);
         close.Left = 24; close.Top = 224;
         close.Click += (_, _) => dialog.Close();
         dialog.Controls.Add(close);
@@ -780,8 +780,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(10, 0, 0, 0),
-            BackColor = selected ? Color.FromArgb(52, 61, 69) : Color.Transparent,
-            ForeColor = selected ? Color.FromArgb(190, 202, 211) : MutedColor,
+            BackColor = selected ? Color.FromArgb(57, 62, 67) : Color.Transparent,
+            ForeColor = selected ? Color.FromArgb(190, 195, 200) : MutedColor,
             Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
             Margin = new Padding(0, 4, 0, 6),
             Cursor = Cursors.Hand
@@ -1421,7 +1421,7 @@ internal sealed class ModernProgressBar : Control
     {
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
             ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.FromArgb(47, 55, 64);
+        BackColor = Color.FromArgb(57, 62, 67);
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -1430,7 +1430,7 @@ internal sealed class ModernProgressBar : Control
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
         using var trackPath = Rounded(bounds, Height / 2);
-        using var trackBrush = new SolidBrush(Color.FromArgb(48, 57, 66));
+        using var trackBrush = new SolidBrush(Color.FromArgb(57, 62, 67));
         e.Graphics.FillPath(trackBrush, trackPath);
         var range = Math.Max(1, Maximum - Minimum);
         var fraction = Math.Clamp((Value - Minimum) / (double)range, 0, 1);
@@ -1438,7 +1438,7 @@ internal sealed class ModernProgressBar : Control
         if (fillWidth > 1)
         {
             using var fillPath = Rounded(new Rectangle(0, 0, fillWidth, Math.Max(1, Height - 1)), Height / 2);
-            using var fillBrush = new LinearGradientBrush(bounds, Color.FromArgb(119, 151, 166), Color.FromArgb(177, 197, 207), 0f);
+            using var fillBrush = new LinearGradientBrush(bounds, Color.FromArgb(145, 151, 157), Color.FromArgb(190, 195, 200), 0f);
             e.Graphics.FillPath(fillBrush, fillPath);
         }
     }
@@ -1469,9 +1469,9 @@ internal sealed class GradientPanel : Panel
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         using var brush = new LinearGradientBrush(ClientRectangle,
-            Color.FromArgb(43, 34, 66), Color.FromArgb(22, 29, 44), 12f);
+            Color.FromArgb(39, 43, 47), Color.FromArgb(39, 43, 47), 12f);
         e.Graphics.FillRectangle(brush, ClientRectangle);
-        using var pen = new Pen(Color.FromArgb(65, 177, 92, 255), 1);
+        using var pen = new Pen(Color.FromArgb(65, 112, 120, 128), 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 }
