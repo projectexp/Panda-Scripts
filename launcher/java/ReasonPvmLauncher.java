@@ -417,6 +417,7 @@ public final class ReasonPvmLauncher {
         b.setMaximumSize(new Dimension(190,44));
         b.setPreferredSize(new Dimension(190,44));
         b.setHorizontalAlignment(SwingConstants.LEFT);
+        b.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 13));
         b.setForeground(Color.WHITE);
         b.setBackground(new Color(30,38,57));
         b.setBorder(new EmptyBorder(8,12,8,8));
