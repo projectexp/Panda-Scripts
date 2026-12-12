@@ -133,9 +133,13 @@ internal sealed class LauncherForm : Form
             if (string.Equals(installedTag, tag, StringComparison.OrdinalIgnoreCase))
             {
                 lastPromptedLauncherTag = null;
+                clientUpdateAvailable = false;
+                UpdateClientFooter();
                 SetStatus("LAUNCHER UP TO DATE  •  READY TO PLAY");
                 return;
             }
+            clientUpdateAvailable = true;
+            UpdateClientFooter();
             if (string.Equals(lastPromptedLauncherTag, tag, StringComparison.OrdinalIgnoreCase))
             {
                 SetStatus("LAUNCHER UPDATE AVAILABLE  •  PLEASE RESTART WHEN CONVENIENT");
@@ -387,7 +391,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var settingsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
         settingsPage.Controls.Add(new Label { Text = "SETTINGS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Launcher information", Left = 0, Top = 48, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
-        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse What's New to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 150, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
+        settingsPage.Controls.Add(new Label { Text = "Panda Scripts keeps your managed plugins up to date automatically.\nInstall / Uninstall Plugins manages the Panda Scripts plugin set only. Other sideloaded plugins are left untouched.\n\nUse What's New to see the latest features and changes.", Left = 0, Top = 78, Width = 760, Height = 112, ForeColor = MutedColor, Font = new Font("Segoe UI", 9.5f) });
 
         var openPluginsFolder = MakeButton("OPEN PLUGIN FOLDER", Color.FromArgb(48, 57, 66), Color.White, 190, 38);
         openPluginsFolder.Left = 0; openPluginsFolder.Top = 245;
