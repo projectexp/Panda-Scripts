@@ -1,7 +1,21 @@
 package com.reasonps.plugin;
 
 import com.google.inject.Provides;
+import java.awt.BorderLayout;
+import java.awt.Desktop;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import javax.imageio.ImageIO;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import net.runelite.client.ui.ClientToolbar;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.PluginPanel;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
@@ -37,7 +51,11 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Inject
     private ConfigManager configManager;
 
+    @Inject
+    private ClientToolbar clientToolbar;
+
     private TimelineRecorder recorder;
+    private NavigationButton recordingsNavigationButton;
 
     @Provides
     ReasonPSTimelineConfig provideConfig(ConfigManager configManager)
@@ -49,6 +67,7 @@ public class ReasonPSTimelinePlugin extends Plugin
     protected void startUp()
     {
         recorder = new TimelineRecorder(client);
+        addRecordingsShortcut();
         applyOverlayOptions();
         if (config.recordingEnabled())
         {
@@ -59,6 +78,11 @@ public class ReasonPSTimelinePlugin extends Plugin
     @Override
     protected void shutDown()
     {
+        if (recordingsNavigationButton != null)
+        {
+            clientToolbar.removeNavigation(recordingsNavigationButton);
+            recordingsNavigationButton = null;
+        }
         if (recorder != null)
         {
             recorder.stop();
@@ -154,6 +178,71 @@ public class ReasonPSTimelinePlugin extends Plugin
         }
     }
 
+
+    private void addRecordingsShortcut()
+    {
+        PluginPanel panel = new RecordingsPanel();
+        panel.setLayout(new java.awt.BorderLayout(0, 8));
+        JLabel title = new JLabel("ReasonPVM Recordings", SwingConstants.CENTER);
+        JButton openButton = new JButton("OPEN SAVED RECORDINGS");
+        JLabel location = new JLabel("<html><div style='text-align:center'>Open your saved encounter sessions in File Explorer.</div></html>", SwingConstants.CENTER);
+        openButton.addActionListener(event -> openRecordingsFolder());
+        JPanel content = new JPanel();
+        content.setLayout(new javax.swing.BoxLayout(content, javax.swing.BoxLayout.Y_AXIS));
+        content.add(title);
+        content.add(javax.swing.Box.createVerticalStrut(12));
+        content.add(location);
+        content.add(javax.swing.Box.createVerticalStrut(12));
+        content.add(openButton);
+        panel.add(content, BorderLayout.NORTH);
+
+        BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D graphics = icon.createGraphics();
+        try
+        {
+            graphics.setColor(new java.awt.Color(137, 157, 170));
+            graphics.fillRoundRect(1, 3, 14, 11, 2, 2);
+            graphics.setColor(new java.awt.Color(34, 40, 47));
+            graphics.fillRect(3, 6, 10, 6);
+            graphics.setColor(java.awt.Color.WHITE);
+            graphics.fillRect(4, 8, 8, 1);
+        }
+        finally
+        {
+            graphics.dispose();
+        }
+
+        recordingsNavigationButton = NavigationButton.builder()
+            .tooltip("ReasonPVM Saved Recordings")
+            .icon(icon)
+            .priority(5)
+            .panel(panel)
+            .build();
+        clientToolbar.addNavigation(recordingsNavigationButton);
+    }
+
+    private static final class RecordingsPanel extends PluginPanel
+    {
+    }
+
+    private void openRecordingsFolder()
+    {
+        Path folder = Paths.get(System.getProperty("user.home"), ".reason", "panda-scripts", "recordings");
+        try
+        {
+            Files.createDirectories(folder);
+            if (!Desktop.isDesktopSupported())
+            {
+                throw new IOException("Windows desktop folder opening is not available on this system.");
+            }
+            Desktop.getDesktop().open(folder.toFile());
+        }
+        catch (Exception ex)
+        {
+            client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", 
+                "ReasonPVM: Could not open recordings folder: " + ex.getMessage(), null);
+        }
+    }
 
     private void applyOverlayOptions()
     {
