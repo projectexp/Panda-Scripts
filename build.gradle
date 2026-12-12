@@ -28,9 +28,9 @@ java {
     targetCompatibility = JavaVersion.VERSION_11
 }
 
-// Argentavis and Timeline Recorder are delivered as independent plugins/JARs.
+// Panda Scripts PvM and Timeline Recorder are delivered as independent plugins/JARs.
 tasks.named('jar', Jar) {
-    archiveBaseName = 'Argentavis'
+    archiveBaseName = 'PandaScripts'
     archiveVersion = '0.5.2'
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
@@ -49,7 +49,7 @@ tasks.named('jar', Jar) {
         def jarFile = archiveFile.get().asFile
         def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
         if (!missing.isEmpty()) {
-            throw new GradleException("Argentavis JAR is missing required plugin classes: ${missing}")
+            throw new GradleException("Panda Scripts JAR is missing required plugin classes: ${missing}")
         }
     }
 }
