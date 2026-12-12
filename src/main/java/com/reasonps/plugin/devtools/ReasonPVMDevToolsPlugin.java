@@ -11,17 +11,11 @@ import net.runelite.api.events.ProjectileMoved;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
-import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@PluginDescriptor(
-	name = "[P] Developer Tools",
-	description = "Live diagnostic overlay and logging controls for ReasonPVM.",
-	tags = {"reasonpvm", "developer", "debug", "diagnostics"},
-	enabledByDefault = false
-)
+/** Superseded by the unified [P] Timeline Recorder diagnostics and live overlay. */
 public class ReasonPVMDevToolsPlugin extends Plugin
 {
 	private static final Logger log = LoggerFactory.getLogger(ReasonPVMDevToolsPlugin.class);
