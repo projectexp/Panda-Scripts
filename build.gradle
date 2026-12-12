@@ -30,14 +30,15 @@ java {
 
 // Panda Scripts PvM and Timeline Recorder are delivered as independent plugins/JARs.
 tasks.named('jar', Jar) {
-    archiveBaseName = 'P-Bank-Logic'
-    archiveVersion = '0.1.0'
+    archiveBaseName = 'Reason'
+    archiveVersion = '0.5.2'
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
     exclude 'com/reasonps/plugin/TimelineRecorder*.class'
     exclude 'com/reasonps/plugin/TimelineDebugOverlay*.class'
     exclude 'com/reasonps/plugin/devtools/**'
     exclude 'com/reasonps/bandos/**'
+    exclude 'com/reasonps/bankdebug/**'
 
     doLast {
         def required = [
@@ -50,7 +51,38 @@ tasks.named('jar', Jar) {
         def jarFile = archiveFile.get().asFile
         def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
         if (!missing.isEmpty()) {
-            throw new GradleException("P-Bank-Logic JAR is missing required plugin classes: ${missing}")
+            throw new GradleException("Reason JAR is missing required plugin classes: ${missing}")
+        }
+    }
+}
+
+
+tasks.register('bankDebugJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'P-Bank-Debug'
+    archiveVersion = '0.1.0'
+    from sourceSets.main.output
+    include 'com/reasonps/bankdebug/BankDebugPlugin*.class'
+    include 'com/reasonps/bankdebug/BankDebugConfig*.class'
+    include 'META-INF/**'
+
+    doLast {
+        def required = [
+            'com/reasonps/bankdebug/BankDebugPlugin.class',
+            'com/reasonps/bankdebug/BankDebugConfig.class'
+        ]
+        def jarFile = archiveFile.get().asFile
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Bank Debug JAR is missing required classes: ${missing}")
+        }
+        def forbidden = [
+            'com/reasonps/plugin/ReasonPSPlugin.class',
+            'com/reasonps/plugin/task/DodgeAttackTask.class'
+        ]
+        def includedForbidden = forbidden.findAll { entry -> !zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!includedForbidden.isEmpty()) {
+            throw new GradleException("Bank Debug JAR must not contain PvM classes: ${includedForbidden}")
         }
     }
 }
