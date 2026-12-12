@@ -1170,28 +1170,30 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
             var output = new List<string>
             {
-                "RECENT PANDA SCRIPTS CHANGES",
-                "Grouped by date and plugin. Individual push details and contributor names are hidden.",
+                "WHAT'S NEW  •  PANDA SCRIPTS",
+                "A readable summary of recent improvements.",
                 ""
             };
 
             foreach (var day in grouped)
             {
                 output.Add(day.Key.ToUpperInvariant());
-                output.Add(new string('─', 28));
+                output.Add(new string('─', 32));
                 foreach (var category in day.Value)
                 {
-                    var entries = category.Value;
-                    var summary = entries.Count <= 2
-                        ? string.Join(" • ", entries)
-                        : string.Join(" • ", entries.Take(2)) + $" • +{entries.Count - 2} related changes";
-                    output.Add(category.Key + "  —  " + summary);
+                    output.Add(category.Key);
+                    foreach (var entry in category.Value
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Take(6))
+                    {
+                        output.Add("  •  " + entry);
+                    }
+                    output.Add("");
                 }
-                output.Add("");
             }
 
             if (grouped.Count == 0)
-                output.Add("No recent logic or plugin updates were found.");
+                output.Add("No recent changes were found.");
 
             updateNotesTextBox.Text = string.Join(Environment.NewLine, output);
             SetStatus("WHAT'S NEW UPDATED  •  " + grouped.Count + " UPDATE DAYS");
