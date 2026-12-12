@@ -494,7 +494,7 @@ public final class ReasonPvmLauncher {
         selectedName.setText(name);
         play.setText(name.equals("Reason") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
         updatePlay.setEnabled(name.equals("Reason"));
-        updatePlay.setToolTipText(name.equals("Reason") ? null : "Plugin updates are for ReasonPS only.");
+        updatePlay.setToolTipText(name.equals("Reason") ? null : "Plugin updates are for Reason only.");
         for (Map.Entry<String,JButton> entry : selectionButtons.entrySet()) {
             boolean selected = entry.getKey().equals(name);
             entry.getValue().setText(selected ? "SELECTED" : "SELECT CLIENT");
@@ -508,7 +508,7 @@ public final class ReasonPvmLauncher {
     private JPanel settingsPage() {
         JPanel p = page("Settings");
         JCheckBox confirm = new JCheckBox("Ask before installing plugin updates",setting("confirmUpdates",true));
-        JCheckBox launchAfter = new JCheckBox("Launch ReasonPS after installing updates",setting("launchAfterUpdate",true));
+        JCheckBox launchAfter = new JCheckBox("Launch Reason after installing updates",setting("launchAfterUpdate",true));
         styleCheck(confirm);
         styleCheck(launchAfter);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
@@ -874,7 +874,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"PandaScripts-","P-Timeline-"};
+                String[] prefixes={"Reason-","PandaScripts-","P-Timeline-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
@@ -938,7 +938,7 @@ public final class ReasonPvmLauncher {
 
     private static void validatePluginJar(Path jarPath, String assetName) throws IOException {
         Map<String, List<String>> requiredEntries = new LinkedHashMap<>();
-        requiredEntries.put("PandaScripts-", Arrays.asList(
+        requiredEntries.put("Reason-", Arrays.asList(
             "com/reasonps/plugin/ReasonPSPlugin.class",
             "com/reasonps/plugin/ReasonPSConfig.class",
             "com/reasonps/plugin/TornadoOverlay.class",
@@ -1008,7 +1008,7 @@ public final class ReasonPvmLauncher {
                 return;
             }
             if(!Files.exists(CLIENT)) {
-                JOptionPane.showMessageDialog(frame,"ReasonPS client was not found: "+CLIENT);
+                JOptionPane.showMessageDialog(frame,"Reason client was not found: "+CLIENT);
                 return;
             }
             new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString())
