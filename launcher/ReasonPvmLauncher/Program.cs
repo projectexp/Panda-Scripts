@@ -218,7 +218,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
         brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 17, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
-        brand.Controls.Add(new Label { Text = "PRIVATE CLIENT COLLECTION", Left = 1, Top = 29, AutoSize = true, Font = new Font("Segoe UI Semibold", 7.5f, FontStyle.Bold), ForeColor = AccentColor });
+        brand.Controls.Add(new Label { Text = "QOL AND MUCH MORE", Left = 1, Top = 29, AutoSize = true, Font = new Font("Segoe UI", 8f, FontStyle.Regular), ForeColor = AccentColor, BackColor = Color.Transparent });
         var mark = new Panel { Left = 0, Top = 48, Width = 194, Height = 112, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
@@ -246,7 +246,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
         var hero = new GradientPanel { Left = 0, Top = 8, Width = 780, Height = 240, Padding = new Padding(30), Radius = 18, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), BackColor = Color.Transparent });
-        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 25, FontStyle.Bold) };
+        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
         hero.Controls.Add(selectedClientLabel);
         hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
         updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
