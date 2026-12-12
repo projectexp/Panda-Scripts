@@ -19,6 +19,7 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
+    private const string ReleasesApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases?per_page=10";
     private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
     private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
     private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
@@ -244,10 +245,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
         var hero = new GradientPanel { Left = 0, Top = 8, Width = 780, Height = 240, Padding = new Padding(30), Radius = 18, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
-        hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold) });
-        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 25, FontStyle.Bold) };
+        hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), BackColor = Color.Transparent });
+        selectedClientLabel = new Label { Text = selectedClient, Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 25, FontStyle.Bold) };
         hero.Controls.Add(selectedClientLabel);
-        hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f) });
+        hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
         updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
         launchButton.Left = 224; launchButton.Top = 170;
         hero.Controls.Add(updateLaunchButton); hero.Controls.Add(launchButton);
@@ -256,14 +257,14 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         hero.Controls.Add(emblem);
         overviewPage.Controls.Add(hero);
         overviewPage.Controls.Add(new Label { Text = "PANDA SCRIPTS • TOOLKIT", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
-        overviewPage.Controls.Add(new Label { Text = "A growing collection of client tools and quality-of-life features.", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        overviewPage.Controls.Add(new Label { Text = "Panda Scripts offers the following:", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("[P] ARGENTAVIS", "All in One plugin for Argentavis", "AVAILABLE"),
-            ("[P] TIMELINE", "Encounter recording and replay", "AVAILABLE"),
-            ("[P] DEVELOPER TOOLS", "Developer Options", "AVAILABLE"),
-            ("TEXTURE PACKS", "Coming soon", "COMING SOON")
+            ("[P] ARGENTAVIS", "PVM with [P] Argentavis", "AVAILABLE"),
+            ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
+            ("SKILLING", "Coming soon", "COMING SOON"),
+            ("[P] ONE CLICK", "Coming soon", "COMING SOON")
         };
         foreach (var feature in featureTiles)
         {
@@ -1069,23 +1070,31 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private async Task LoadUpdateNotesIntoPageAsync()
     {
         if (updateNotesTextBox is null) return;
-        updateNotesTextBox.Text = "Loading the latest plugin changes...";
+        updateNotesTextBox.Text = "Loading recent Panda Scripts updates...";
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/5.0");
-            using var response = await http.GetAsync(LatestReleaseApi);
+            using var response = await http.GetAsync(ReleasesApi);
             response.EnsureSuccessStatusCode();
-            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            var tag = release.RootElement.GetProperty("tag_name").GetString() ?? "Latest release";
-            var published = release.RootElement.TryGetProperty("published_at", out var date) ? date.GetString() : null;
-            var notes = release.RootElement.TryGetProperty("body", out var body) ? body.GetString() : "";
-            updateNotesTextBox.Text = FormatReleaseNotes(notes ?? "", tag, published);
+            using var releases = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var output = new List<string>();
+            foreach (var release in releases.RootElement.EnumerateArray())
+            {
+                var tag = release.TryGetProperty("tag_name", out var tagValue) ? tagValue.GetString() : null;
+                var published = release.TryGetProperty("published_at", out var dateValue) ? dateValue.GetString() : null;
+                var notes = release.TryGetProperty("body", out var bodyValue) ? bodyValue.GetString() : "";
+                if (output.Count > 0) { output.Add(""); output.Add(new string('─', 52)); output.Add(""); }
+                output.Add(FormatReleaseNotes(notes ?? "", tag ?? "Release", published));
+            }
+            updateNotesTextBox.Text = output.Count > 0
+                ? string.Join(Environment.NewLine, output)
+                : "No published releases were found yet.";
             SetStatus("");
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "The latest update notes could not be loaded. Check your internet connection and try Refresh.";
+            updateNotesTextBox.Text = "Recent update notes could not be loaded. Check your internet connection and try Refresh.";
             SetStatus("UPDATE NOTES UNAVAILABLE");
             Debug.WriteLine("Could not load update notes: " + ex);
         }
@@ -1331,8 +1340,6 @@ internal sealed class GradientPanel : Panel
         using var brush = new LinearGradientBrush(ClientRectangle,
             Color.FromArgb(55, 63, 72), Color.FromArgb(34, 40, 47), 12f);
         e.Graphics.FillRectangle(brush, ClientRectangle);
-        using var glow = new SolidBrush(Color.FromArgb(22, 170, 185, 195));
-        e.Graphics.FillEllipse(glow, Width - 260, -95, 320, 320);
         using var pen = new Pen(Color.FromArgb(45, 150, 164, 175), 1);
         e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
