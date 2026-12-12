@@ -138,6 +138,15 @@ internal sealed class LauncherForm : Form
             if (launcherAsset.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidOperationException("The latest release does not contain the launcher EXE.");
 
+            var choice = MessageBox.Show(this,
+                $"A new Panda Scripts launcher update ({tag}) is available.\n\nWould you like to install it and restart the launcher now?\n\nChoose No to keep using this version and restart later.",
+                "Launcher update available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
+            if (choice != DialogResult.Yes)
+            {
+                SetStatus("LAUNCHER UPDATE AVAILABLE  •  PLEASE RESTART WHEN CONVENIENT");
+                return;
+            }
+
             SetBusy(true, "DOWNLOADING LAUNCHER UPDATE...");
             Directory.CreateDirectory(appData);
             var downloadedExe = Path.Combine(appData, "PandaLauncher.update.exe");
