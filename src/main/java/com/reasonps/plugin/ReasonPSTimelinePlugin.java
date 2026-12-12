@@ -31,10 +31,11 @@ import net.runelite.client.ui.overlay.OverlayManager;
  * Standalone encounter timeline recorder. It is independent of Argentavis automation.
  */
 @PluginDescriptor(
-    name = "[P] Live Debugging",
-    description = "Shared live developer diagnostics, encounter recording and replay tools.",
-    tags = {"reasonps", "timeline", "recorder", "pvm", "boss"},
-    enabledByDefault = false
+    name = "[P] Developer Tool",
+    description = "",
+    tags = {"reasonps", "developer", "timeline", "recorder", "pvm"},
+    enabledByDefault = false,
+    developerPlugin = true
 )
 public class ReasonPSTimelinePlugin extends Plugin
 {
