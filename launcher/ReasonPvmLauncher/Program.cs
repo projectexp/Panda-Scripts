@@ -263,7 +263,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         {
             ("[P] ARGENTAVIS", "PVM with [P] Argentavis", "AVAILABLE"),
             ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
-            ("SKILLING", "Coming soon", "COMING SOON"),
+            ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
         };
         foreach (var feature in featureTiles)
