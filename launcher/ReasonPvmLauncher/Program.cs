@@ -1346,8 +1346,17 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 RedirectStandardOutput = true,
                 RedirectStandardError = true
             };
+            // Developer-only plugins are discovered by RuneLite only when its developer mode is enabled.
+            if (eventViewerUnlocked)
+            {
+                startInfo.ArgumentList.Add("-ea");
+            }
             startInfo.ArgumentList.Add("-jar");
             startInfo.ArgumentList.Add(clientJarPath);
+            if (eventViewerUnlocked)
+            {
+                startInfo.ArgumentList.Add("--developer-mode");
+            }
             var logLock = new object();
             void AppendLog(string line)
             {
