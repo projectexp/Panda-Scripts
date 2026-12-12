@@ -225,7 +225,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
         var overviewNav = NavButton("⌂   Overview", true);
         var clientsNav = NavButton("▦   My Clients", false);
-        var updatesNav = NavButton("↻   Update Read Me", false);
+        var updatesNav = NavButton("↻   Updates", false);
         var replayNav = NavButton("▶   Event Viewer", false);
         var settingsNav = NavButton("⚙   Settings", false);
         nav.Controls.Add(overviewNav); nav.Controls.Add(clientsNav); nav.Controls.Add(updatesNav); nav.Controls.Add(settingsNav);
@@ -279,7 +279,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         clientsPage.Controls.Add(clientGrid);
 
         var updatesPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Visible = false };
-        updatesPage.Controls.Add(new Label { Text = "UPDATE READ ME", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        updatesPage.Controls.Add(new Label { Text = "UPDATES", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
         updatesPage.Controls.Add(new Label { Text = "Recent plugin features, changes and logic updates.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var refreshNotes = MakeButton("REFRESH", Color.FromArgb(48, 57, 66), Color.White, 110, 34);
         refreshNotes.Left = 650; refreshNotes.Top = 6; refreshNotes.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -604,7 +604,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var card = new Panel
         {
             Width = 242, Height = 190, Margin = new Padding(0, 0, 16, 16),
-            BackColor = Color.FromArgb(242, 245, 248), Padding = new Padding(14), Cursor = Cursors.Hand
+            BackColor = Color.Transparent, Padding = new Padding(14), Cursor = Cursors.Hand
         };
         var icon = new PictureBox
         {
@@ -616,12 +616,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         card.Controls.Add(new Label
         {
             Text = name, Left = 14, Top = 67, Width = 210, Height = 26,
-            ForeColor = Color.FromArgb(35, 44, 54), Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
+            ForeColor = Color.White, BackColor = Color.Transparent, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold)
         });
         card.Controls.Add(new Label
         {
             Text = description, Left = 14, Top = 96, Width = 210, Height = 34,
-            ForeColor = Color.FromArgb(92, 104, 116), Font = new Font("Segoe UI", 8),
+            ForeColor = MutedColor, BackColor = Color.Transparent, Font = new Font("Segoe UI", 8),
         });
         var select = MakeButton(name == selectedClient ? "SELECTED" : "SELECT CLIENT",
             name == selectedClient ? Color.FromArgb(88, 130, 165) : Color.FromArgb(222, 229, 235),

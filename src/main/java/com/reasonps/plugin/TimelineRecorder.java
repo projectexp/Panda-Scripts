@@ -59,7 +59,7 @@ public class TimelineRecorder
     private volatile List<String> overlayLines = Collections.emptyList();
     private volatile boolean overlayTick = true, overlayPlayer = true, overlayNpcIds = true;
     private volatile boolean overlayProjectileIds = true, overlayGraphicIds = true;
-    private volatile boolean overlayCoordinates = true, overlayAnimations = true;
+    private volatile boolean overlayCoordinates = true, overlayAnimations = true, overlayRecordingIndicator = true;
     private volatile int lastProjectileId = -1, lastGraphicId = -1;
     private final Deque<DiagnosticId> recentProjectileIds = new ArrayDeque<>();
     private final Deque<DiagnosticId> recentGraphicIds = new ArrayDeque<>();
@@ -146,6 +146,7 @@ public class TimelineRecorder
             if (bounds.width < 2 || bounds.height < 2) return;
             BufferedImage frame = new Robot().createScreenCapture(bounds);
             drawDebugOverlay(frame);
+            if (overlayRecordingIndicator) drawRecordingIndicator(frame);
             long number = frameNumber.incrementAndGet();
             long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedNanos);
             String filename = String.format("frame-%06d.jpg", number);
@@ -173,11 +174,11 @@ public class TimelineRecorder
     }
 
 
-    public void setOverlayOptions(boolean tick, boolean player, boolean npcs, boolean projectiles, boolean graphics, boolean coordinates, boolean animations)
+    public void setOverlayOptions(boolean tick, boolean player, boolean npcs, boolean projectiles, boolean graphics, boolean coordinates, boolean animations, boolean recordingIndicator)
     {
         overlayTick = tick; overlayPlayer = player; overlayNpcIds = npcs;
         overlayProjectileIds = projectiles; overlayGraphicIds = graphics;
-        overlayCoordinates = coordinates; overlayAnimations = animations;
+        overlayCoordinates = coordinates; overlayAnimations = animations; overlayRecordingIndicator = recordingIndicator;
     }
     public void recordGraphic(int id)
     {
@@ -238,6 +239,22 @@ public class TimelineRecorder
             this.id = id;
         }
     }
+    private void drawRecordingIndicator(BufferedImage frame)
+    {
+        Graphics2D g = frame.createGraphics();
+        try
+        {
+            g.setFont(new Font("SansSerif", Font.BOLD, 16));
+            g.setColor(new Color(0, 0, 0, 175));
+            g.fillRoundRect(Math.max(8, frame.getWidth() - 86), 10, 76, 30, 10, 10);
+            g.setColor(new Color(235, 45, 55));
+            g.fillOval(Math.max(14, frame.getWidth() - 76), 18, 13, 13);
+            g.setColor(Color.WHITE);
+            g.drawString("REC", Math.max(32, frame.getWidth() - 58), 31);
+        }
+        finally { g.dispose(); }
+    }
+
     private void drawDebugOverlay(BufferedImage frame)
     {
         List<String> lines = overlayLines;
