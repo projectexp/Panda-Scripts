@@ -216,7 +216,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
-        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 4, AutoSize = true, Font = new Font("Segoe UI Semibold", 13, FontStyle.Bold), ForeColor = Color.White });
+        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 17, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
+        brand.Controls.Add(new Label { Text = "PRIVATE CLIENT COLLECTION", Left = 1, Top = 29, AutoSize = true, Font = new Font("Segoe UI Semibold", 7.5f, FontStyle.Bold), ForeColor = AccentColor });
         var mark = new Panel { Left = 0, Top = 48, Width = 194, Height = 112, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
@@ -254,10 +255,30 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         emblem.Left = 570; emblem.Top = 42; emblem.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         hero.Controls.Add(emblem);
         overviewPage.Controls.Add(hero);
-        overviewPage.Controls.Add(new Label { Text = "Choose a client from My Clients to make it the selected client.", Left = 2, Top = 270, Width = 760, Height = 34, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        overviewPage.Controls.Add(new Label { Text = "PANda SCRIPTS • TOOLKIT", Left = 2, Top = 270, Width = 760, Height = 28, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 12, FontStyle.Bold) });
+        overviewPage.Controls.Add(new Label { Text = "A growing collection of client tools and quality-of-life features.", Left = 2, Top = 298, Width = 760, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
+        var featureTiles = new[]
+        {
+            ("[P] ARGENTAVIS", "PvM overlays, encounter tools and gameplay utilities.", "AVAILABLE"),
+            ("[P] TIMELINE", "Record encounters and review your gameplay.", "AVAILABLE"),
+            ("[P] DEVELOPER TOOLS", "Advanced overlays and diagnostic utilities.", "AVAILABLE"),
+            ("TEXTURE PACKS", "Visual customization support is on the roadmap.", "COMING SOON")
+        };
+        foreach (var feature in featureTiles)
+        {
+            var tile = new Panel { Width = 184, Height = 154, Margin = new Padding(0, 0, 12, 12), BackColor = SurfaceColor, Padding = new Padding(12) };
+            tile.Controls.Add(new Label { Text = "◆", Left = 12, Top = 10, Width = 24, Height = 28, ForeColor = AccentColor, Font = new Font("Segoe UI Symbol", 13, FontStyle.Bold) });
+            tile.Controls.Add(new Label { Text = feature.Item1, Left = 12, Top = 42, Width = 158, Height = 24, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold) });
+            tile.Controls.Add(new Label { Text = feature.Item2, Left = 12, Top = 68, Width = 158, Height = 48, ForeColor = MutedColor, Font = new Font("Segoe UI", 8) });
+            tile.Controls.Add(new Label { Text = feature.Item3, Left = 12, Top = 126, Width = 158, Height = 18, ForeColor = AccentColor, Font = new Font("Segoe UI", 7.5f, FontStyle.Bold) });
+            featureGrid.Controls.Add(tile);
+        }
+        overviewPage.Controls.Add(featureGrid);
 
         var clientsPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true, Visible = false };
-        clientsPage.Controls.Add(new Label { Text = "MY CLIENTS", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        clientsPage.Controls.Add(new Label { Text = "CLIENT LIBRARY", Left = 0, Top = 8, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 15, FontStyle.Bold) });
+        clientsPage.Controls.Add(new Label { Text = "Browse the supported servers and open their official websites. Client artwork is displayed on each card.", Left = 0, Top = 40, AutoSize = true, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         var previewPanel = new Panel { Left = 0, Top = 48, Width = 780, Height = 210, BackColor = SurfaceColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(14) };
         livePreviewPicture = new PictureBox { Left = 14, Top = 14, Width = 290, Height = 180, BackColor = Color.FromArgb(18, 22, 27), SizeMode = PictureBoxSizeMode.Zoom };
         previewStatusLabel = new Label { Left = 324, Top = 22, Width = 400, Height = 30, Text = "No open client detected", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
@@ -1060,7 +1081,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var published = release.RootElement.TryGetProperty("published_at", out var date) ? date.GetString() : null;
             var notes = release.RootElement.TryGetProperty("body", out var body) ? body.GetString() : "";
             updateNotesTextBox.Text = FormatReleaseNotes(notes ?? "", tag, published);
-            SetStatus("UPDATE NOTES LOADED");
+            SetStatus("");
         }
         catch (Exception ex)
         {
