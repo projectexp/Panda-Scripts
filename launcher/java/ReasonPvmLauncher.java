@@ -163,7 +163,7 @@ public final class ReasonPvmLauncher {
                     "  try {",
                     "    Move-Item -LiteralPath $New -Destination $Target -Force",
                     "    Set-Content -LiteralPath $VersionFile -Value $Version",
-                    "    Start-Process -FilePath $JavaExe -ArgumentList ('-jar \\"' + $Target + '\\"')",
+                    "    Start-Process -FilePath $JavaExe -ArgumentList ('-jar \"' + $Target + '\"')",
                     "    Add-Content -LiteralPath $LogFile -Value ('Updated and restarted: ' + $Version)",
                     "    Remove-Item -LiteralPath $Backup -Force -ErrorAction SilentlyContinue",
                     "    Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue",
