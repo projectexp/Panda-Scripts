@@ -125,9 +125,9 @@ public class ReasonPSPlugin extends Plugin
 		String details = "[Panda Scripts bank debug] option=" + option
 			+ " target=" + target
 			+ " identifier=" + event.getIdentifier()
-			+ " action=" + event.getType()
-			+ " param0=" + event.getParam0()
-			+ " param1=" + event.getParam1();
+			+ " actionId=" + event.getType()
+			+ " param0=" + event.getActionParam0()
+			+ " param1=" + event.getActionParam1();
 
 		client.addChatMessage(net.runelite.api.ChatMessageType.GAMEMESSAGE, "", details, null);
 	}
