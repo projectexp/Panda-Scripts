@@ -70,6 +70,7 @@ internal sealed class LauncherForm : Form
     private TextBox? replayEventsBox;
     private System.Windows.Forms.Timer? replayTimer;
     private Panel? brandMark;
+    private PictureBox? sidebarBrandLogo;
     private readonly Dictionary<string, PictureBox> clientIconPictures = new();
     private readonly Dictionary<string, Panel> clientCards = new();
     private readonly ModernProgressBar progress = new() { Minimum = 0, Maximum = 100, Value = 0, Visible = false, Width = 650, Height = 8 };
@@ -106,7 +107,7 @@ internal sealed class LauncherForm : Form
         BuildInterface();
         RefreshPluginButtonState();
         launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
-        Shown += async (_, _) => { if (brandMark is not null) await LoadBrandAssetsAsync(brandMark); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        Shown += async (_, _) => { await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
         FormClosed += (_, _) => { launcherUpdateTimer.Stop(); whatsNewRefreshTimer.Stop(); };
     }
 
@@ -250,13 +251,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void BuildInterface()
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(15, 21, 34), Padding = new Padding(22, 24, 20, 20) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 112 };
-        var brandTitle = new Label { Text = "PANDA SCRIPTS", Left = 68, Top = 12, Width = 150, Height = 28, Font = new Font("Segoe UI Black", 13, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246), TextAlign = ContentAlignment.MiddleLeft };
-        var mark = new Panel { Left = 0, Top = 4, Width = 60, Height = 60, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
-        brandMark = mark;
-        brand.Controls.Add(mark); brand.Controls.Add(brandTitle);
-        var wordmark = new PictureBox { Left = 68, Top = 42, Width = 126, Height = 48, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
-        brand.Controls.Add(wordmark);
+        var brand = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = Color.Transparent };
+        // Use the single complete Panda Scripts artwork. The previous mascot + text + artwork stack duplicated the panda and clipped the wordmark in the narrow sidebar.
+        sidebarBrandLogo = new PictureBox { Left = 0, Top = 0, Width = 190, Height = 88, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+        brand.Controls.Add(sidebarBrandLogo);
         sidebar.Controls.Add(brand);
 
         var nav = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 250, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = Color.Transparent };
@@ -564,8 +562,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var bytes = await http.GetByteArrayAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png");
             using var stream = new MemoryStream(bytes);
             using var decoded = Image.FromStream(stream);
-            var picture = FindControl<PictureBox>(this, p => p.Width == 126 && p.Height == 48);
-            if (picture is not null) picture.Image = new Bitmap(decoded);
+            if (sidebarBrandLogo is not null) sidebarBrandLogo.Image = new Bitmap(decoded);
         }
         catch (Exception ex) { Debug.WriteLine("Transparent Panda Scripts artwork load failed: " + ex.Message); }
     }
