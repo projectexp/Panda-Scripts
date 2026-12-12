@@ -97,10 +97,17 @@ public final class BandosTracker {
         /** null = nothing to do (no Bandos NPC around). */
         public final Style style;
         public final String reason;
+        /** Ticks remaining before the selected protection prayer is needed; 1 is the final tick. */
+        public final int countdown;
 
         Decision(Style style, String reason) {
+            this(style, reason, 0);
+        }
+
+        Decision(Style style, String reason, int countdown) {
             this.style = style;
             this.reason = reason;
+            this.countdown = Math.max(0, countdown);
         }
     }
 
@@ -203,6 +210,12 @@ public final class BandosTracker {
             NpcState s = npcs.get(o.index);
             if (s == null || s.id != o.id) {
                 s = new NpcState(o.id);
+                // Graardor's default attack is melee. Start the six-tick cycle on
+                // the first tick we observe the spawn, so the melee prayer is selected
+                // immediately instead of waiting for the first attack animation.
+                if (o.id == GRAARDOR || o.id == STRONGSTACK) {
+                    s.lastAttackTick = tick;
+                }
                 npcs.put(o.index, s);
             }
             int meleeAnim = meleeAnim(o.id);
@@ -230,7 +243,21 @@ public final class BandosTracker {
         }
         seenProjectiles.retainAll(live);
 
-        // 3. what lands on the tick our click will take effect?
+        // 3. Graardor's ranged projectile is an immediate override. Do not wait
+        // for a landing-tick equality check: the client may expose projectile 1202
+        // on the same tick that the prayer click must be issued.
+        int bossRangeTicks = 0;
+        for (ProjObs p : projObs) {
+            if (p.engaged && p.id == PROJ_GRAARDOR_RANGE && p.remainingCycles >= 0) {
+                int ticks = Math.max(1, (p.remainingCycles + CYCLES_PER_TICK - 1) / CYCLES_PER_TICK);
+                bossRangeTicks = bossRangeTicks == 0 ? ticks : Math.min(bossRangeTicks, ticks);
+            }
+        }
+        if (bossRangeTicks > 0) {
+            return new Decision(Style.RANGED, "Graardor projectile 1202", bossRangeTicks);
+        }
+
+        // 4. What lands on the tick our click will take effect?
         int landing = tick + 1 + lead;
         Source best = null;
 
@@ -251,9 +278,24 @@ public final class BandosTracker {
         }
 
         if (best == null) {
-            return npcs.isEmpty() ? Decision.IDLE : new Decision(Style.MELEE, "default (melee)");
+            if (npcs.isEmpty()) return Decision.IDLE;
+            int countdown = nextMeleeCountdown(tick);
+            return new Decision(Style.MELEE, "default (melee)", countdown);
         }
-        return new Decision(best.style, best.name());
+        int countdown = Math.max(1, landing - tick);
+        return new Decision(best.style, best.name(), countdown);
+    }
+
+
+    private int nextMeleeCountdown(int tick) {
+        int best = Integer.MAX_VALUE;
+        for (NpcState s : npcs.values()) {
+            if (meleeSource(s.id) == null || s.lastAttackTick == NONE) continue;
+            int speed = speedFor(s.id);
+            int remaining = speed - ((tick - s.lastAttackTick) % speed);
+            if (remaining > 0) best = Math.min(best, remaining);
+        }
+        return best == Integer.MAX_VALUE ? 1 : best;
     }
 
     /** Per-NPC attack countdowns for the overlay. */
