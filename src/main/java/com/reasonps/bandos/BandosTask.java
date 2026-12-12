@@ -68,6 +68,7 @@ public final class BandosTask {
 
     private volatile String status = "starting";
     private volatile BandosTracker.Style nextStyle;
+    private volatile int prayerCountdown;
     private volatile List<NpcDraw> draws = Collections.emptyList();
 
     public BandosTask(Client client, BandosConfig config) {
@@ -80,6 +81,7 @@ public final class BandosTask {
         tracker.reset();
         draws = Collections.emptyList();
         nextStyle = null;
+        prayerCountdown = 0;
         status = "stopped";
     }
 
@@ -89,6 +91,11 @@ public final class BandosTask {
 
     public BandosTracker.Style getNextStyle() {
         return nextStyle;
+    }
+
+    /** Countdown shown on the matching prayer-book icon; 1 is the final switch tick. */
+    public int getPrayerCountdown() {
+        return prayerCountdown;
     }
 
     public List<NpcDraw> getDraws() {
@@ -116,6 +123,7 @@ public final class BandosTask {
             status = "not logged in";
             draws = Collections.emptyList();
             nextStyle = null;
+            prayerCountdown = 0;
             return;
         }
         LocalPoint myLoc = me.getLocalLocation();
@@ -128,7 +136,10 @@ public final class BandosTask {
         for (NPC n : compat.npcs()) {
             if (n == null || !BandosTracker.isBandosNpc(n.getId()) || n.isDead()) continue;
             boolean mine = n.getInteracting() == me;
-            boolean engaged = !config.ignoreNonAttacking() || mine;
+            // Graardor must be tracked from the spawn tick: melee is the safe default
+            // even before he has selected or displayed a target.
+            boolean engaged = n.getId() == BandosTracker.GRAARDOR
+                    || !config.ignoreNonAttacking() || mine;
             if (n.getId() == BandosTracker.GRAARDOR) bossAlive = true;
             if (mine) attackedByBandos = true;
             npcObs.add(new BandosTracker.NpcObs(n.getIndex(), n.getId(), n.getAnimation(), engaged));
@@ -138,7 +149,10 @@ public final class BandosTask {
         List<BandosTracker.ProjObs> projObs = new ArrayList<>();
         for (Projectile p : compat.projectiles()) {
             if (p == null || !BandosTracker.isBandosProjectile(p.getId())) continue;
-            boolean engaged = !config.ignoreNonAttacking() || projectileAtMe(p, myLoc);
+            // Projectile 1202 is an immediate boss-range override. Do not discard it
+            // based on the optional non-attacking filter.
+            boolean engaged = p.getId() == BandosTracker.PROJ_GRAARDOR_RANGE
+                    || !config.ignoreNonAttacking() || projectileAtMe(p, myLoc);
             projObs.add(new BandosTracker.ProjObs(System.identityHashCode(p), p.getId(),
                     p.getRemainingCycles(), engaged));
         }
@@ -154,6 +168,7 @@ public final class BandosTask {
         }
         draws = newDraws;
         nextStyle = d.style;
+        prayerCountdown = d.countdown;
 
         // ---- act ----
         if (d.style == null) {
