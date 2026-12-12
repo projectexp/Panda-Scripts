@@ -208,8 +208,8 @@ public final class ReasonPvmLauncher {
         root.setBackground(BACKGROUND);
         JPanel side = new JPanel();
         side.setBackground(new Color(14,21,34));
-        side.setPreferredSize(new Dimension(220,0));
-        side.setBorder(new EmptyBorder(24,18,20,18));
+        side.setPreferredSize(new Dimension(238,0));
+        side.setBorder(new EmptyBorder(24,22,20,20));
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
         JLabel brand = new JLabel("PANDA SCRIPTS");
         brand.setForeground(Color.WHITE);
@@ -241,12 +241,24 @@ public final class ReasonPvmLauncher {
         pagePanels.put("settings", settingsPage());
         for(Map.Entry<String,JPanel> entry:pagePanels.entrySet()) pages.add(entry.getValue(),entry.getKey());
         root.add(side,BorderLayout.WEST);
-        root.add(pages,BorderLayout.CENTER);
+        JPanel main = new JPanel(new BorderLayout());
+        main.setBackground(BACKGROUND);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(BACKGROUND);
+        header.setPreferredSize(new Dimension(0,74));
+        header.setBorder(new EmptyBorder(12,36,12,36));
+        JLabel headerTitle = new JLabel("PANDA SCRIPTS");
+        headerTitle.setForeground(Color.WHITE);
+        headerTitle.setFont(new Font("Segoe UI",Font.BOLD,20));
+        header.add(headerTitle,BorderLayout.WEST);
+        main.add(header,BorderLayout.NORTH);
+        main.add(pages,BorderLayout.CENTER);
+        root.add(main,BorderLayout.CENTER);
         frame.setContentPane(root);
     }
 
     private JPanel updatesPage() {
-        JPanel p = page("What's New");
+        JPanel p = page("WHAT'S NEW");
         JLabel intro = new JLabel("Recent launcher and plugin changes.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -276,7 +288,7 @@ public final class ReasonPvmLauncher {
     }
 
     private JPanel replayPage() {
-        JPanel p = page("Event Viewer");
+        JPanel p = page("EVENT VIEWER");
         JLabel intro = new JLabel("Open recordings made by the Reason client.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -362,11 +374,11 @@ public final class ReasonPvmLauncher {
     private JPanel page(String title) {
         JPanel p = new JPanel();
         p.setBackground(BACKGROUND);
-        p.setBorder(new EmptyBorder(28,30,24,30));
+        p.setBorder(new EmptyBorder(26,36,24,36));
         p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
         JLabel heading = new JLabel(title);
         heading.setForeground(Color.WHITE);
-        heading.setFont(new Font("Segoe UI",Font.BOLD,25));
+        heading.setFont(new Font("Segoe UI",Font.BOLD,15));
         heading.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(heading);
         p.add(Box.createVerticalStrut(20));
@@ -374,7 +386,10 @@ public final class ReasonPvmLauncher {
     }
 
     private JPanel overviewPage() {
-        JPanel p = page("Panda Scripts");
+        JPanel p = new JPanel();
+        p.setBackground(BACKGROUND);
+        p.setBorder(new EmptyBorder(26,36,24,36));
+        p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
         JPanel hero = panel();
         hero.setLayout(new BoxLayout(hero,BoxLayout.Y_AXIS));
         selectedName.setForeground(Color.WHITE);
@@ -468,7 +483,7 @@ public final class ReasonPvmLauncher {
     }
 
     private JPanel clientsPage() {
-        JPanel p = page("My clients");
+        JPanel p = page("CLIENT LIBRARY");
         JLabel intro = new JLabel("Choose which client to launch.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -549,7 +564,7 @@ public final class ReasonPvmLauncher {
     }
 
     private JPanel settingsPage() {
-        JPanel p = page("Settings");
+        JPanel p = page("SETTINGS");
         JCheckBox confirm = new JCheckBox("Confirm before installing plugin updates",setting("confirmUpdates",true));
         styleCheck(confirm);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
