@@ -556,19 +556,16 @@ public final class ReasonPvmLauncher {
                 if(response.statusCode()==404) throw new IOException("GitHub returned 404. Check PANDA_GITHUB_TOKEN has read access to Argentavis and the update branch exists.");
                 if(response.statusCode()<200||response.statusCode()>=300) throw new IOException("GitHub returned HTTP "+response.statusCode());
                 String json=response.body();
-                Matcher commits=Pattern.compile("\\{\\s*\\"commit\\"\\s*:\\s*\\{.*?\\}\\s*,?\\s*\\"html_url\\".*?\\}",Pattern.DOTALL).matcher(json);
+                String q=String.valueOf((char)34);
+                Pattern commitPattern=Pattern.compile(q+"message"+q+"\\s*:\\s*"+q+"((?:\\\\.|[^"+q+"\\\\])*)"+q+".*?"+q+"date"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q,Pattern.DOTALL);
                 Map<String,Map<String,List<String>>> grouped=new LinkedHashMap<>();
-                Pattern messagePattern=Pattern.compile("\\"message\\"\\s*:\\s*\\"((?:\\\\.|[^\\"])*)\\"");
-                Pattern datePattern=Pattern.compile("\\"date\\"\\s*:\\s*\\"([^\\"]+)\\"");
+                Matcher commits=commitPattern.matcher(json);
                 while(commits.find()) {
-                    String block=commits.group();
-                    Matcher mm=messagePattern.matcher(block), dm=datePattern.matcher(block);
-                    if(!mm.find()) continue;
-                    String message=mm.group(1).replace("\\n"," ").replace("\\r"," ").replace("\\\"","\\\"").trim();
-                    String first=message.split("\\s{2,}|\\n",2)[0].trim();
+                    String message=commits.group(1).replace("\\\\n"," ").replace("\\\\r"," ").trim();
+                    String first=message.split("\\n",2)[0].trim();
                     if(first.isEmpty()) continue;
                     String date="Recent";
-                    if(dm.find()) try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(dm.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
+                    try { date=formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(2)),java.time.Instant.now())); } catch(Exception ignored) {}
                     String lower=first.toLowerCase(Locale.ROOT);
                     String category=lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay")?"[P] Timeline Recorder":
                         lower.contains("developer")||lower.contains("debug")||lower.contains("projectile")?"[P] Developer Tools":
@@ -630,7 +627,8 @@ public final class ReasonPvmLauncher {
         if(replayTimer!=null) replayTimer.stop();
         replayEvents.setText("Loading recorded events...");
         try {
-            Pattern pattern=Pattern.compile("\\"file\\"\\s*:\\s*\\"([^\\"]+)\\".*?\\"elapsedMs\\"\\s*:\\s*(\\d+).*?\\"tick\\"\\s*:\\s*(\\d+)");
+            String q=String.valueOf((char)34);
+            Pattern pattern=Pattern.compile(q+"file"+q+"\\s*:\\s*"+q+"([^"+q+"]+)"+q+".*?"+q+"elapsedMs"+q+"\\s*:\\s*(\\d+).*?"+q+"tick"+q+"\\s*:\\s*(\\d+)");
             for(String line:Files.readAllLines(folder.resolve("video-index.jsonl"))) {
                 Matcher m=pattern.matcher(line);
                 if(m.find()) replayFrames.add(new ReplayFrame(folder.resolve(m.group(1)),Long.parseLong(m.group(2)),Long.parseLong(m.group(3))));
