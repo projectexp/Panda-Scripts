@@ -152,17 +152,23 @@ public final class ReasonPvmLauncher {
                 if (!Files.isRegularFile(javaExe)) throw new IOException("Could not find Java to restart the launcher.");
 
                 Path script = SETTINGS_DIR.resolve("update-panda-launcher.ps1");
+                Path updaterLog = SETTINGS_DIR.resolve("launcher-update.log");
                 String ps = String.join("\n",
-                    "param([int]$WaitPid,[string]$Downloaded,[string]$Target,[string]$VersionFile,[string]$Version,[string]$JavaExe)",
-                    "while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
-                    "$New = $Target + '.new'",
-                    "$Backup = $Target + '.backup'",
-                    "Copy-Item -LiteralPath $Downloaded -Destination $New -Force",
-                    "if (Test-Path -LiteralPath $Target) { Move-Item -LiteralPath $Target -Destination $Backup -Force }",
-                    "try { Move-Item -LiteralPath $New -Destination $Target -Force; Set-Content -LiteralPath $VersionFile -Value $Version; Start-Process -FilePath $JavaExe -ArgumentList @('-jar', ('\"' + $Target + '\"')) }",
-                    "catch { if (Test-Path -LiteralPath $Backup) { Move-Item -LiteralPath $Backup -Destination $Target -Force }; throw }",
-                    "Remove-Item -LiteralPath $Backup -Force -ErrorAction SilentlyContinue",
-                    "Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue"
+                    "param([long]$WaitPid,[string]$Downloaded,[string]$Target,[string]$VersionFile,[string]$Version,[string]$JavaExe,[string]$LogFile)",
+                    "try {",
+                    "  while (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
+                    "  $New = $Target + '.new'; $Backup = $Target + '.backup'",
+                    "  Copy-Item -LiteralPath $Downloaded -Destination $New -Force",
+                    "  if (Test-Path -LiteralPath $Target) { Move-Item -LiteralPath $Target -Destination $Backup -Force }",
+                    "  try {",
+                    "    Move-Item -LiteralPath $New -Destination $Target -Force",
+                    "    Set-Content -LiteralPath $VersionFile -Value $Version",
+                    "    Start-Process -FilePath $JavaExe -ArgumentList ('-jar \\"' + $Target + '\\"')",
+                    "    Add-Content -LiteralPath $LogFile -Value ('Updated and restarted: ' + $Version)",
+                    "    Remove-Item -LiteralPath $Backup -Force -ErrorAction SilentlyContinue",
+                    "    Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue",
+                    "  } catch { if (Test-Path -LiteralPath $Backup) { Move-Item -LiteralPath $Backup -Destination $Target -Force }; throw }",
+                    "} catch { Add-Content -LiteralPath $LogFile -Value ('UPDATE FAILED: ' + $_.Exception.ToString()); exit 1 }"
                 );
                 Files.writeString(script, ps);
                 String powershell = Paths.get(System.getenv("WINDIR") == null ? "C:\\Windows" : System.getenv("WINDIR"),
@@ -170,7 +176,7 @@ public final class ReasonPvmLauncher {
                 new ProcessBuilder(powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script.toString(),
                     "-WaitPid", Long.toString(ProcessHandle.current().pid()),
                     "-Downloaded", staged.toString(), "-Target", runningJar.toString(),
-                    "-VersionFile", versionFile.toString(), "-Version", tag, "-JavaExe", javaExe.toString()).start();
+                    "-VersionFile", versionFile.toString(), "-Version", tag, "-JavaExe", javaExe.toString(), "-LogFile", updaterLog.toString()).start();
                 publish("INSTALLING LAUNCHER UPDATE  •  RESTARTING...");
                 SwingUtilities.invokeLater(() -> {
                     frame.setEnabled(false);
