@@ -47,7 +47,7 @@ jobs:
         run: |
           {
             echo "notes<<EOF"
-            git log -8 --pretty=format:'- %s'
+            echo '- Panda Scripts plugin and launcher updates'
             echo
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -61,8 +61,8 @@ jobs:
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Panda Scripts — Plugin updates (Build #${{ github.run_number }})
           body: |
-            ### What changed in this build
-            ${{ steps.release_notes.outputs.notes }}
+            ### Panda Scripts update
+            Plugin and launcher improvements, with simplified Panda Scripts naming.
 
             ---
             Source commit: ${{ github.sha }}
