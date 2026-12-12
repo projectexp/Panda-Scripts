@@ -25,10 +25,10 @@ public final class ReasonPvmLauncher {
     private static final Path PLUGINS = PLUGIN_HOME.resolve("sideloaded-plugins");
     private static final Path SETTINGS_DIR = Paths.get(System.getenv("APPDATA") == null ? System.getProperty("user.home") : System.getenv("APPDATA"), "PandaScripts");
     private static final Path SETTINGS_FILE = SETTINGS_DIR.resolve("launcher.properties");
-    private static final Color BACKGROUND = new Color(13,17,28);
-    private static final Color SURFACE = new Color(22,29,44);
-    private static final Color MUTED = new Color(153,165,187);
-    private static final Color ACCENT = new Color(177,92,255);
+    private static final Color BACKGROUND = new Color(30,34,38);
+    private static final Color SURFACE = new Color(39,43,47);
+    private static final Color MUTED = new Color(164,170,176);
+    private static final Color ACCENT = new Color(112,120,128);
 
     private static final String[][] CLIENTS = {
         {"Reason", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Panda Scripts plugins."},
@@ -47,7 +47,7 @@ public final class ReasonPvmLauncher {
     private final CardLayout cards = new CardLayout();
     private final JPanel pages = new JPanel(cards);
     private final JButton updatePlay = button("UPDATE & PLAY", ACCENT, Color.BLACK);
-    private final JButton play = button("PLAY CLIENT", new Color(38,52,73), Color.WHITE);
+    private final JButton play = button("PLAY CLIENT", new Color(65,70,75), Color.WHITE);
     private final Map<String,JButton> selectionButtons = new LinkedHashMap<>();
     private final Map<String,JLabel> iconLabels = new LinkedHashMap<>();
     private final Map<String,JPanel> pagePanels = new LinkedHashMap<>();
@@ -223,11 +223,11 @@ public final class ReasonPvmLauncher {
 
     private JPanel buildWindowBar() {
         JPanel bar = new JPanel(new BorderLayout());
-        bar.setBackground(new Color(52, 56, 60));
+        bar.setBackground(new Color(57,62,67));
         bar.setPreferredSize(new Dimension(0, 32));
         bar.setBorder(new EmptyBorder(0, 10, 0, 4));
         JLabel title = new JLabel("PANDA SCRIPTS");
-        title.setForeground(new Color(220, 220, 220));
+        title.setForeground(new Color(225,228,231));
         title.setFont(new Font("Segoe UI", Font.BOLD, 11));
         bar.add(title, BorderLayout.WEST);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
@@ -261,10 +261,10 @@ public final class ReasonPvmLauncher {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                Color hoverBackground = control.equals("close") ? new Color(190,45,45) : new Color(75,80,85);
-                g2.setColor(getModel().isRollover() ? hoverBackground : new Color(52,56,60));
+                Color hoverBackground = control.equals("close") ? new Color(190,45,45) : new Color(72,77,82);
+                g2.setColor(getModel().isRollover() ? hoverBackground : new Color(57,62,67));
                 g2.fillRect(0,0,getWidth(),getHeight());
-                g2.setColor(new Color(225,225,225));
+                g2.setColor(new Color(225,228,231));
                 int cx = getWidth()/2, cy = getHeight()/2;
                 g2.setStroke(new BasicStroke(1.8f));
                 if (control.equals("minimize")) g2.drawLine(cx-5,cy+3,cx+5,cy+3);
@@ -274,7 +274,7 @@ public final class ReasonPvmLauncher {
             }
         };
         button.setPreferredSize(new Dimension(42,32));
-        button.setBackground(new Color(52,56,60));
+        button.setBackground(new Color(57,62,67));
         button.setBorderPainted(false); button.setFocusPainted(false); button.setContentAreaFilled(false);
         button.setRolloverEnabled(true);
         button.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -355,7 +355,7 @@ public final class ReasonPvmLauncher {
         updateNotes.setLineWrap(true);
         updateNotes.setWrapStyleWord(true);
         updateNotes.setBackground(BACKGROUND);
-        updateNotes.setForeground(new Color(220,226,231));
+        updateNotes.setForeground(new Color(225,228,231));
         updateNotes.setFont(new Font("Segoe UI",Font.PLAIN,13));
         updateNotes.setBorder(new EmptyBorder(12,12,12,12));
         JScrollPane scroll = new JScrollPane(updateNotes);
@@ -392,7 +392,7 @@ public final class ReasonPvmLauncher {
         viewer.setLayout(new BoxLayout(viewer,BoxLayout.Y_AXIS));
         replayPreview = new JLabel("Select a recording",SwingConstants.CENTER);
         replayPreview.setOpaque(true);
-        replayPreview.setBackground(new Color(8,12,19));
+        replayPreview.setBackground(new Color(30,34,38));
         replayPreview.setForeground(MUTED);
         replayPreview.setPreferredSize(new Dimension(500,300));
         replayPreview.setMaximumSize(new Dimension(Integer.MAX_VALUE,300));
@@ -409,11 +409,11 @@ public final class ReasonPvmLauncher {
         viewer.add(replaySlider);
         JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT,8,4));
         controls.setOpaque(false);
-        JButton playReplay = button("PLAY / PAUSE",new Color(38,52,73),Color.WHITE);
+        JButton playReplay = button("PLAY / PAUSE",new Color(65,70,75),Color.WHITE);
         playReplay.addActionListener(e -> toggleReplay());
-        JButton refresh = button("REFRESH RECORDINGS",new Color(38,52,73),Color.WHITE);
+        JButton refresh = button("REFRESH RECORDINGS",new Color(65,70,75),Color.WHITE);
         refresh.addActionListener(e -> loadReplaySessions());
-        JButton openVideo = button("OPEN MP4",new Color(38,52,73),Color.WHITE);
+        JButton openVideo = button("OPEN MP4",new Color(65,70,75),Color.WHITE);
         openVideo.addActionListener(e -> openReplayVideo());
         controls.add(playReplay); controls.add(refresh); controls.add(openVideo);
         viewer.add(controls);
@@ -422,14 +422,14 @@ public final class ReasonPvmLauncher {
         replayEvents.setLineWrap(true);
         replayEvents.setWrapStyleWord(true);
         replayEvents.setBackground(SURFACE);
-        replayEvents.setForeground(new Color(220,226,231));
+        replayEvents.setForeground(new Color(225,228,231));
         replayEvents.setFont(new Font("Consolas",Font.PLAIN,12));
         replayEvents.setBorder(new EmptyBorder(12,12,12,12));
         JScrollPane eventsScroll = new JScrollPane(replayEvents);
         eventsScroll.setBorder(BorderFactory.createTitledBorder(
-            BorderFactory.createLineBorder(new Color(54,65,82)), "TICK EVENTS",
+            BorderFactory.createLineBorder(new Color(57,62,67)), "TICK EVENTS",
             javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
-            new Font("Segoe UI",Font.BOLD,11), new Color(215,177,255)));
+            new Font("Segoe UI",Font.BOLD,11), new Color(145,151,157)));
         eventsScroll.setPreferredSize(new Dimension(500,180));
         viewer.add(eventsScroll);
         body.add(viewer,BorderLayout.CENTER);
@@ -489,7 +489,7 @@ public final class ReasonPvmLauncher {
         heroHeader.add(reasonLogo,BorderLayout.EAST);
         loadArtworkAsync("https://reasonps.com/static/img/logo.png",reasonLogo,160,88);
         JLabel desc = new JLabel("Manage your plugins or launch the selected client.");
-        desc.setForeground(new Color(190,202,218));
+        desc.setForeground(new Color(190,195,200));
         hero.add(heroHeader);
         hero.add(Box.createVerticalStrut(8));
         hero.add(desc);
@@ -585,7 +585,7 @@ public final class ReasonPvmLauncher {
         liveClientPreview = new JLabel("Client View Feed",SwingConstants.CENTER);
         liveClientPreview.setForeground(MUTED);
         liveClientPreview.setOpaque(true);
-        liveClientPreview.setBackground(new Color(8,12,19));
+        liveClientPreview.setBackground(new Color(30,34,38));
         liveClientPreview.setPreferredSize(new Dimension(260,146));
         previewPanel.add(liveClientPreview,BorderLayout.WEST);
         JPanel previewDetails = new JPanel();
@@ -626,7 +626,7 @@ public final class ReasonPvmLauncher {
         JPanel card = new JPanel(new BorderLayout(8,8));
         card.setBackground(SURFACE);
         card.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(37,49,69),1),
+            BorderFactory.createLineBorder(new Color(39,43,47),1),
             new EmptyBorder(14,14,12,14)));
         card.setPreferredSize(new Dimension(240,190));
 
@@ -649,8 +649,8 @@ public final class ReasonPvmLauncher {
         card.add(description,BorderLayout.CENTER);
 
         JButton select = button(name.equals(selectedClient) ? "SELECTED" : "SELECT CLIENT",
-            name.equals(selectedClient) ? new Color(67,42,94) : new Color(35,48,68),
-            name.equals(selectedClient) ? new Color(215,177,255) : Color.WHITE);
+            name.equals(selectedClient) ? new Color(39,43,47) : new Color(39,43,47),
+            name.equals(selectedClient) ? new Color(145,151,157) : Color.WHITE);
         select.setPreferredSize(new Dimension(190,34));
         select.setBorder(new EmptyBorder(8,10,8,10));
         select.addActionListener(e -> selectClient(name));
@@ -671,7 +671,7 @@ public final class ReasonPvmLauncher {
             JLabel selectedIcon = iconLabels.get(name);
             selectedClientFooterIcon.setIcon(selectedIcon == null ? null : selectedIcon.getIcon());
             selectedClientFooterIcon.setText(selectedIcon != null && selectedIcon.getIcon() == null ? selectedIcon.getText() : "");
-            selectedClientFooterIcon.setForeground(new Color(215,177,255));
+            selectedClientFooterIcon.setForeground(new Color(145,151,157));
         }
         play.setText(name.equals("Reason") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
         updatePlay.setEnabled(name.equals("Reason"));
@@ -679,8 +679,8 @@ public final class ReasonPvmLauncher {
         for (Map.Entry<String,JButton> entry : selectionButtons.entrySet()) {
             boolean selected = entry.getKey().equals(name);
             entry.getValue().setText(selected ? "SELECTED" : "SELECT CLIENT");
-            entry.getValue().setBackground(selected ? new Color(67,42,94) : new Color(35,48,68));
-            entry.getValue().setForeground(selected ? new Color(215,177,255) : Color.WHITE);
+            entry.getValue().setBackground(selected ? new Color(39,43,47) : new Color(39,43,47));
+            entry.getValue().setForeground(selected ? new Color(145,151,157) : Color.WHITE);
         }
         status.setText(name.equals("Reason") ? "Reason selected — ready to play" :
             name.toUpperCase(Locale.ROOT) + " SELECTED  •  OFFICIAL CLIENT PAGE");
@@ -823,10 +823,10 @@ public final class ReasonPvmLauncher {
                             label.setText(item[0].equals("Near Reality") ? "NR" :
                                 item[0].equals("Roat Pkz") ? "RP" :
                                 item[0].equals("Reason") ? "R" : item[0].substring(0,1));
-                            label.setForeground(new Color(215,177,255));
+                            label.setForeground(new Color(145,151,157));
                             label.setHorizontalAlignment(SwingConstants.CENTER);
                             label.setOpaque(true);
-                            label.setBackground(new Color(47,28,72));
+                            label.setBackground(new Color(39,43,47));
                         }
                     }
                 } catch (Exception ex) {
@@ -1121,7 +1121,7 @@ public final class ReasonPvmLauncher {
             return cmd.contains("client.jar") && cmd.contains(".reason");
         });
         clientState.setText(running ? "● ACTIVE  •  RUNNING" : "○ NOT RUNNING");
-        clientState.setForeground(running ? new Color(95,220,174) : MUTED);
+        clientState.setForeground(running ? new Color(145,151,157) : MUTED);
     }
 
     private void updateAndLaunch() {
