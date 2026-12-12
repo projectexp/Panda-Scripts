@@ -7,6 +7,9 @@ import net.runelite.client.config.ConfigItem;
 @ConfigGroup("reasonpstimeline")
 public interface ReasonPSTimelineConfig extends Config
 {
+    @ConfigItem(keyName = "showLiveOverlay", name = "Show live debug overlay", description = "Display the shared live diagnostics overlay in the game view, whether or not recording is active.", position = 3)
+    default boolean showLiveOverlay() { return true; }
+
     @ConfigItem(
         keyName = "recordingEnabled",
         name = "Enable recording",
