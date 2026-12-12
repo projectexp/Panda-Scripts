@@ -231,9 +231,12 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
         catch (Exception ex)
         {
-            SetBusy(false, "AUTO-UPDATE UNAVAILABLE  •  STARTING CURRENT VERSION");
-            // Keep the existing launcher usable if GitHub is unavailable or an update cannot be applied.
-            Debug.WriteLine("Panda Scripts launcher update check failed: " + ex);
+            SetBusy(false, "LAUNCHER UPDATE FAILED  •  CURRENT VERSION KEPT");
+            // Keep the existing launcher usable and show the actual failure instead of silently swallowing it.
+            Debug.WriteLine("Panda Scripts launcher update failed: " + ex);
+            if (!IsDisposed)
+                MessageBox.Show(this, "The launcher update could not be completed. Your current launcher is still available.\\n\\n" + ex.Message,
+                    "Panda Scripts update", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
         }
         finally
