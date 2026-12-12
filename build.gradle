@@ -55,7 +55,7 @@ tasks.named('jar', Jar) {
 
 tasks.register('timelineJar', Jar) {
     dependsOn tasks.named('classes')
-    archiveBaseName = 'ReasonPSTimeline'
+    archiveBaseName = 'P-Timeline'
     archiveVersion = '0.1.1'
     from sourceSets.main.output
     include 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
