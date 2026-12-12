@@ -197,6 +197,23 @@ public class TimelineRecorder
         addDiagnosticId(recentGraphicIds, id);
     }
 
+    public void recordWorldObject(String category, String action, int id, WorldPoint point)
+    {
+        if (category == null || action == null || id < 0) return;
+        String detail = action + " id=" + id;
+        if (point != null)
+        {
+            detail += " x=" + point.getX() + " y=" + point.getY() + " plane=" + point.getPlane();
+        }
+        recordEvent(category, detail);
+    }
+
+    public void recordGraphicsObject(int id)
+    {
+        if (id < 0) return;
+        recordEvent("graphics_object", "created id=" + id);
+    }
+
     public void recordProjectile(int id)
     {
         if (id < 0) return;
