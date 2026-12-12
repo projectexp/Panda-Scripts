@@ -43,6 +43,12 @@ internal sealed class LauncherForm : Form
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
     private string selectedClient = "ReasonPS";
+    private readonly string launcherSettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PandaScripts", "settings.json");
+    private bool showClientUpdateStatus = true;
+    private Label? clientUpdateStatusLabel;
+    private PictureBox? selectedClientFooterIcon;
+    private CheckBox? clientUpdateToggle;
+
     private string? lastPromptedLauncherTag;
     private bool checkingLauncherUpdate;
     private readonly System.Windows.Forms.Timer launcherUpdateTimer = new() { Interval = 300000 };
@@ -149,15 +155,9 @@ internal sealed class LauncherForm : Form
             if (launcherAsset.ValueKind == JsonValueKind.Undefined)
                 throw new InvalidOperationException("The latest release does not contain the launcher EXE.");
 
-            var choice = MessageBox.Show(this,
-                $"A new Panda Scripts launcher update ({tag}) is available.\n\nWould you like to install it and restart the launcher now?\n\nChoose No to keep using this version and restart later.",
-                "Launcher update available", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
-            if (choice != DialogResult.Yes)
-            {
-                lastPromptedLauncherTag = tag;
-                SetStatus("LAUNCHER UPDATE AVAILABLE  •  PLEASE RESTART WHEN CONVENIENT");
-                return;
-            }
+            lastPromptedLauncherTag = tag;
+            SetStatus("LAUNCHER UPDATE AVAILABLE  •  RESTART TO INSTALL");
+            return;
 
             SetBusy(true, "DOWNLOADING LAUNCHER UPDATE...");
             Directory.CreateDirectory(appData);
@@ -262,10 +262,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var header = new Panel { Dock = DockStyle.Top, Height = 74 };
         header.Controls.Add(new Label { Text = "Welcome to Panda Scripts", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 18, FontStyle.Bold) });
         var pageHost = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor };
-        var footer = new Panel { Dock = DockStyle.Bottom, Height = 62, BackColor = Color.Transparent };
-        statusLabel.Left = 0; statusLabel.Top = 0; statusLabel.Width = 700; statusLabel.Height = 25;
-        progress.Left = 0; progress.Top = 34; progress.Width = 650;
-        progressPercentLabel.Left = 660; progressPercentLabel.Top = 27;
+        var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
+        selectedClientFooterIcon = new PictureBox { Left = 0, Top = 5, Width = 24, Height = 24, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+        clientUpdateStatusLabel = new Label { Left = 34, Top = 5, Width = 520, Height = 24, ForeColor = MutedColor, Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold), Text = "Reason Client selected", TextAlign = ContentAlignment.MiddleLeft };
+        statusLabel.Left = 560; statusLabel.Top = 5; statusLabel.Width = 420; statusLabel.Height = 24;
+        progress.Left = 0; progress.Top = 38; progress.Width = 650;
+        progressPercentLabel.Left = 660; progressPercentLabel.Top = 31;
+        footer.Controls.Add(selectedClientFooterIcon); footer.Controls.Add(clientUpdateStatusLabel);
         footer.Controls.Add(statusLabel); footer.Controls.Add(progress); footer.Controls.Add(progressPercentLabel);
 
         var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
@@ -397,6 +400,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         settingsPage.Controls.Add(new Label { Text = "RESTRICTED EVENT VIEWER", Left = 0, Top = 310, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold) });
         settingsPage.Controls.Add(new Label { Text = "Enable Dev Mode to unlock the Event Viewer for this launcher session.", Left = 0, Top = 340, Width = 760, Height = 34, ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        clientUpdateToggle = new CheckBox { Text = "Show client updates in the bottom status bar", Left = 0, Top = 205, Width = 420, Height = 30, ForeColor = Color.White, Font = new Font("Segoe UI", 9.5f) };
+        clientUpdateToggle.Checked = LoadClientUpdateSetting();
+        clientUpdateToggle.CheckedChanged += (_, _) => { showClientUpdateStatus = clientUpdateToggle.Checked; SaveClientUpdateSetting(); UpdateClientFooter(); };
+        settingsPage.Controls.Add(clientUpdateToggle);
+
         var devModeToggle = new CheckBox { Text = "Dev Mode", Left = 0, Top = 386, Width = 180, Height = 32, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 10, FontStyle.Bold), AutoSize = false };
         settingsPage.Controls.Add(devModeToggle);
         var lockEventViewer = MakeButton("LOCK EVENT VIEWER", Color.FromArgb(48, 57, 66), Color.White, 170, 36);
@@ -641,6 +649,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                 using var decoded = Image.FromStream(stream);
                 if (clientIconPictures.TryGetValue(item.Item1, out var picture))
                     picture.Image = new Bitmap(decoded);
+                if (item.Item1 == selectedClient) UpdateClientFooter();
             }
             catch (Exception ex) { Debug.WriteLine($"Could not load {item.Item1} icon: {ex.Message}"); }
         }
@@ -704,6 +713,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             pair.Value.Invalidate();
         }
         SetStatus(name == "ReasonPS" ? "REASON SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
+        UpdateClientFooter();
     }
 
     private void DrawPanda(Graphics graphics, Rectangle bounds)
@@ -1101,7 +1111,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/3.0");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+            var githubToken = Environment.GetEnvironmentVariable("PANDA_GITHUB_TOKEN");
+            if (!string.IsNullOrWhiteSpace(githubToken)) http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", githubToken);
             using var response = await http.GetAsync(CommitsApi);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+                throw new InvalidOperationException("GitHub returned 404. The Argentavis repository is private or the branch is not accessible anonymously. Set PANDA_GITHUB_TOKEN to a GitHub token with read access to the repository.");
             response.EnsureSuccessStatusCode();
             using var commits = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
             var output = new List<string>
@@ -1370,6 +1384,42 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     }
 
     private void SetStatus(string message) => statusLabel.Text = message;
+
+    private bool LoadClientUpdateSetting()
+    {
+        try
+        {
+            if (!File.Exists(launcherSettingsPath)) return true;
+            using var doc = JsonDocument.Parse(File.ReadAllText(launcherSettingsPath));
+            return !doc.RootElement.TryGetProperty("showClientUpdateStatus", out var value) || value.GetBoolean();
+        }
+        catch { return true; }
+    }
+
+    private void SaveClientUpdateSetting()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(launcherSettingsPath)!);
+            File.WriteAllText(launcherSettingsPath, JsonSerializer.Serialize(new { showClientUpdateStatus }));
+        }
+        catch (Exception ex) { Debug.WriteLine("Could not save launcher settings: " + ex.Message); }
+    }
+
+    private void UpdateClientFooter()
+    {
+        if (clientUpdateStatusLabel is null || selectedClientFooterIcon is null) return;
+        clientUpdateStatusLabel.Text = (selectedClient == "ReasonPS" ? "Reason" : selectedClient) + " Client selected";
+        clientUpdateStatusLabel.Visible = true;
+        selectedClientFooterIcon.Image = null;
+        if (clientIconPictures.TryGetValue(selectedClient, out var source) && source.Image is not null)
+            selectedClientFooterIcon.Image = new Bitmap(source.Image);
+        if (showClientUpdateStatus && clientUpdateAvailable)
+            clientUpdateStatusLabel.Text += "   •   Update available";
+    }
+
+    private bool clientUpdateAvailable;
+
 }
 
 internal sealed class ModernProgressBar : Control
