@@ -42,7 +42,7 @@ internal sealed class LauncherForm : Form
     };
     private readonly Button updateLaunchButton;
     private readonly Button launchButton;
-    private string selectedClient = "ReasonPS";
+    private string selectedClient = "Reason";
     private readonly string launcherSettingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PandaScripts", "settings.json");
     private bool showClientUpdateStatus = true;
     private Label? clientUpdateStatusLabel;
@@ -246,7 +246,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(27, 32, 38), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
-        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 17, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
+        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 21, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
         var mark = new Panel { Left = 0, Top = 38, Width = 194, Height = 126, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
@@ -263,7 +263,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
         var main = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, Padding = new Padding(36, 26, 36, 18) };
         var header = new Panel { Dock = DockStyle.Top, Height = 74 };
-        header.Controls.Add(new Label { Text = "Welcome to Panda Scripts", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 18, FontStyle.Bold) });
+        header.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 12, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Black", 20, FontStyle.Bold) });
         var pageHost = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor };
         var footer = new Panel { Dock = DockStyle.Bottom, Height = 70, BackColor = Color.Transparent };
         selectedClientFooterIcon = new PictureBox { Left = 0, Top = 5, Width = 24, Height = 24, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
@@ -277,7 +277,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var overviewPage = new Panel { Dock = DockStyle.Fill, BackColor = BackgroundColor, AutoScroll = true };
         var hero = new GradientPanel { Left = 0, Top = 8, Width = 780, Height = 240, Padding = new Padding(30), Radius = 18, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
         hero.Controls.Add(new Label { Text = "SELECTED CLIENT", Left = 30, Top = 28, AutoSize = true, ForeColor = AccentColor, Font = new Font("Segoe UI", 8, FontStyle.Bold), BackColor = Color.Transparent });
-        selectedClientLabel = new Label { Text = (selectedClient == "ReasonPS" ? "Reason" : selectedClient), Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
+        selectedClientLabel = new Label { Text = (selectedClient == "Reason" ? "Reason" : selectedClient), Left = 29, Top = 68, AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI", 25, FontStyle.Regular), BackColor = Color.Transparent };
         hero.Controls.Add(selectedClientLabel);
         hero.Controls.Add(new Label { Text = "Manage your plugins or launch the selected client.", Left = 32, Top = 116, AutoSize = true, ForeColor = Color.FromArgb(190, 202, 218), Font = new Font("Segoe UI", 9.5f), BackColor = Color.Transparent });
         updateLaunchButton.Left = 30; updateLaunchButton.Top = 170;
@@ -320,7 +320,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var clientGrid = new FlowLayoutPanel { Left = 0, Top = 278, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
         {
-            ("ReasonPS", "reasonps.com", "https://reasonps.com/", "Your configured client"),
+            ("Reason", "reasonps.com", "https://reasonps.com/", "Your configured client"),
             ("Ferox", "ferox.is", "https://ferox.is/download", "Official Windows downloads"),
             ("Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Official launcher downloads"),
             ("Orion", "orion.ps", "https://orion.ps/", "Official website"),
@@ -606,7 +606,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private async Task LaunchSelectedClientAsync()
     {
-        if (string.Equals(selectedClient, "ReasonPS", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(selectedClient, "Reason", StringComparison.OrdinalIgnoreCase))
         {
             LaunchClient();
             return;
@@ -640,7 +640,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         using var http = new HttpClient();
         foreach (var item in new[]
         {
-            ("ReasonPS", "reasonps.com"), ("Ferox", "ferox.is"),
+            ("Reason", "reasonps.com"), ("Ferox", "ferox.is"),
             ("Near Reality", "play.near-reality.com"), ("Orion", "orion.ps"),
             ("Roat Pkz", "roatpkz.com"), ("Amascut", "amascut.com")
         })
@@ -700,8 +700,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void SelectClient(string name)
     {
         selectedClient = name;
-        if (selectedClientLabel is not null) selectedClientLabel.Text = name == "ReasonPS" ? "Reason" : name;
-        launchButton.Text = name == "ReasonPS" ? "PLAY" : "OPEN DOWNLOAD PAGE";
+        if (selectedClientLabel is not null) selectedClientLabel.Text = name == "Reason" ? "Reason" : name;
+        launchButton.Text = name == "Reason" ? "PLAY" : "OPEN DOWNLOAD PAGE";
         foreach (var pair in clientCards)
         {
             foreach (Control child in pair.Value.Controls)
@@ -715,7 +715,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             pair.Value.Invalidate();
         }
-        SetStatus(name == "ReasonPS" ? "REASON SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
+        SetStatus(name == "Reason" ? "REASON SELECTED  •  READY TO PLAY" : $"{name.ToUpperInvariant()} SELECTED  •  OFFICIAL DOWNLOAD PAGE");
         UpdateClientFooter();
     }
 
@@ -1458,7 +1458,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private void UpdateClientFooter()
     {
         if (clientUpdateStatusLabel is null || selectedClientFooterIcon is null) return;
-        clientUpdateStatusLabel.Text = (selectedClient == "ReasonPS" ? "Reason" : selectedClient) + " Client selected";
+        clientUpdateStatusLabel.Text = (selectedClient == "Reason" ? "Reason" : selectedClient) + " Client selected";
         clientUpdateStatusLabel.Visible = true;
         selectedClientFooterIcon.Image = null;
         if (clientIconPictures.TryGetValue(selectedClient, out var source) && source.Image is not null)
