@@ -30,7 +30,7 @@ public final class ReasonPvmLauncher {
     private static final Color ACCENT = new Color(177,92,255);
 
     private static final String[][] CLIENTS = {
-        {"ReasonPS", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Panda Scripts plugins."},
+        {"Reason", "reasonps.com", "https://reasonps.com/", "RuneScape private server and Panda Scripts plugins."},
         {"Ferox", "ferox.is", "https://ferox.is/download", "Explore the official Ferox client download."},
         {"Near Reality", "play.near-reality.com", "https://play.near-reality.com/", "Open the official Near Reality game page."},
         {"Orion", "orion.ps", "https://orion.ps/", "Explore the official Orion client and game."},
@@ -42,7 +42,7 @@ public final class ReasonPvmLauncher {
     private final JFrame frame = new JFrame("Panda Scripts");
     private final JLabel status = new JLabel("READY TO PLAY");
     private final JLabel clientState = new JLabel("CHECKING CLIENT...");
-    private final JLabel selectedName = new JLabel("ReasonPS");
+    private final JLabel selectedName = new JLabel("Reason");
     private final CardLayout cards = new CardLayout();
     private final JPanel pages = new JPanel(cards);
     private final JButton updatePlay = button("UPDATE & PLAY", ACCENT, Color.BLACK);
@@ -66,7 +66,7 @@ public final class ReasonPvmLauncher {
         ReplayFrame(Path file,long elapsedMs,long tick){this.file=file;this.elapsedMs=elapsedMs;this.tick=tick;}
     }
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
-    private String selectedClient = "ReasonPS";
+    private String selectedClient = "Reason";
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> new ReasonPvmLauncher().show());
@@ -185,8 +185,11 @@ public final class ReasonPvmLauncher {
             protected void done() {
                 try { get(); }
                 catch (Exception ex) {
-                    status.setText("LAUNCHER UPDATE CHECK FAILED  •  CONTINUING");
-                    System.err.println("Panda Scripts launcher update check failed: " + ex);
+                    Throwable cause = ex instanceof java.util.concurrent.ExecutionException && ex.getCause() != null ? ex.getCause() : ex;
+                    String detail = cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage();
+                    status.setText("UPDATE CHECK FAILED  •  " + detail);
+                    System.err.println("Panda Scripts launcher update failed: " + cause);
+                    JOptionPane.showMessageDialog(frame, "The launcher update could not be installed. Your current launcher is still available.\n\n" + detail, "Panda Scripts update", JOptionPane.WARNING_MESSAGE);
                 }
             }
         }.execute();
@@ -202,8 +205,8 @@ public final class ReasonPvmLauncher {
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
         JLabel brand = new JLabel("PANDA SCRIPTS");
         brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("Segoe UI",Font.BOLD,19));
-        brand.setBorder(new EmptyBorder(4,8,18,0));
+        brand.setFont(new Font("Segoe UI",Font.BOLD,23));
+        brand.setBorder(new EmptyBorder(4,8,12,0));
         side.add(brand);
         JLabel brandArtwork = new JLabel();
         brandArtwork.setPreferredSize(new Dimension(180,126));
@@ -219,9 +222,7 @@ public final class ReasonPvmLauncher {
         side.add(nav("▶   Event Viewer","replay"));
         side.add(nav("⚙   Settings","settings"));
         side.add(Box.createVerticalGlue());
-        JLabel footer = new JLabel("PANDA SCRIPTS  •  GAME HUB");
-        footer.setForeground(MUTED);
-        side.add(footer);
+        // Clean sidebar footer: keep the navigation area uncluttered.
 
         pagePanels.put("overview", overviewPage());
         pagePanels.put("clients", clientsPage());
@@ -266,7 +267,7 @@ public final class ReasonPvmLauncher {
 
     private JPanel replayPage() {
         JPanel p = page("Event Viewer");
-        JLabel intro = new JLabel("Browse Timeline Recorder sessions saved by the ReasonPS client.");
+        JLabel intro = new JLabel("Browse Timeline Recorder sessions saved by the Reason client.");
         intro.setForeground(MUTED);
         intro.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(intro);
@@ -363,7 +364,7 @@ public final class ReasonPvmLauncher {
     }
 
     private JPanel overviewPage() {
-        JPanel p = page("Panda Scripts  •  Game Hub");
+        JPanel p = page("Panda Scripts");
         JPanel hero = panel();
         hero.setLayout(new BoxLayout(hero,BoxLayout.Y_AXIS));
         selectedName.setForeground(Color.WHITE);
@@ -392,7 +393,7 @@ public final class ReasonPvmLauncher {
 
         JPanel active = panel();
         active.setLayout(new BorderLayout());
-        JLabel activeTitle = new JLabel("REASONPS CLIENT STATUS");
+        JLabel activeTitle = new JLabel("REASON STATUS");
         activeTitle.setForeground(Color.WHITE);
         activeTitle.setFont(new Font("Segoe UI",Font.BOLD,14));
         clientState.setForeground(ACCENT);
@@ -491,16 +492,16 @@ public final class ReasonPvmLauncher {
     private void selectClient(String name) {
         selectedClient = name;
         selectedName.setText(name);
-        play.setText(name.equals("ReasonPS") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
-        updatePlay.setEnabled(name.equals("ReasonPS"));
-        updatePlay.setToolTipText(name.equals("ReasonPS") ? null : "Plugin updates are for ReasonPS only.");
+        play.setText(name.equals("Reason") ? "PLAY CLIENT" : "OPEN DOWNLOAD PAGE");
+        updatePlay.setEnabled(name.equals("Reason"));
+        updatePlay.setToolTipText(name.equals("Reason") ? null : "Plugin updates are for ReasonPS only.");
         for (Map.Entry<String,JButton> entry : selectionButtons.entrySet()) {
             boolean selected = entry.getKey().equals(name);
             entry.getValue().setText(selected ? "SELECTED" : "SELECT CLIENT");
             entry.getValue().setBackground(selected ? new Color(67,42,94) : new Color(35,48,68));
             entry.getValue().setForeground(selected ? new Color(215,177,255) : Color.WHITE);
         }
-        status.setText(name.equals("ReasonPS") ? "REASONPS SELECTED  •  READY TO PLAY" :
+        status.setText(name.equals("Reason") ? "REASONPS SELECTED  •  READY TO PLAY" :
             name.toUpperCase(Locale.ROOT) + " SELECTED  •  OFFICIAL CLIENT PAGE");
     }
 
@@ -615,7 +616,7 @@ public final class ReasonPvmLauncher {
                             label.setIcon(null);
                             label.setText(item[0].equals("Near Reality") ? "NR" :
                                 item[0].equals("Roat Pkz") ? "RP" :
-                                item[0].equals("ReasonPS") ? "R" : item[0].substring(0,1));
+                                item[0].equals("Reason") ? "R" : item[0].substring(0,1));
                             label.setForeground(new Color(215,177,255));
                             label.setHorizontalAlignment(SwingConstants.CENTER);
                             label.setOpaque(true);
@@ -860,7 +861,7 @@ public final class ReasonPvmLauncher {
     }
 
     private void updateAndLaunch() {
-        if (!selectedClient.equals("ReasonPS")) {
+        if (!selectedClient.equals("Reason")) {
             status.setText("PLUGIN UPDATES ARE ONLY AVAILABLE FOR PANDA SCRIPTS");
             return;
         }
@@ -922,7 +923,7 @@ public final class ReasonPvmLauncher {
                 if(!chunks.isEmpty()) status.setText(chunks.get(chunks.size()-1));
             }
             protected void done() {
-                updatePlay.setEnabled(selectedClient.equals("ReasonPS"));
+                updatePlay.setEnabled(selectedClient.equals("Reason"));
                 play.setEnabled(true);
                 try { get(); }
                 catch(Exception ex) {
@@ -982,7 +983,7 @@ public final class ReasonPvmLauncher {
     }
 
     private void launchSelectedClient() {
-        if (selectedClient.equals("ReasonPS")) {
+        if (selectedClient.equals("Reason")) {
             updateAndLaunch();
             return;
         }
