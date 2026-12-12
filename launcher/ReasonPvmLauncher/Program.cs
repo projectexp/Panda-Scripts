@@ -107,7 +107,7 @@ internal sealed class LauncherForm : Form
         BuildInterface();
         RefreshPluginButtonState();
         launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
-        Shown += async (_, _) => { await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        Shown += async (_, _) => { ApplyRuneLiteTitleBar(); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
         FormClosed += (_, _) => { launcherUpdateTimer.Stop(); whatsNewRefreshTimer.Stop(); };
     }
 
@@ -250,10 +250,10 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void BuildInterface()
     {
-        var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(30, 34, 38), Padding = new Padding(22, 24, 20, 20) };
-        var brand = new Panel { Dock = DockStyle.Top, Height = 96, BackColor = Color.Transparent };
+        var sidebar = new Panel { Dock = DockStyle.Left, Width = 220, BackColor = BackgroundColor, Padding = new Padding(18, 18, 16, 12) };
+        var brand = new Panel { Dock = DockStyle.Top, Height = 110, BackColor = Color.Transparent };
         // Use the single complete Panda Scripts artwork. The previous mascot + text + artwork stack duplicated the panda and clipped the wordmark in the narrow sidebar.
-        sidebarBrandLogo = new PictureBox { Left = 0, Top = 0, Width = 190, Height = 88, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
+        sidebarBrandLogo = new PictureBox { Left = 0, Top = 0, Width = 188, Height = 88, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.Transparent };
         brand.Controls.Add(sidebarBrandLogo);
         sidebar.Controls.Add(brand);
 
@@ -562,9 +562,49 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var bytes = await http.GetByteArrayAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png");
             using var stream = new MemoryStream(bytes);
             using var decoded = Image.FromStream(stream);
-            if (sidebarBrandLogo is not null) sidebarBrandLogo.Image = new Bitmap(decoded);
+            using var greyArtwork = ToRuneLiteGrey(decoded);
+            if (sidebarBrandLogo is not null) sidebarBrandLogo.Image = new Bitmap(greyArtwork);
+            using var iconHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+            var iconBytes = await iconHttp.GetByteArrayAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png");
+            using var iconStream = new MemoryStream(iconBytes);
+            using var iconImage = Image.FromStream(iconStream);
+            using var iconBitmap = new Bitmap(iconImage, new Size(64, 64));
+            Icon = Icon.FromHandle(iconBitmap.GetHicon());
         }
         catch (Exception ex) { Debug.WriteLine("Transparent Panda Scripts artwork load failed: " + ex.Message); }
+    }
+
+    private static Bitmap ToRuneLiteGrey(Image source)
+    {
+        var result = new Bitmap(source.Width, source.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+        using var graphics = Graphics.FromImage(result);
+        var matrix = new ColorMatrix(new float[][]
+        {
+            new float[] { 0.2126f, 0.2126f, 0.2126f, 0, 0 },
+            new float[] { 0.7152f, 0.7152f, 0.7152f, 0, 0 },
+            new float[] { 0.0722f, 0.0722f, 0.0722f, 0, 0 },
+            new float[] { 0, 0, 0, 1, 0 },
+            new float[] { 0, 0, 0, 0, 1 }
+        });
+        using var attributes = new ImageAttributes();
+        attributes.SetColorMatrix(matrix);
+        graphics.DrawImage(source, new Rectangle(0, 0, source.Width, source.Height), 0, 0, source.Width, source.Height, GraphicsUnit.Pixel, attributes);
+        return result;
+    }
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int valueSize);
+
+    private void ApplyRuneLiteTitleBar()
+    {
+        try
+        {
+            int darkMode = 1, captionColor = 0x26221E, textColor = 0xE7E4E1;
+            DwmSetWindowAttribute(Handle, 20, ref darkMode, sizeof(int));
+            DwmSetWindowAttribute(Handle, 35, ref captionColor, sizeof(int));
+            DwmSetWindowAttribute(Handle, 36, ref textColor, sizeof(int));
+        }
+        catch (Exception ex) { Debug.WriteLine("Could not apply RuneLite grey title bar: " + ex.Message); }
     }
 
     private static T? FindControl<T>(Control parent, Func<T, bool> predicate) where T : Control
