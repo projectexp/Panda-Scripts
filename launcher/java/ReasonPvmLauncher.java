@@ -321,7 +321,7 @@ public final class ReasonPvmLauncher {
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
         footer.setBackground(BACKGROUND); footer.setPreferredSize(new Dimension(0, 48));
         selectedClientFooterIcon = new JLabel(); selectedClientFooterIcon.setPreferredSize(new Dimension(36, 36));
-        selectedClientFooterText = new JLabel("Reason Client selected");
+        selectedClientFooterText = new JLabel("Reason");
         selectedClientFooterText.setForeground(Color.WHITE); selectedClientFooterText.setFont(new Font("Segoe UI", Font.BOLD, 13));
         footer.add(selectedClientFooterIcon); footer.add(selectedClientFooterText);
         main.add(footer,BorderLayout.SOUTH);
@@ -460,6 +460,8 @@ public final class ReasonPvmLauncher {
         p.setBorder(new EmptyBorder(26,36,24,36));
         p.setLayout(new BoxLayout(p,BoxLayout.Y_AXIS));
         JPanel hero = panel();
+        hero.setBackground(BACKGROUND);
+        hero.setBorder(new EmptyBorder(8,0,8,0));
         hero.setLayout(new BoxLayout(hero,BoxLayout.Y_AXIS));
         selectedName.setForeground(Color.WHITE);
         selectedName.setFont(new Font("Segoe UI",Font.BOLD,30));
@@ -509,8 +511,9 @@ public final class ReasonPvmLauncher {
         };
         for (String[] feature : features) {
             JPanel tile = new JPanel();
-            tile.setBackground(SURFACE);
-            tile.setBorder(new EmptyBorder(12,12,12,12));
+            tile.setOpaque(false);
+            tile.setBackground(BACKGROUND);
+            tile.setBorder(new EmptyBorder(12,4,12,4));
             tile.setLayout(new BoxLayout(tile,BoxLayout.Y_AXIS));
             JLabel symbol = new JLabel("◆");
             symbol.setForeground(ACCENT);
@@ -619,7 +622,7 @@ public final class ReasonPvmLauncher {
     private void selectClient(String name) {
         selectedClient = name;
         selectedName.setText(name);
-        if (selectedClientFooterText != null) selectedClientFooterText.setText(name + " Client selected");
+        if (selectedClientFooterText != null) selectedClientFooterText.setText(name);
         if (selectedClientFooterIcon != null) {
             JLabel selectedIcon = iconLabels.get(name);
             selectedClientFooterIcon.setIcon(selectedIcon == null ? null : selectedIcon.getIcon());
@@ -846,7 +849,7 @@ public final class ReasonPvmLauncher {
                 try { updateNotes.setText(get()); updateNotes.setCaretPosition(0); }
                 catch(Exception ex) {
                     Throwable cause = ex.getCause()==null ? ex : ex.getCause();
-                    updateNotes.setText("Couldn't load recent changes.\\n\\n" + cause.getMessage());
+                    updateNotes.setText("Couldn't load recent changes.\n\n" + cause.getMessage());
                 }
             }
         }.execute();
