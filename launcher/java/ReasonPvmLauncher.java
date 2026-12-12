@@ -16,7 +16,7 @@ import java.util.jar.JarFile;
 
 public final class ReasonPvmLauncher {
     private static final String API = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private static final String COMMITS_API = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=reason-pvm-tornado-dodge&per_page=20";
+    private static final String COMMITS_API = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=panda-scripts-testing&per_page=20";
     private static final Path HOME = Paths.get(System.getProperty("user.home"), ".reason");
     private static final Path PLUGIN_HOME = Paths.get(System.getProperty("user.home"), ".reason-local", ".runelite");
     private static final Path JAVA = HOME.resolve("jre/bin/javaw.exe");
@@ -553,7 +553,7 @@ public final class ReasonPvmLauncher {
                 String token=System.getenv("PANDA_GITHUB_TOKEN");
                 if(token!=null&&!token.trim().isEmpty()) builder.header("Authorization","Bearer "+token.trim());
                 HttpResponse<String> response=http.send(builder.build(),HttpResponse.BodyHandlers.ofString());
-                if(response.statusCode()==404) throw new IOException("GitHub returned 404. Check PANDA_GITHUB_TOKEN has read access to Argentavis and the update branch exists.");
+                if(response.statusCode()==404) throw new IOException("GitHub returned 404. Check PANDA_GITHUB_TOKEN has read access to Panda Scripts and the update branch exists.");
                 if(response.statusCode()<200||response.statusCode()>=300) throw new IOException("GitHub returned HTTP "+response.statusCode());
                 String json=response.body();
                 String q=String.valueOf((char)34);
@@ -570,7 +570,7 @@ public final class ReasonPvmLauncher {
                     String category=lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay")?"[P] Timeline Recorder":
                         lower.contains("developer")||lower.contains("debug")||lower.contains("projectile")?"[P] Developer Tools":
                         lower.contains("launcher")||lower.contains("install")||lower.contains("branding")||lower.contains("settings")||lower.contains("update")?"Launcher":
-                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path")?"Logic":"[P] Argentavis";
+                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path")?"Logic":"Panda Scripts";
                     grouped.computeIfAbsent(date,k->new LinkedHashMap<>()).computeIfAbsent(category,k->new ArrayList<>()).add(first);
                 }
                 StringBuilder out=new StringBuilder("RECENT PANDA SCRIPTS CHANGES\\nGrouped by date and plugin. Contributor names and individual push details are hidden.\\n\\n");
@@ -769,7 +769,7 @@ public final class ReasonPvmLauncher {
                     .header("User-Agent","PandaScripts-JAR/1.0").GET().build();
                 String json=http.send(req,HttpResponse.BodyHandlers.ofString()).body();
                 String tag=match(json,"\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                String[] prefixes={"Argentavis-","P-Timeline-"};
+                String[] prefixes={"PandaScripts-","P-Timeline-"};
                 Map<String,String> assets=new LinkedHashMap<>();
                 for(String prefix:prefixes) {
                     Matcher m=Pattern.compile("\"name\"\\s*:\\s*\"("+Pattern.quote(prefix)+"[^\"]+\\.jar)\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"",Pattern.DOTALL).matcher(json);
