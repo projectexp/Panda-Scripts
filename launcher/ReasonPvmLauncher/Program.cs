@@ -19,7 +19,7 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private const string CommitsApi = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=panda-scripts-testing&per_page=20";
+    private const string CommitsApi = "https://api.github.com/repos/projectexp/Panda-Scripts/commits?sha=panda-scripts-testing&per_page=20";
     private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
     private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
     private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
@@ -1215,7 +1215,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var groups = new Dictionary<string, List<string>>
         {
-            ["[P] Argentavis"] = new(),
+            ["Panda Scripts"] = new(),
             ["[P] Timeline Recorder"] = new(),
             ["[P] Developer Tools"] = new(),
             ["Launcher"] = new()
@@ -1232,7 +1232,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                     ? "[P] Developer Tools"
                     : line.Contains("launcher", StringComparison.OrdinalIgnoreCase) || line.Contains("install", StringComparison.OrdinalIgnoreCase) || line.Contains("update", StringComparison.OrdinalIgnoreCase)
                         ? "Launcher"
-                        : "[P] Argentavis";
+                        : "Panda Scripts";
             if (!groups[category].Contains(line)) groups[category].Add(line);
         }
 
