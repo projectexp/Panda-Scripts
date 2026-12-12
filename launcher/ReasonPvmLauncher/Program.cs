@@ -249,7 +249,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var sidebar = new Panel { Dock = DockStyle.Left, Width = 238, BackColor = Color.FromArgb(15, 21, 34), Padding = new Padding(22, 24, 20, 20) };
         var brand = new Panel { Dock = DockStyle.Top, Height = 178 };
-        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 21, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
+        brand.Controls.Add(new Label { Text = "PANDA SCRIPTS", Left = 0, Top = 2, AutoSize = true, Font = new Font("Segoe UI Black", 16, FontStyle.Bold), ForeColor = Color.FromArgb(238, 242, 246) });
         var mark = new Panel { Left = 0, Top = 38, Width = 194, Height = 126, BackColor = Color.Transparent, BackgroundImageLayout = ImageLayout.Zoom };
         brandMark = mark;
         brand.Controls.Add(mark);
@@ -295,7 +295,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("[P] PVM", "PVM plugin", "AVAILABLE"),
+            ("PVM PLUGINS", "Offered as helpers or full auto in most!", "AVAILABLE"),
             ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
             ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
@@ -1111,98 +1111,27 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     private async Task LoadUpdateNotesIntoPageAsync()
     {
         if (updateNotesTextBox is null || IsDisposed) return;
-        updateNotesTextBox.Text = "Checking Panda Scripts for recent logic and plugin updates...";
+        updateNotesTextBox.Text = "Loading recent Panda Scripts changes...";
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/3.0");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PandaScripts-Launcher/3.2");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-            var githubToken = Environment.GetEnvironmentVariable("PANDA_GITHUB_TOKEN");
-            if (!string.IsNullOrWhiteSpace(githubToken))
-                http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", githubToken);
-
-            using var response = await http.GetAsync(CommitsApi);
-            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                throw new InvalidOperationException("GitHub returned 404. Check that PANDA_GITHUB_TOKEN has read access to the Panda Scripts repository and that the update branch is available.");
+            using var response = await http.GetAsync(LatestReleaseApi);
             response.EnsureSuccessStatusCode();
-
-            using var commits = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
-            var grouped = new Dictionary<string, Dictionary<string, List<string>>>();
-            foreach (var item in commits.RootElement.EnumerateArray())
-            {
-                if (!item.TryGetProperty("commit", out var commit)) continue;
-                var message = commit.TryGetProperty("message", out var messageValue) ? messageValue.GetString() : null;
-                if (string.IsNullOrWhiteSpace(message)) continue;
-
-                var firstLine = message.Replace("\r", "").Split('\n')[0].Trim();
-                if (string.IsNullOrWhiteSpace(firstLine)) continue;
-
-                var date = "Recent";
-                if (commit.TryGetProperty("author", out var authorInfo) &&
-                    authorInfo.TryGetProperty("date", out var dateValue) &&
-                    DateTimeOffset.TryParse(dateValue.GetString(), out var parsedDate))
-                    date = parsedDate.ToLocalTime().ToString("dd MMM yyyy");
-
-                var lower = firstLine.ToLowerInvariant();
-                var category = lower.Contains("timeline") || lower.Contains("recorder") || lower.Contains("replay")
-                    ? "[P] Timeline Recorder"
-                    : lower.Contains("developer") || lower.Contains("debug") || lower.Contains("projectile")
-                        ? "[P] Developer Tools"
-                        : lower.Contains("launcher") || lower.Contains("install") || lower.Contains("branding") || lower.Contains("settings") || lower.Contains("update")
-                            ? "Launcher"
-                            : lower.Contains("logic") || lower.Contains("fix") || lower.Contains("bug") || lower.Contains("dodge") || lower.Contains("combat") || lower.Contains("path")
-                                ? "Logic"
-                                : "Panda Scripts";
-
-                if (!grouped.TryGetValue(date, out var dayGroups))
-                {
-                    dayGroups = new Dictionary<string, List<string>>();
-                    grouped[date] = dayGroups;
-                }
-                if (!dayGroups.TryGetValue(category, out var messages))
-                {
-                    messages = new List<string>();
-                    dayGroups[category] = messages;
-                }
-                if (!messages.Contains(firstLine, StringComparer.OrdinalIgnoreCase))
-                    messages.Add(firstLine);
-            }
-
-            var output = new List<string>
-            {
-                "WHAT'S NEW  •  PANDA SCRIPTS",
-                "A readable summary of recent improvements.",
-                ""
-            };
-
-            foreach (var day in grouped)
-            {
-                output.Add(day.Key.ToUpperInvariant());
-                output.Add(new string('─', 32));
-                foreach (var category in day.Value)
-                {
-                    output.Add(category.Key);
-                    foreach (var entry in category.Value
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .Take(6))
-                    {
-                        output.Add("  •  " + entry);
-                    }
-                    output.Add("");
-                }
-            }
-
-            if (grouped.Count == 0)
-                output.Add("No recent changes were found.");
-
-            updateNotesTextBox.Text = string.Join(Environment.NewLine, output);
-            SetStatus("WHAT'S NEW UPDATED  •  " + grouped.Count + " UPDATE DAYS");
+            using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
+            var root = release.RootElement;
+            var tag = root.TryGetProperty("tag_name", out var tagValue) ? tagValue.GetString() ?? "Latest release" : "Latest release";
+            var notes = root.TryGetProperty("body", out var bodyValue) ? bodyValue.GetString() ?? "" : "";
+            var published = root.TryGetProperty("published_at", out var publishedValue) ? publishedValue.GetString() : null;
+            updateNotesTextBox.Text = FormatReleaseNotes(notes, tag, published);
+            SetStatus("WHAT'S NEW UPDATED  •  " + tag);
         }
         catch (Exception ex)
         {
-            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts changes. Check your connection and select Refresh to try again.\\r\n\\r\n" + ex.Message;
-            SetStatus("GITHUB UPDATE HISTORY UNAVAILABLE");
-            Debug.WriteLine("Could not load GitHub update history: " + ex);
+            updateNotesTextBox.Text = "Couldn't load the latest Panda Scripts release notes. Check your connection and select Refresh to try again.\\r\\n\\r\\n" + ex.Message;
+            SetStatus("GITHUB RELEASE NOTES UNAVAILABLE");
+            Debug.WriteLine("Could not load GitHub release notes: " + ex);
         }
     }
 
