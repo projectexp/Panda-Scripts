@@ -57,7 +57,7 @@ public class BankDebugPlugin extends Plugin
             return;
         }
 
-        int actionId = event.getType().getId();
+        int actionId = event.getType();
         int identifier = event.getIdentifier();
         String classification = classify(option, identifier, actionId);
         String target = event.getTarget() == null ? "" : event.getTarget();
