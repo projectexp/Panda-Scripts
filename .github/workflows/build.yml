@@ -47,8 +47,12 @@ jobs:
         run: |
           {
             echo "notes<<EOF"
-            echo '- Panda Scripts plugin and launcher updates'
+            echo "### Recent changes"
+            git log -n 20 --pretty=format:'- %s' "$GITHUB_SHA"
             echo
+            echo
+            echo "### Panda Scripts"
+            echo "- Plugin and launcher improvements"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
