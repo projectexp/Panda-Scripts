@@ -1,32 +1,36 @@
-name: Inspect Bandos 1.0.0 embedded sources
+name: Restore Bandos 1.0.0 embedded source
 on:
   push:
     branches: [panda-scripts-testing]
     paths:
       - '.github/workflows/inspect-bandos-source.yml'
+permissions:
+  contents: write
 jobs:
-  inspect:
+  restore-source:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '11'
-      - name: Extract embedded Java source
+      - name: Extract source embedded in Bandos Prayer 1.0.0
         shell: bash
         run: |
           mkdir -p /tmp/bandos-src
           cd /tmp/bandos-src
-          jar tf "$GITHUB_WORKSPACE/src/main/java/com/reasonps/plugin/Bandos-Prayer-1.0.0.jar" | tee "$GITHUB_WORKSPACE/bandos-jar-contents.txt"
           jar xf "$GITHUB_WORKSPACE/src/main/java/com/reasonps/plugin/Bandos-Prayer-1.0.0.jar"
-          find . -type f -name '*.java' -print
-          zip -qr "$GITHUB_WORKSPACE/bandos-embedded-source.zip" .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bandos-1.0.0-embedded-source
-          path: |
-            bandos-embedded-source.zip
-            bandos-jar-contents.txt
-          if-no-files-found: error
-          retention-days: 7
+          test -d source/src/main/java/com/reasonps/bandos
+          mkdir -p "$GITHUB_WORKSPACE/src/main/java/com/reasonps/bandos"
+          cp source/src/main/java/com/reasonps/bandos/*.java "$GITHUB_WORKSPACE/src/main/java/com/reasonps/bandos/"
+      - name: Commit restored source
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/main/java/com/reasonps/bandos/*.java
+          git commit -m "Restore Bandos Prayer source from 1.0.0 archive"
+          git push
