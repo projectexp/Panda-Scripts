@@ -67,7 +67,7 @@ public final class ReasonPvmLauncher {
         final Path file; final long elapsedMs; final long tick;
         ReplayFrame(Path file,long elapsedMs,long tick){this.file=file;this.elapsedMs=elapsedMs;this.tick=tick;}
     }
-    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build();
     private String selectedClient = "Reason";
 
     public static void main(String[] args) {
@@ -213,7 +213,7 @@ public final class ReasonPvmLauncher {
         side.setLayout(new BoxLayout(side,BoxLayout.Y_AXIS));
         JLabel brand = new JLabel("PANDA SCRIPTS");
         brand.setForeground(Color.WHITE);
-        brand.setFont(new Font("Segoe UI",Font.BOLD,23));
+        brand.setFont(new Font("Segoe UI",Font.BOLD,16));
         brand.setBorder(new EmptyBorder(4,8,12,0));
         side.add(brand);
         JLabel brandArtwork = new JLabel();
@@ -518,14 +518,9 @@ public final class ReasonPvmLauncher {
     private JPanel settingsPage() {
         JPanel p = page("Settings");
         JCheckBox confirm = new JCheckBox("Ask before installing plugin updates",setting("confirmUpdates",true));
-        JCheckBox launchAfter = new JCheckBox("Launch Reason after installing updates",setting("launchAfterUpdate",true));
         styleCheck(confirm);
-        styleCheck(launchAfter);
         confirm.addActionListener(e -> saveSetting("confirmUpdates",confirm.isSelected()));
-        launchAfter.addActionListener(e -> saveSetting("launchAfterUpdate",launchAfter.isSelected()));
         p.add(confirm);
-        p.add(Box.createVerticalStrut(14));
-        p.add(launchAfter);
         p.add(Box.createVerticalStrut(25));
         JLabel devLabel = new JLabel("Developer tools");
         devLabel.setForeground(Color.WHITE);
@@ -533,7 +528,7 @@ public final class ReasonPvmLauncher {
         devLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         p.add(devLabel);
         p.add(Box.createVerticalStrut(8));
-        JCheckBox devMode = new JCheckBox("Enable Dev Mode (unlocks Event Viewer for this session)");
+        JCheckBox devMode = new JCheckBox("Dev Mode");
         styleCheck(devMode);
         devMode.addActionListener(e -> {
             if (devMode.isSelected()) {
@@ -692,48 +687,49 @@ public final class ReasonPvmLauncher {
         updateNotes.setText("Loading recent changes…");
         new SwingWorker<String,Void>() {
             protected String doInBackground() throws Exception {
-                HttpRequest request = HttpRequest.newBuilder(URI.create(COMMITS_API))
-                    .timeout(Duration.ofSeconds(25)).header("User-Agent","PandaScripts-JAR/3.1")
+                HttpRequest request = HttpRequest.newBuilder(URI.create(API))
+                    .timeout(Duration.ofSeconds(25)).header("User-Agent","PandaScripts-JAR/3.2")
                     .header("Accept","application/vnd.github+json").GET().build();
                 HttpResponse<String> response = http.send(request,HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() < 200 || response.statusCode() >= 300)
                     throw new IOException("GitHub returned HTTP " + response.statusCode());
                 String json = response.body();
-                Pattern item = Pattern.compile("\\{.*?\\\"date\\\"\\s*:\\s*\\\"([^\\\"]+)\\\".*?\\\"message\\\"\\s*:\\s*\\\"((?:\\\\\\.|[^\\\"\\\\])*)\\\".*?\\}",Pattern.DOTALL);
-                Map<String,Map<String,List<String>>> grouped = new LinkedHashMap<>();
-                Matcher commits = item.matcher(json);
-                while (commits.find()) {
-                    String message = commits.group(2).replace("\\n"," ").replace("\\r"," ").trim();
-                    String first = message.split("\\n",2)[0].trim();
-                    if (first.isEmpty()) continue;
-                    String when = "Recently";
-                    try { when = formatTimeAgo(java.time.Duration.between(java.time.Instant.parse(commits.group(1)),java.time.Instant.now())); } catch(Exception ignored) {}
-                    String lower = first.toLowerCase(Locale.ROOT);
-                    String category = lower.contains("timeline")||lower.contains("recorder")||lower.contains("replay") ? "Timeline Recorder" :
-                        lower.contains("developer")||lower.contains("debug")||lower.contains("projectile") ? "Developer Tools" :
-                        lower.contains("launcher")||lower.contains("install")||lower.contains("branding")||lower.contains("settings")||lower.contains("update") ? "Launcher" :
-                        lower.contains("logic")||lower.contains("fix")||lower.contains("bug")||lower.contains("dodge")||lower.contains("combat")||lower.contains("path") ? "Gameplay & Logic" : "Panda Scripts";
-                    grouped.computeIfAbsent(when,k->new LinkedHashMap<>()).computeIfAbsent(category,k->new ArrayList<>()).add(first);
+                String tag = valueOr(jsonString(json,"tag_name"),"Latest release");
+                String body = jsonString(json,"body");
+                String published = jsonString(json,"published_at");
+                String when = "LATEST RELEASE  •  " + tag;
+                if (published != null) {
+                    try { when = java.time.OffsetDateTime.parse(published).toLocalDate().toString() + "  •  " + tag; }
+                    catch (Exception ignored) { }
                 }
-                StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\nA readable summary of recent improvements.\n\n");
-                for (Map.Entry<String,Map<String,List<String>>> day : grouped.entrySet()) {
-                    out.append(day.getKey()).append("\n");
-                    out.append("────────────────────────────────\n");
-                    for (Map.Entry<String,List<String>> section : day.getValue().entrySet()) {
-                        out.append(section.getKey()).append("\n");
-                        for (String entry : section.getValue().stream().distinct().limit(6).collect(Collectors.toList()))
-                            out.append("  •  ").append(entry).append("\n");
-                        out.append("\n");
+                Map<String,List<String>> grouped = new LinkedHashMap<>();
+                if (body != null) {
+                    for (String raw : body.replace("\\r","").split("\\n")) {
+                        String line = raw.trim().replaceFirst("^[-*]\\s*","");
+                        if (line.isEmpty() || line.startsWith("#") || line.toLowerCase(Locale.ROOT).contains("source commit")) continue;
+                        String lower = line.toLowerCase(Locale.ROOT);
+                        String category = lower.contains("timeline") || lower.contains("recorder") || lower.contains("replay") ? "Timeline Recorder" :
+                            lower.contains("debug") || lower.contains("projectile") || lower.contains("developer") ? "Developer Tools" :
+                            lower.contains("launcher") || lower.contains("install") || lower.contains("branding") || lower.contains("settings") || lower.contains("update") ? "Launcher" :
+                            lower.contains("logic") || lower.contains("fix") || lower.contains("bug") || lower.contains("dodge") || lower.contains("combat") || lower.contains("path") ? "Gameplay & Logic" : "Panda Scripts";
+                        grouped.computeIfAbsent(category,k->new ArrayList<>()).add(line);
                     }
                 }
-                if (grouped.isEmpty()) out.append("No recent changes were found.");
+                StringBuilder out = new StringBuilder("WHAT'S NEW  •  PANDA SCRIPTS\\n").append(when).append("\\n\\n");
+                if (grouped.isEmpty()) out.append("No detailed release notes were published for this build.");
+                for (Map.Entry<String,List<String>> section : grouped.entrySet()) {
+                    out.append(section.getKey()).append("\\n");
+                    for (String line : section.getValue().stream().distinct().limit(12).collect(Collectors.toList()))
+                        out.append("  •  ").append(line).append("\\n");
+                    out.append("\\n");
+                }
                 return out.toString();
             }
             protected void done() {
                 try { updateNotes.setText(get()); updateNotes.setCaretPosition(0); }
                 catch(Exception ex) {
                     Throwable cause = ex.getCause()==null ? ex : ex.getCause();
-                    updateNotes.setText("Couldn't load recent changes.\n\n" + cause.getMessage());
+                    updateNotes.setText("Couldn't load recent changes.\\n\\n" + cause.getMessage());
                 }
             }
         }.execute();
