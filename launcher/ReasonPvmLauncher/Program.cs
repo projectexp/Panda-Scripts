@@ -19,7 +19,7 @@ internal static class Program
 internal sealed class LauncherForm : Form
 {
     private const string LatestReleaseApi = "https://api.github.com/repos/projectexp/ReasonPVM-Downloads/releases/latest";
-    private const string CommitsApi = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=reason-pvm-tornado-dodge&per_page=20";
+    private const string CommitsApi = "https://api.github.com/repos/projectexp/Argentavis/commits?sha=panda-scripts-testing&per_page=20";
     private static readonly Color BackgroundColor = Color.FromArgb(24, 28, 34);
     private static readonly Color SurfaceColor = Color.FromArgb(34, 40, 47);
     private static readonly Color MutedColor = Color.FromArgb(165, 174, 183);
@@ -293,7 +293,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("[P] PVM", "PVM with [P] Argentavis", "AVAILABLE"),
+            ("[P] PVM", "PVM plugin", "AVAILABLE"),
             ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
             ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
@@ -806,7 +806,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private static readonly string[] ManagedPluginPrefixes =
     {
-        "Argentavis-", "P-Timeline-", "ReasonPVM-DeveloperTools-"
+        "PandaScripts-", "P-Timeline-", "ReasonPVM-DeveloperTools-"
     };
 
     private bool AreAllPluginsInstalled()
@@ -1121,7 +1121,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
             using var response = await http.GetAsync(CommitsApi);
             if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
-                throw new InvalidOperationException("GitHub returned 404. Check that PANDA_GITHUB_TOKEN has read access to the Argentavis repository and that the update branch is available.");
+                throw new InvalidOperationException("GitHub returned 404. Check that PANDA_GITHUB_TOKEN has read access to the Panda Scripts repository and that the update branch is available.");
             response.EnsureSuccessStatusCode();
 
             using var commits = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
@@ -1150,7 +1150,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
                             ? "Launcher"
                             : lower.Contains("logic") || lower.Contains("fix") || lower.Contains("bug") || lower.Contains("dodge") || lower.Contains("combat") || lower.Contains("path")
                                 ? "Logic"
-                                : "[P] Argentavis";
+                                : "Panda Scripts";
 
                 if (!grouped.TryGetValue(date, out var dayGroups))
                 {
