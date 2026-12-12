@@ -64,12 +64,7 @@ jobs:
           token: ${{ secrets.DOWNLOADS_TOKEN }}
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Panda Scripts — Plugin updates (Build #${{ github.run_number }})
-          body: |
-            ### Panda Scripts update
-            Plugin and launcher improvements, with simplified Panda Scripts naming.
-
-            ---
-            Source commit: ${{ github.sha }}
+          body: ${{ steps.release_notes.outputs.notes }}
           files: build/libs/*.jar
           fail_on_unmatched_files: true
           make_latest: true
