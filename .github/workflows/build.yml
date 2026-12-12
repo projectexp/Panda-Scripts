@@ -118,8 +118,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: Upload Java launcher JAR as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: panda-scripts-java-launcher
+          path: launcher/java/PandaLauncher.jar
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Publish launcher EXE to public release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/reason-pvm-tornado-dodge'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/panda-scripts-testing'
         uses: softprops/action-gh-release@v2
         with:
           repository: projectexp/ReasonPVM-Downloads
