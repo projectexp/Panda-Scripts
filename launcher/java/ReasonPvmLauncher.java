@@ -113,8 +113,8 @@ public final class ReasonPvmLauncher {
                 HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
                 if (response.statusCode() != 200) throw new IOException("GitHub returned HTTP " + response.statusCode());
                 String json = response.body();
-                String tag = match(json, "\\"tag_name\\"\\s*:\\s*\\"([^\\"]+)\\"");
-                Matcher asset = Pattern.compile("\\"name\\"\\s*:\\s*\\"PandaLauncher\\.jar\\".*?\\"browser_download_url\\"\\s*:\\s*\\"([^\\"]+)\\"", Pattern.DOTALL).matcher(json);
+                String tag = match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
+                Matcher asset = Pattern.compile("\"name\"\\s*:\\s*\"PandaLauncher\\.jar\".*?\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"", Pattern.DOTALL).matcher(json);
                 if (!asset.find()) return null;
 
                 Path versionFile = SETTINGS_DIR.resolve("launcher-version.txt");
