@@ -4,6 +4,17 @@ import com.google.inject.Provides;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.GameObjectSpawned;
+import net.runelite.api.events.GameObjectDespawned;
+import net.runelite.api.events.GroundObjectSpawned;
+import net.runelite.api.events.GroundObjectDespawned;
+import net.runelite.api.events.WallObjectSpawned;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.events.DecorativeObjectSpawned;
+import net.runelite.api.events.DecorativeObjectDespawned;
+import net.runelite.api.events.ItemSpawned;
+import net.runelite.api.events.ItemDespawned;
+import net.runelite.api.events.GraphicsObjectCreated;
 import net.runelite.api.events.HitsplatApplied;
 import net.runelite.api.events.ProjectileMoved;
 import net.runelite.api.events.GraphicChanged;
@@ -121,6 +132,86 @@ public class ReasonPSTimelinePlugin extends Plugin
         {
             applyOverlayOptions();
             recorder.recordTick();
+        }
+    }
+
+    @Subscribe
+    public void onGameObjectSpawned(GameObjectSpawned event)
+    {
+        if (recorder != null && event.getGameObject() != null)
+            recorder.recordWorldObject("game_object", "spawned", event.getGameObject().getId(), event.getGameObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onGameObjectDespawned(GameObjectDespawned event)
+    {
+        if (recorder != null && event.getGameObject() != null)
+            recorder.recordWorldObject("game_object", "despawned", event.getGameObject().getId(), event.getGameObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onGroundObjectSpawned(GroundObjectSpawned event)
+    {
+        if (recorder != null && event.getGroundObject() != null)
+            recorder.recordWorldObject("ground_object", "spawned", event.getGroundObject().getId(), event.getGroundObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onGroundObjectDespawned(GroundObjectDespawned event)
+    {
+        if (recorder != null && event.getGroundObject() != null)
+            recorder.recordWorldObject("ground_object", "despawned", event.getGroundObject().getId(), event.getGroundObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onWallObjectSpawned(WallObjectSpawned event)
+    {
+        if (recorder != null && event.getWallObject() != null)
+            recorder.recordWorldObject("wall_object", "spawned", event.getWallObject().getId(), event.getWallObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onWallObjectDespawned(WallObjectDespawned event)
+    {
+        if (recorder != null && event.getWallObject() != null)
+            recorder.recordWorldObject("wall_object", "despawned", event.getWallObject().getId(), event.getWallObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onDecorativeObjectSpawned(DecorativeObjectSpawned event)
+    {
+        if (recorder != null && event.getDecorativeObject() != null)
+            recorder.recordWorldObject("decorative_object", "spawned", event.getDecorativeObject().getId(), event.getDecorativeObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onDecorativeObjectDespawned(DecorativeObjectDespawned event)
+    {
+        if (recorder != null && event.getDecorativeObject() != null)
+            recorder.recordWorldObject("decorative_object", "despawned", event.getDecorativeObject().getId(), event.getDecorativeObject().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onItemSpawned(ItemSpawned event)
+    {
+        if (recorder != null && event.getItem() != null)
+            recorder.recordWorldObject("ground_item", "spawned", event.getItem().getId(), event.getTile() == null ? null : event.getTile().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onItemDespawned(ItemDespawned event)
+    {
+        if (recorder != null && event.getItem() != null)
+            recorder.recordWorldObject("ground_item", "despawned", event.getItem().getId(), event.getTile() == null ? null : event.getTile().getWorldLocation());
+    }
+
+    @Subscribe
+    public void onGraphicsObjectCreated(GraphicsObjectCreated event)
+    {
+        if (recorder != null && event.getGraphicsObject() != null)
+        {
+            recorder.recordGraphic(event.getGraphicsObject().getId());
+            recorder.recordGraphicsObject(event.getGraphicsObject().getId());
         }
     }
 
