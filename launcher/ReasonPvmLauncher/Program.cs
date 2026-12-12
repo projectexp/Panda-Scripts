@@ -590,7 +590,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             using var stream = new MemoryStream(bytes);
             using var decoded = Image.FromStream(stream);            FindReasonLogoPictures(this, new Bitmap(decoded));
         }
-        catch (Exception ex) { Debug.WriteLine("ReasonPS logo load failed: " + ex.Message); }
+        catch (Exception ex) { Debug.WriteLine("Reason logo load failed: " + ex.Message); }
     }
 
     private void FindReasonLogoPictures(Control parent, Image logo)
@@ -805,7 +805,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private static readonly string[] ManagedPluginPrefixes =
     {
-        "PandaScripts-", "P-Timeline-", "ReasonPVM-DeveloperTools-"
+        "Reason-", "PandaScripts-", "P-Timeline-", "ReasonPVM-DeveloperTools-"
     };
 
     private bool AreAllPluginsInstalled()
@@ -1298,7 +1298,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         Process? selected = null;
         try
         {
-            // Use only the Java process launched by ReasonPS; do not select the OSRS client.
+            // Use only the Java process launched by Reason; do not select the OSRS client.
             if (reasonPsClientProcessId is int clientPid)
             {
                 try { selected = Process.GetProcessById(clientPid); }
@@ -1334,7 +1334,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         catch (Exception ex)
         {
             previewStatusLabel.Text = "Reason preview unavailable";
-            Debug.WriteLine("ReasonPS preview capture failed: " + ex.Message);
+            Debug.WriteLine("Reason preview capture failed: " + ex.Message);
         }
         finally { selected?.Dispose(); }
     }
