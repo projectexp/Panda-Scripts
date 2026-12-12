@@ -775,7 +775,6 @@ public final class ReasonPvmLauncher {
             protected ImageIcon doInBackground() throws Exception {
                 Image image=ImageIO.read(URI.create(url).toURL());
                 if(image==null) throw new IOException("Image could not be decoded.");
-                if(url.contains("Neon-Purple-Panda-Gaming-Logo.png")) image=toRuneLiteGrey(image);
                 return new ImageIcon(fitImage(image,width,height));
             }
             protected void done() {
@@ -1294,7 +1293,13 @@ public final class ReasonPvmLauncher {
             if (reasonClientProcess != null && reasonClientProcess.isAlive()) {
                 status.setText("REASONPS CLIENT IS ALREADY RUNNING");
             } else {
-                reasonClientProcess = new ProcessBuilder(JAVA.toString(),"-jar",CLIENT.toString())
+                java.util.List<String> command = new ArrayList<>();
+                command.add(JAVA.toString());
+                if (eventViewerUnlocked) command.add("-ea");
+                command.add("-jar");
+                command.add(CLIENT.toString());
+                if (eventViewerUnlocked) command.add("--developer-mode");
+                reasonClientProcess = new ProcessBuilder(command)
                     .directory(CLIENT.getParent().toFile()).start();
                 status.setText("REASONPS CLIENT LAUNCHED");
             }
