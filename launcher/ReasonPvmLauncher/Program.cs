@@ -1243,7 +1243,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             }
             if (selected is null || selected.HasExited)
             {
-                previewStatusLabel.Text = "Launch Reason to view its client here";
+                previewStatusLabel.Text = "Client View Feed";
                 if (livePreviewPicture.Image is not null) { var old = livePreviewPicture.Image; livePreviewPicture.Image = null; old.Dispose(); }
                 return;
             }
