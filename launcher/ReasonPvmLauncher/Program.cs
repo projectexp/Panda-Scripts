@@ -320,7 +320,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         livePreviewPicture = new PictureBox { Left = 12, Top = 12, Width = 260, Height = 146, BackColor = Color.FromArgb(30, 34, 38), SizeMode = PictureBoxSizeMode.Zoom };
         previewStatusLabel = new Label { Left = 286, Top = 18, Width = 440, Height = 28, Text = "Client View Feed", ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 11, FontStyle.Bold) };
         previewPanel.Controls.Add(livePreviewPicture); previewPanel.Controls.Add(previewStatusLabel);
-        previewPanel.Controls.Add(new Label { Left = 286, Top = 52, Width = 440, Height = 70, Text = "Live view of the Reason game window. Keep it visible for the clearest feed.", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
+        previewPanel.Controls.Add(new Label { Left = 286, Top = 52, Width = 440, Height = 70, Text = "Live view of game window, Keep it open for cleanest view", ForeColor = MutedColor, Font = new Font("Segoe UI", 9) });
         clientsPage.Controls.Add(previewPanel);
         var clientGrid = new FlowLayoutPanel { Left = 0, Top = 238, Width = 780, Height = 500, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var clientDefinitions = new[]
@@ -486,7 +486,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             emblem.Left = Math.Max(450, hero.ClientSize.Width - 210);
         };
         var previewTimer = new System.Windows.Forms.Timer { Interval = 1800 };
-        previewTimer.Tick += (_, _) => { if (clientsPage.Visible) UpdateClientPreview(); };
+        previewTimer.Tick += (_, _) => { if (clientsPage.Visible && WindowState != FormWindowState.Minimized) UpdateClientPreview(); };
         previewTimer.Start();
         FormClosed += (_, _) => { previewTimer.Stop(); replayTimer?.Stop(); };
 
@@ -563,8 +563,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             var bytes = await http.GetByteArrayAsync("https://i.ibb.co/r2x2D0j4/Neon-Purple-Panda-Gaming-Logo.png");
             using var stream = new MemoryStream(bytes);
             using var decoded = Image.FromStream(stream);
-            using var greyArtwork = ToRuneLiteGrey(decoded);
-            if (sidebarBrandLogo is not null) sidebarBrandLogo.Image = new Bitmap(greyArtwork);
+            if (sidebarBrandLogo is not null) sidebarBrandLogo.Image = new Bitmap(decoded);
             using var iconHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             var iconBytes = await iconHttp.GetByteArrayAsync("https://i.ibb.co/rfQvw0TJ/Neon-Hooded-Panda-Esports-Mascot.png");
             using var iconStream = new MemoryStream(iconBytes);
