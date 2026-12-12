@@ -286,7 +286,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("[P] ARGENTAVIS", "PVM with [P] Argentavis", "AVAILABLE"),
+            ("[P] PVM", "PVM with [P] Argentavis", "AVAILABLE"),
             ("LIVE DEBUGGING", "Timeline recording, replay and developer tools", "AVAILABLE"),
             ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
