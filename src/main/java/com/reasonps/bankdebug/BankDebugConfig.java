@@ -17,4 +17,15 @@ public interface BankDebugConfig extends Config
     {
         return false;
     }
+
+    @ConfigItem(
+        keyName = "bankTestEnabled",
+        name = "Start / Stop bank test",
+        description = "When enabled, sends one Bank booth interaction and checks whether the bank interface opens. Disable to stop the test.",
+        position = 1
+    )
+    default boolean bankTestEnabled()
+    {
+        return false;
+    }
 }
