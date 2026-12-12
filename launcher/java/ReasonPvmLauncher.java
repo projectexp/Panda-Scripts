@@ -401,30 +401,63 @@ public final class ReasonPvmLauncher {
         p.add(hero);
         p.add(Box.createVerticalStrut(18));
 
-        JPanel active = panel();
-        active.setLayout(new BorderLayout());
-        JLabel activeTitle = new JLabel("CLIENT STATUS");
-        activeTitle.setForeground(Color.WHITE);
-        activeTitle.setFont(new Font("Segoe UI",Font.BOLD,14));
-        clientState.setForeground(ACCENT);
-        active.add(activeTitle,BorderLayout.WEST);
-        active.add(clientState,BorderLayout.EAST);
-        p.add(active);
-        p.add(Box.createVerticalStrut(18));
+        JPanel featureHeading = new JPanel(new BorderLayout());
+        featureHeading.setOpaque(false);
+        JLabel featuresTitle = new JLabel("FEATURES");
+        featuresTitle.setForeground(Color.WHITE);
+        featuresTitle.setFont(new Font("Segoe UI",Font.BOLD,14));
+        featureHeading.add(featuresTitle,BorderLayout.WEST);
+        p.add(featureHeading);
+        p.add(Box.createVerticalStrut(6));
+        JLabel featureIntro = new JLabel("Included with the launcher");
+        featureIntro.setForeground(MUTED);
+        featureIntro.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(featureIntro);
+        p.add(Box.createVerticalStrut(10));
 
-        JPanel quick = new JPanel(new FlowLayout(FlowLayout.LEFT,10,0));
-        quick.setOpaque(false);
-        JButton folders = button("OPEN PLUGIN FOLDER",new Color(29,42,61),Color.WHITE);
-        folders.addActionListener(e -> open(PLUGINS));
-        JButton clientFolder = button("OPEN REASON FOLDER",new Color(29,42,61),Color.WHITE);
-        clientFolder.addActionListener(e -> open(CLIENT.getParent()));
-        JButton choose = button("CHOOSE CLIENT",new Color(47,28,72),new Color(215,177,255));
-        choose.addActionListener(e -> cards.show(pages,"clients"));
-        quick.add(folders);
-        quick.add(clientFolder);
-        quick.add(choose);
-        p.add(quick);
-        p.add(Box.createVerticalGlue());
+        JPanel featureGrid = new JPanel(new GridLayout(1,4,10,0));
+        featureGrid.setOpaque(false);
+        String[][] features = {
+            {"PVM PLUGINS","Helper and automation options for supported bosses.","AVAILABLE"},
+            {"LIVE DEBUGGING","Record and review client activity.","AVAILABLE"},
+            {"[P] SKILLING","Planned","COMING SOON"},
+            {"[P] ONE CLICK","Planned","COMING SOON"}
+        };
+        for (String[] feature : features) {
+            JPanel tile = new JPanel();
+            tile.setBackground(SURFACE);
+            tile.setBorder(new EmptyBorder(12,12,12,12));
+            tile.setLayout(new BoxLayout(tile,BoxLayout.Y_AXIS));
+            JLabel symbol = new JLabel("◆");
+            symbol.setForeground(ACCENT);
+            symbol.setFont(new Font("Segoe UI",Font.BOLD,13));
+            symbol.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JLabel title = new JLabel(feature[0]);
+            title.setForeground(Color.WHITE);
+            title.setFont(new Font("Segoe UI",Font.BOLD,10));
+            title.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JLabel description = new JLabel("<html><div style='width:145px;color:#aebbd0'>" + feature[1] + "</div></html>");
+            description.setFont(new Font("Segoe UI",Font.PLAIN,10));
+            description.setAlignmentX(Component.LEFT_ALIGNMENT);
+            JLabel availability = new JLabel(feature[2]);
+            availability.setForeground(ACCENT);
+            availability.setFont(new Font("Segoe UI",Font.BOLD,9));
+            availability.setAlignmentX(Component.LEFT_ALIGNMENT);
+            tile.add(symbol);
+            tile.add(Box.createVerticalStrut(8));
+            tile.add(title);
+            tile.add(Box.createVerticalStrut(8));
+            tile.add(description);
+            tile.add(Box.createVerticalGlue());
+            tile.add(availability);
+            featureGrid.add(tile);
+        }
+        featureGrid.setPreferredSize(new Dimension(760,150));
+        featureGrid.setMaximumSize(new Dimension(Integer.MAX_VALUE,150));
+        featureGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(featureGrid);
+        p.add(Box.createVerticalStrut(12));
+
         status.setForeground(ACCENT);
         status.setFont(new Font("Segoe UI",Font.BOLD,11));
         p.add(status);
