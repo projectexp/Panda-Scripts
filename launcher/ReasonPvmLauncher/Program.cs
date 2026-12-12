@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net.Http;
 using System.Text.Json;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
 namespace ReasonPvmLauncher;
@@ -460,8 +461,8 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
             page.BringToFront();
             foreach (var item in new[] { (overviewNav, overviewPage), (clientsNav, clientsPage), (updatesNav, updatesPage), (replayNav, replayPage), (settingsNav, settingsPage) })
             {
-                item.Item1.BackColor = item.Item2 == page ? Color.FromArgb(57, 62, 67) : Color.Transparent;
-                item.Item1.ForeColor = item.Item2 == page ? Color.FromArgb(220, 227, 232) : MutedColor;
+                item.Item1.BackColor = Color.Transparent;
+                item.Item1.ForeColor = Color.White;
             }
             if (page == updatesPage)
                 _ = LoadUpdateNotesIntoPageAsync();
@@ -815,15 +816,15 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         var button = new Button
         {            Text = text,
-            Width = 194,
+            Width = 190,
             Height = 44,
             FlatStyle = FlatStyle.Flat,
             TextAlign = ContentAlignment.MiddleLeft,
             Padding = new Padding(10, 0, 0, 0),
-            BackColor = selected ? Color.FromArgb(57, 62, 67) : Color.Transparent,
-            ForeColor = selected ? Color.FromArgb(190, 195, 200) : MutedColor,
-            Font = new Font("Segoe UI Semibold", 9, FontStyle.Bold),
-            Margin = new Padding(0, 4, 0, 6),
+            BackColor = Color.Transparent,
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI Emoji", 13, FontStyle.Regular),
+            Margin = new Padding(0),
             Cursor = Cursors.Hand
         };
         button.FlatAppearance.BorderSize = 0;
