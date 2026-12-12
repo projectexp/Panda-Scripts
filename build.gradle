@@ -35,6 +35,7 @@ tasks.named('jar', Jar) {
     exclude 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     exclude 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
     exclude 'com/reasonps/plugin/TimelineRecorder*.class'
+    exclude 'com/reasonps/plugin/TimelineDebugOverlay*.class'
     exclude 'com/reasonps/plugin/devtools/**'
 
     doLast {
@@ -55,12 +56,13 @@ tasks.named('jar', Jar) {
 
 tasks.register('timelineJar', Jar) {
     dependsOn tasks.named('classes')
-    archiveBaseName = 'P-Timeline'
+    archiveBaseName = 'P-LiveDebugging'
     archiveVersion = '0.1.1'
     from sourceSets.main.output
     include 'com/reasonps/plugin/ReasonPSTimelinePlugin*.class'
     include 'com/reasonps/plugin/ReasonPSTimelineConfig*.class'
     include 'com/reasonps/plugin/TimelineRecorder*.class'
+    include 'com/reasonps/plugin/TimelineDebugOverlay*.class'
     include 'org/jcodec/**'
     include 'META-INF/**'
     from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
@@ -73,7 +75,8 @@ tasks.named('timelineJar', Jar) {
         def required = [
             'com/reasonps/plugin/ReasonPSTimelinePlugin.class',
             'com/reasonps/plugin/ReasonPSTimelineConfig.class',
-            'com/reasonps/plugin/TimelineRecorder.class'
+            'com/reasonps/plugin/TimelineRecorder.class',
+            'com/reasonps/plugin/TimelineDebugOverlay.class'
         ]
         def jarFile = archiveFile.get().asFile
         def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
@@ -84,25 +87,3 @@ tasks.named('timelineJar', Jar) {
 }
 
 
-// Standalone developer diagnostics plugin, separate from the main automation plugin.
-tasks.register('devtoolsJar', Jar) {
-    dependsOn tasks.named('classes')
-    archiveBaseName = 'ReasonPVM-DeveloperTools'
-    archiveVersion = '0.1.0'
-    from sourceSets.main.output
-    include 'com/reasonps/plugin/devtools/**'
-    include 'META-INF/**'
-
-    doLast {
-        def required = [
-            'com/reasonps/plugin/devtools/ReasonPVMDevToolsPlugin.class',
-            'com/reasonps/plugin/devtools/ReasonPVMDevToolsConfig.class',
-            'com/reasonps/plugin/devtools/ReasonPVMDevToolsOverlay.class'
-        ]
-        def jarFile = archiveFile.get().asFile
-        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
-        if (!missing.isEmpty()) {
-            throw new GradleException("Developer Tools JAR is missing required plugin classes: ${missing}")
-        }
-    }
-}
