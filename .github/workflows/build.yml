@@ -36,6 +36,12 @@ jobs:
       - name: Build standalone Bandos Prayer plugin JAR
         run: gradle bandosJar
 
+      - name: Restore standalone Argentavis and P-Timeline plugins
+        shell: bash
+        run: |
+          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/Argentavis-0.5.2.jar" -o build/libs/Argentavis-0.5.2.jar
+          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/P-Timeline-0.1.1.jar" -o build/libs/P-Timeline-0.1.1.jar
+
       - name: Upload plugin JAR as workflow artifact
         uses: actions/upload-artifact@v4
         with:
