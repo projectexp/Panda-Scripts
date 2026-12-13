@@ -36,6 +36,9 @@ jobs:
       - name: Build standalone Bandos Prayer plugin JAR
         run: gradle bandosJar
 
+      - name: Build Panda Scripts Loader plugin JAR
+        run: gradle loaderJar
+
       - name: Restore standalone Argentavis and P-Timeline plugins
         shell: bash
         run: |
