@@ -45,15 +45,6 @@ jobs:
           cp plugin-dependencies/Argentavis-0.5.2.jar build/libs/Argentavis-0.5.2.jar
           cp plugin-dependencies/P-Timeline-0.1.1.jar build/libs/P-Timeline-0.1.1.jar
 
-      - name: Upload plugin JAR as workflow artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: panda-scripts-plugin
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Prepare release notes
         id: release_notes
         shell: bash
@@ -121,24 +112,6 @@ jobs:
           $newExe = Join-Path $publishDir "PandaLauncher.exe"
           if (Test-Path $oldExe) { Move-Item -LiteralPath $oldExe -Destination $newExe -Force }
           if (!(Test-Path $newExe)) { throw "PandaLauncher.exe was not produced by dotnet publish." }
-
-      - name: Upload launcher EXE as workflow artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: panda-scripts-launcher
-          path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Upload Java launcher JAR as workflow artifact
-        continue-on-error: true
-        uses: actions/upload-artifact@v4
-        with:
-          name: panda-scripts-java-launcher
-          path: launcher/java/PandaLauncher.jar
-          if-no-files-found: error
-          retention-days: 30
 
       - name: Publish launcher EXE to public release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/panda-scripts-testing'
