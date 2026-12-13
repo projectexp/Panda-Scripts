@@ -367,7 +367,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
                         status.setText(count + " plugin(s) installed. Restart the client to load them.");
                         renderAssets();
                         JOptionPane.showMessageDialog(LoaderPanel.this,
-                            count + " plugin(s) installed.\\nRestart the client to load them.",
+                            count + " plugin(s) installed.\nRestart the client to load them.",
                             "Installation complete", JOptionPane.INFORMATION_MESSAGE);
                     }
                     catch (Exception ex)
@@ -375,7 +375,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
                         status.setText("Install All stopped: " + rootMessage(ex));
                         renderAssets();
                         JOptionPane.showMessageDialog(LoaderPanel.this,
-                            "Install All stopped: " + rootMessage(ex) + "\\nSuccessfully installed files have been kept.",
+                            "Install All stopped: " + rootMessage(ex) + "\nSuccessfully installed files have been kept.",
                             "Installation issue", JOptionPane.WARNING_MESSAGE);
                     }
                 }
