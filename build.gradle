@@ -21,6 +21,7 @@ dependencies {
     compileOnly 'com.google.inject:guice:4.1.0'
     implementation 'org.jcodec:jcodec:0.2.5'
     implementation 'org.jcodec:jcodec-javase:0.2.5'
+    compileOnly 'com.google.code.gson:gson:2.10.1'
 }
 
 java {
@@ -111,3 +112,35 @@ tasks.named('timelineJar', Jar) {
 }
 
 
+
+
+// The loader is a standalone plugin JAR. Bundle Gson because the client does not provide it as a plugin API.
+configurations {
+    loaderLibs
+}
+
+dependencies {
+    loaderLibs 'com.google.code.gson:gson:2.10.1'
+}
+
+tasks.register('loaderJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveBaseName = 'Panda-Scripts-Loader'
+    archiveVersion = '1.0.0'
+    from sourceSets.main.output
+    include 'com/reasonps/loader/**'
+    from { configurations.loaderLibs.collect { zipTree(it) } }
+    include 'com/google/gson/**'
+
+    doLast {
+        def jarFile = archiveFile.get().asFile
+        def required = [
+            'com/reasonps/loader/PandaScriptsLoaderPlugin.class',
+            'com/google/gson/JsonParser.class'
+        ]
+        def missing = required.findAll { entry -> zipTree(jarFile).matching { include entry }.isEmpty() }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Panda Scripts Loader JAR is missing required classes: ${missing}")
+        }
+    }
+}
