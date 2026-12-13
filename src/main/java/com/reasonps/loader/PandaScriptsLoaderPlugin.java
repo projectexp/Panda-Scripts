@@ -267,16 +267,6 @@ public class PandaScriptsLoaderPlugin extends Plugin
                 JLabel name = new JLabel(displayName(asset.name));
                 name.setForeground(Color.WHITE);
                 name.setFont(name.getFont().deriveFont(Font.BOLD, 12f));
-                JLabel detail = new JLabel(formatBytes(asset.size));
-                detail.setForeground(new Color(175, 175, 175));
-                detail.setFont(detail.getFont().deriveFont(10f));
-                JPanel labels = new JPanel();
-                labels.setOpaque(false);
-                labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
-                labels.add(name);
-                labels.add(Box.createVerticalStrut(3));
-                labels.add(detail);
-
                 boolean installed = Files.isRegularFile(PLUGIN_DIRECTORY.resolve(asset.name));
                 boolean olderInstalled = hasInstalledFamily(asset.name);
                 JLabel detail = new JLabel(installed ? "Installed"
