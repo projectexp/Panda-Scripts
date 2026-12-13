@@ -70,8 +70,32 @@ jobs:
           fail_on_unmatched_files: true
           make_latest: true
 
+  detect-launcher-changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      launcher: ${{ steps.filter.outputs.launcher }}
+    steps:
+      - name: Check whether launcher files changed
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          changed_files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
+          if grep -Eq '^(launcher/|\\.github/workflows/build\\.yml$)' <<< "$changed_files"; then
+            echo "launcher=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "launcher=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build-launcher:
-    needs: build
+    needs: [build, detect-launcher-changes]
+    if: always() && needs.build.result == 'success' && (github.event_name != 'pull_request' || needs.detect-launcher-changes.outputs.launcher == 'true')
     runs-on: windows-latest
     steps:
       - name: Check out source
