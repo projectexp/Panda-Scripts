@@ -1,6 +1,10 @@
 name: Panda Scripts — Plugin & Launcher Builds
 run-name: Panda Scripts — Plugin and Launcher update #${{ github.run_number }}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   pull_request:
@@ -87,7 +91,7 @@ jobs:
         shell: bash
         run: |
           changed_files="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --jq '.[].filename')"
-          if grep -Eq '^(launcher/|\\.github/workflows/build\\.yml$)' <<< "$changed_files"; then
+          if grep -Eq '^(launcher/|\.github/workflows/build\.yml$)' <<< "$changed_files"; then
             echo "launcher=true" >> "$GITHUB_OUTPUT"
           else
             echo "launcher=false" >> "$GITHUB_OUTPUT"
