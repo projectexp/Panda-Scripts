@@ -39,8 +39,11 @@ jobs:
       - name: Restore standalone Argentavis and P-Timeline plugins
         shell: bash
         run: |
-          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/Argentavis-0.5.2.jar" -o build/libs/Argentavis-0.5.2.jar
-          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/P-Timeline-0.1.1.jar" -o build/libs/P-Timeline-0.1.1.jar
+          mkdir -p build/libs
+          test -f plugin-dependencies/Argentavis-0.5.2.jar
+          test -f plugin-dependencies/P-Timeline-0.1.1.jar
+          cp plugin-dependencies/Argentavis-0.5.2.jar build/libs/Argentavis-0.5.2.jar
+          cp plugin-dependencies/P-Timeline-0.1.1.jar build/libs/P-Timeline-0.1.1.jar
 
       - name: Upload plugin JAR as workflow artifact
         uses: actions/upload-artifact@v4
