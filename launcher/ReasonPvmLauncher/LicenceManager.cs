@@ -49,7 +49,7 @@ internal static class LicenceManager
         catch (Exception ex)
         {
             MessageBox.Show(owner,
-                "The licence activation could not be completed.\\r\\n\\r\\n" + ex.Message,
+                "The licence activation could not be completed.\r\n\r\n" + ex.Message,
                 "Reason PVM Licence", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
