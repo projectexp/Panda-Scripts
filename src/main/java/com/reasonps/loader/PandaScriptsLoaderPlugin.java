@@ -138,6 +138,9 @@ public class PandaScriptsLoaderPlugin extends Plugin
             JLabel subtitle = new JLabel("Install and update your plugins");
             subtitle.setForeground(new Color(180, 180, 180));
             subtitle.setFont(subtitle.getFont().deriveFont(11f));
+            JButton installAll = new JButton("Install All");
+            installAll.setAlignmentX(LEFT_ALIGNMENT);
+            installAll.addActionListener(e -> installAll());
             JButton refresh = new JButton("Check for updates");
             refresh.setAlignmentX(LEFT_ALIGNMENT);
             refresh.addActionListener(e -> refresh());
@@ -149,6 +152,8 @@ public class PandaScriptsLoaderPlugin extends Plugin
             header.add(Box.createVerticalStrut(3));
             header.add(subtitle);
             header.add(Box.createVerticalStrut(10));
+            header.add(installAll);
+            header.add(Box.createVerticalStrut(5));
             header.add(refresh);
             header.add(Box.createVerticalStrut(6));
             header.add(releaseLabel);
@@ -287,48 +292,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
                 @Override
                 protected Void doInBackground() throws Exception
                 {
-                    Files.createDirectories(PLUGIN_DIRECTORY);
-                    Path staged = PLUGIN_DIRECTORY.resolve(asset.name + ".download");
-                    HttpRequest request = HttpRequest.newBuilder(URI.create(asset.url))
-                        .header("User-Agent", "Panda-Scripts-Loader")
-                        .timeout(Duration.ofMinutes(3))
-                        .GET().build();
-                    HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-                    if (response.statusCode() != 200 || response.body().length < 5000)
-                    {
-                        throw new IOException("The plugin download was incomplete (HTTP "
-                            + response.statusCode() + ").");
-                    }
-                    Files.write(staged, response.body());
-                    try (JarFile jar = new JarFile(staged.toFile()))
-                    {
-                        if (jar.size() == 0)
-                        {
-                            throw new IOException("The downloaded file is not a valid plugin JAR.");
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        Files.deleteIfExists(staged);
-                        throw ex;
-                    }
-
-                    Path destination = PLUGIN_DIRECTORY.resolve(asset.name);
-                    Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING);
-
-                    // Remove superseded versions only after the new JAR has been safely installed.
-                    String family = pluginFamily(asset.name);
-                    try (DirectoryStream<Path> stream = Files.newDirectoryStream(PLUGIN_DIRECTORY, "*.jar"))
-                    {
-                        for (Path existing : stream)
-                        {
-                            if (!existing.equals(destination)
-                                && pluginFamily(existing.getFileName().toString()).equalsIgnoreCase(family))
-                            {
-                                Files.deleteIfExists(existing);
-                            }
-                        }
-                    }
+                    downloadAndInstall(asset);
                     return null;
                 }
 
@@ -352,6 +316,116 @@ public class PandaScriptsLoaderPlugin extends Plugin
                     }
                 }
             }.execute();
+        }
+
+        private void installAll()
+        {
+            List<PluginAsset> pending = new ArrayList<>();
+            for (PluginAsset asset : assets)
+            {
+                if (!Files.isRegularFile(PLUGIN_DIRECTORY.resolve(asset.name)))
+                {
+                    pending.add(asset);
+                }
+            }
+            if (pending.isEmpty())
+            {
+                status.setText("All available plugins are already installed.");
+                return;
+            }
+
+            new SwingWorker<Integer, String>()
+            {
+                @Override
+                protected Integer doInBackground() throws Exception
+                {
+                    int installed = 0;
+                    for (PluginAsset asset : pending)
+                    {
+                        publish("Installing " + asset.name + "...");
+                        downloadAndInstall(asset);
+                        installed++;
+                    }
+                    return installed;
+                }
+
+                @Override
+                protected void process(List<String> messages)
+                {
+                    if (!messages.isEmpty())
+                    {
+                        status.setText(messages.get(messages.size() - 1));
+                    }
+                }
+
+                @Override
+                protected void done()
+                {
+                    try
+                    {
+                        int count = get();
+                        status.setText(count + " plugin(s) installed. Restart the client to load them.");
+                        renderAssets();
+                        JOptionPane.showMessageDialog(LoaderPanel.this,
+                            count + " plugin(s) installed.\\nRestart the client to load them.",
+                            "Installation complete", JOptionPane.INFORMATION_MESSAGE);
+                    }
+                    catch (Exception ex)
+                    {
+                        status.setText("Install All stopped: " + rootMessage(ex));
+                        renderAssets();
+                        JOptionPane.showMessageDialog(LoaderPanel.this,
+                            "Install All stopped: " + rootMessage(ex) + "\\nSuccessfully installed files have been kept.",
+                            "Installation issue", JOptionPane.WARNING_MESSAGE);
+                    }
+                }
+            }.execute();
+        }
+
+        private void downloadAndInstall(PluginAsset asset) throws Exception
+        {
+            Files.createDirectories(PLUGIN_DIRECTORY);
+            Path staged = PLUGIN_DIRECTORY.resolve(asset.name + ".download");
+            HttpRequest request = HttpRequest.newBuilder(URI.create(asset.url))
+                .header("User-Agent", "Panda-Scripts-Loader")
+                .timeout(Duration.ofMinutes(3))
+                .GET().build();
+            HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
+            if (response.statusCode() != 200 || response.body().length < 5000)
+            {
+                throw new IOException("The plugin download was incomplete (HTTP "
+                    + response.statusCode() + ").");
+            }
+            Files.write(staged, response.body());
+            try (JarFile jar = new JarFile(staged.toFile()))
+            {
+                if (jar.size() == 0)
+                {
+                    throw new IOException("The downloaded file is not a valid plugin JAR.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Files.deleteIfExists(staged);
+                throw ex;
+            }
+
+            Path destination = PLUGIN_DIRECTORY.resolve(asset.name);
+            Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING);
+
+            // Remove superseded versions only after the new JAR has been safely installed.
+            String family = pluginFamily(asset.name);
+            try (DirectoryStream<Path> stream = Files.newDirectoryStream(PLUGIN_DIRECTORY, "*.jar"))
+            {
+                for (Path existing : stream)
+                {
+                    if (!existing.equals(destination)
+                        && pluginFamily(existing.getFileName().toString()).equalsIgnoreCase(family))
+                    {
+                        Files.deleteIfExists(existing);
+                    }
+                }
+            }
         }
 
         private boolean hasInstalledFamily(String name)
@@ -385,6 +459,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
         if (!lower.matches("[a-z0-9._-]+\\.jar")
             || lower.contains("launcher")
             || lower.contains("loader")
+            || lower.equals("reason-0.5.2.jar")
             || size < 5000)
         {
             return false;
