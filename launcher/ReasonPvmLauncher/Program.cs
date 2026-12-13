@@ -669,6 +669,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         if (string.Equals(selectedClient, "Reason", StringComparison.OrdinalIgnoreCase))
         {
+            if (!await LicenceManager.EnsureAuthorisedAsync(this))
+                return;
+
             LaunchClient();
             return;
         }
