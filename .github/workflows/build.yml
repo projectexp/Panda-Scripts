@@ -72,7 +72,12 @@ jobs:
           tag_name: reason-pvm-build-${{ github.run_number }}
           name: Panda Scripts — Plugin updates (Build #${{ github.run_number }})
           body: ${{ steps.release_notes.outputs.notes }}
-          files: build/libs/*.jar
+          files: |
+            build/libs/Argentavis-0.5.2.jar
+            build/libs/Bandos-Prayer-1.2.0.jar
+            build/libs/P-LiveDebugging-0.1.1.jar
+            build/libs/P-Timeline-0.1.1.jar
+            build/libs/Panda-Scripts-Loader-1.0.0.jar
           fail_on_unmatched_files: true
           make_latest: true
 
