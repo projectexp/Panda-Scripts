@@ -1,0 +1,1 @@
+Plugin dependencies are stored here.
