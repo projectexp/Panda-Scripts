@@ -313,19 +313,22 @@ public class PandaScriptsLoaderPlugin extends Plugin
                         throw ex;
                     }
 
+                    Path destination = PLUGIN_DIRECTORY.resolve(asset.name);
+                    Files.move(staged, destination, StandardCopyOption.REPLACE_EXISTING);
+
+                    // Remove superseded versions only after the new JAR has been safely installed.
                     String family = pluginFamily(asset.name);
                     try (DirectoryStream<Path> stream = Files.newDirectoryStream(PLUGIN_DIRECTORY, "*.jar"))
                     {
                         for (Path existing : stream)
                         {
-                            if (!existing.getFileName().toString().equalsIgnoreCase(asset.name)
+                            if (!existing.equals(destination)
                                 && pluginFamily(existing.getFileName().toString()).equalsIgnoreCase(family))
                             {
                                 Files.deleteIfExists(existing);
                             }
                         }
                     }
-                    Files.move(staged, PLUGIN_DIRECTORY.resolve(asset.name), StandardCopyOption.REPLACE_EXISTING);
                     return null;
                 }
 
