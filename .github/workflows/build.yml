@@ -46,6 +46,7 @@ jobs:
           cp plugin-dependencies/P-Timeline-0.1.1.jar build/libs/P-Timeline-0.1.1.jar
 
       - name: Upload plugin JAR as workflow artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: panda-scripts-plugin
@@ -122,6 +123,7 @@ jobs:
           if (!(Test-Path $newExe)) { throw "PandaLauncher.exe was not produced by dotnet publish." }
 
       - name: Upload launcher EXE as workflow artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: panda-scripts-launcher
@@ -130,6 +132,7 @@ jobs:
           retention-days: 30
 
       - name: Upload Java launcher JAR as workflow artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: panda-scripts-java-launcher
