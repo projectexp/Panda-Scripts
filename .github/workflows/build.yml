@@ -1,6 +1,11 @@
 name: Panda Scripts — Plugin & Launcher Builds
 run-name: Panda Scripts — Plugin and Launcher update #${{ github.run_number }}
 
+# Keep only the newest run for each PR or target branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   pull_request:
@@ -39,16 +44,20 @@ jobs:
       - name: Restore standalone Argentavis and P-Timeline plugins
         shell: bash
         run: |
-          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/Argentavis-0.5.2.jar" -o build/libs/Argentavis-0.5.2.jar
-          curl -fL "https://github.com/projectexp/ReasonPVM-Downloads/releases/download/reason-pvm-build-387/P-Timeline-0.1.1.jar" -o build/libs/P-Timeline-0.1.1.jar
+          mkdir -p build/libs
+          cp plugin-dependencies/Argentavis-0.5.2.jar build/libs/Argentavis-0.5.2.jar
+          cp plugin-dependencies/P-Timeline-0.1.1.jar build/libs/P-Timeline-0.1.1.jar
+          test -s build/libs/Argentavis-0.5.2.jar
+          test -s build/libs/P-Timeline-0.1.1.jar
 
       - name: Upload plugin JAR as workflow artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: panda-scripts-plugin
           path: build/libs/*.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Prepare release notes
         id: release_notes
@@ -80,6 +89,8 @@ jobs:
 
   build-launcher:
     needs: build
+    # PRs validate plugin code on Linux; build the Windows launcher on branch pushes/manual runs.
+    if: github.event_name != 'pull_request'
     runs-on: windows-latest
     steps:
       - name: Check out source
@@ -124,7 +135,7 @@ jobs:
           name: panda-scripts-launcher
           path: launcher/ReasonPvmLauncher/bin/Release/net8.0-windows/win-x64/publish/PandaLauncher.exe
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Upload Java launcher JAR as workflow artifact
         uses: actions/upload-artifact@v4
@@ -132,7 +143,7 @@ jobs:
           name: panda-scripts-java-launcher
           path: launcher/java/PandaLauncher.jar
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
 
       - name: Publish launcher EXE to public release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/panda-scripts-testing'
