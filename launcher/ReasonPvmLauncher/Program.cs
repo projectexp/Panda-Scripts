@@ -30,6 +30,10 @@ internal sealed class LauncherForm : Form
     private readonly string javaPath;
     private readonly string clientJarPath;
     private readonly string pluginDirectory;
+    private readonly string lockedPluginDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "ReasonPVM", "LockedPlugins");
+    private bool premiumLicenceAuthorised;
     private int? reasonPsClientProcessId;
     private const string EventViewerAccessCode = "REASONPVM-7264";
     private bool eventViewerUnlocked;
@@ -102,13 +106,31 @@ internal sealed class LauncherForm : Form
 
         updateLaunchButton = MakeButton("INSTALL PLUGINS", AccentColor, Color.FromArgb(30, 34, 38), 176, 46);
         launchButton = MakeButton("PLAY", Color.FromArgb(65, 70, 75), Color.White, 150, 46);
-        updateLaunchButton.Click += async (_, _) => await TogglePluginsAsync();
+        updateLaunchButton.Click += async (_, _) => await HandlePluginButtonClickAsync();
         launchButton.Click += async (_, _) => await LaunchSelectedClientAsync();
 
         BuildInterface();
         RefreshPluginButtonState();
         launcherUpdateTimer.Tick += async (_, _) => await CheckForLauncherUpdateAsync();
-        Shown += async (_, _) => { ApplyRuneLiteTitleBar(); await LoadBrandArtworkAsync(); await LoadReasonLogoAsync(); await LoadClientIconsAsync(); await CheckForLauncherUpdateAsync(); launcherUpdateTimer.Start(); await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync(); whatsNewRefreshTimer.Start(); await AutoUpdatePluginsAsync(); RefreshPluginButtonState(); };
+        Shown += async (_, _) =>
+        {
+            // The launcher remains usable without a premium licence. Only managed premium
+            // plugin JARs are quarantined when authorisation is missing or invalid.
+            premiumLicenceAuthorised = await LicenceManager.EnsureAuthorisedAsync(this);
+            ApplyPremiumPluginAccess();
+            ApplyRuneLiteTitleBar();
+            await LoadBrandArtworkAsync();
+            await LoadReasonLogoAsync();
+            await LoadClientIconsAsync();
+            await CheckForLauncherUpdateAsync();
+            launcherUpdateTimer.Start();
+            await LoadUpdateNotesIntoPageAsync();
+            whatsNewRefreshTimer.Tick += async (_, _) => await LoadUpdateNotesIntoPageAsync();
+            whatsNewRefreshTimer.Start();
+            if (premiumLicenceAuthorised)
+                await AutoUpdatePluginsAsync();
+            RefreshPluginButtonState();
+        };
         FormClosed += (_, _) => { launcherUpdateTimer.Stop(); whatsNewRefreshTimer.Stop(); };
     }
 
@@ -297,8 +319,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var featureGrid = new FlowLayoutPanel { Left = 0, Top = 332, Width = 780, Height = 190, FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoScroll = false, BackColor = BackgroundColor, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right, Padding = new Padding(0, 2, 0, 2) };
         var featureTiles = new[]
         {
-            ("PVM PLUGINS", "Helper and automation options for supported bosses.", "AVAILABLE"),
-            ("LIVE DEBUGGING", "Record and review client activity.", "AVAILABLE"),
+            ("PVM PLUGINS", "Helper and automation options for supported bosses.", "AVAILABLE"),            ("LIVE DEBUGGING", "Record and review client activity.", "AVAILABLE"),
             ("[P] SKILLING", "Coming soon", "COMING SOON"),
             ("[P] ONE CLICK", "Coming soon", "COMING SOON")
         };
@@ -597,8 +618,7 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         var result = new Bitmap(source.Width, source.Height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
         using var graphics = Graphics.FromImage(result);
         var matrix = new ColorMatrix(new float[][]
-        {
-            new float[] { 0.2126f, 0.2126f, 0.2126f, 0, 0 },
+        {            new float[] { 0.2126f, 0.2126f, 0.2126f, 0, 0 },
             new float[] { 0.7152f, 0.7152f, 0.7152f, 0, 0 },
             new float[] { 0.0722f, 0.0722f, 0.0722f, 0, 0 },
             new float[] { 0, 0, 0, 1, 0 },
@@ -669,9 +689,9 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
     {
         if (string.Equals(selectedClient, "Reason", StringComparison.OrdinalIgnoreCase))
         {
-            if (!await LicenceManager.EnsureAuthorisedAsync(this))
-                return;
-
+            // The base Reason client remains free to launch. Premium JARs are
+            // controlled separately and are absent from the active plugin folder
+            // whenever the launcher is in restricted mode.
             LaunchClient();
             return;
         }
@@ -882,6 +902,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private void RefreshPluginButtonState()
     {
+        if (!premiumLicenceAuthorised)
+        {
+            updateLaunchButton.Text = "UNLOCK PREMIUM";
+            updateLaunchButton.BackColor = AccentColor;
+            return;
+        }
+
         var installed = AreAllPluginsInstalled();
         updateLaunchButton.Text = installed ? "UNINSTALL PLUGINS" : "INSTALL PLUGINS";
         updateLaunchButton.BackColor = installed
@@ -891,14 +918,13 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
     private async Task AutoUpdatePluginsAsync()
     {
-        if (!AreAllPluginsInstalled()) return;
+        if (!premiumLicenceAuthorised || !AreAllPluginsInstalled()) return;
         SetBusy(true, "CHECKING FOR PLUGIN UPDATES...");
         try
         {
             using var http = new HttpClient();
             http.DefaultRequestHeaders.UserAgent.ParseAdd("ReasonPVM-Launcher/4.0");
-            using var response = await http.GetAsync(LatestReleaseApi);
-            response.EnsureSuccessStatusCode();
+            using var response = await http.GetAsync(LatestReleaseApi);            response.EnsureSuccessStatusCode();
             using var release = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync());
             var releaseTag = release.RootElement.GetProperty("tag_name").GetString();
             if (string.IsNullOrWhiteSpace(releaseTag)) return;
@@ -986,8 +1012,80 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         SetProgress(100);
     }
 
+    private async Task HandlePluginButtonClickAsync()
+    {
+        if (!premiumLicenceAuthorised)
+        {
+            await UnlockPremiumAsync();
+            return;
+        }
+
+        await TogglePluginsAsync();
+    }
+
+    private async Task UnlockPremiumAsync()
+    {
+        SetBusy(true, "CHECKING REASON PVM LICENCE...");
+        try
+        {
+            if (!await LicenceManager.PromptAndActivateAsync(this))
+            {
+                SetStatus("PREMIUM LOCKED  •  FREE CLIENTS AVAILABLE");
+                return;
+            }
+
+            premiumLicenceAuthorised = true;
+            ApplyPremiumPluginAccess();
+            SetStatus("PREMIUM UNLOCKED  •  INSTALLING PLUGINS...");
+            await AutoUpdatePluginsAsync();
+            SetStatus("PREMIUM UNLOCKED  •  READY");
+        }
+        finally
+        {
+            SetBusy(false, statusLabel.Text);
+            RefreshPluginButtonState();
+        }
+    }
+
+    private void ApplyPremiumPluginAccess()
+    {
+        Directory.CreateDirectory(pluginDirectory);
+        Directory.CreateDirectory(lockedPluginDirectory);
+
+        if (premiumLicenceAuthorised)
+        {
+            foreach (var file in Directory.EnumerateFiles(lockedPluginDirectory, "*.jar"))
+            {
+                var name = Path.GetFileName(file);
+                var destination = Path.Combine(pluginDirectory, name);
+                File.Move(file, destination, overwrite: true);
+            }
+            SetStatus("PREMIUM ACCESS ACTIVE");
+        }
+        else
+        {
+            foreach (var prefix in ManagedPluginPrefixes)
+            {
+                foreach (var file in Directory.EnumerateFiles(pluginDirectory, prefix + "*.jar"))
+                {
+                    var destination = Path.Combine(lockedPluginDirectory, Path.GetFileName(file));
+                    File.Move(file, destination, overwrite: true);
+                }
+            }
+            SetStatus("PREMIUM LOCKED  •  FREE CLIENTS AVAILABLE");
+        }
+
+        RefreshPluginButtonState();
+    }
+
     private async Task TogglePluginsAsync()
     {
+        if (!premiumLicenceAuthorised)
+        {
+            await UnlockPremiumAsync();
+            return;
+        }
+
         SetBusy(true, AreAllPluginsInstalled() ? "UNINSTALLING REASONPVM PLUGINS..." : "INSTALLING REASONPVM PLUGINS...");
         try
         {
@@ -1197,7 +1295,6 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
         }
         finally { loadingWhatsNew = false; }
     }
-
     private static string FormatTimeAgo(TimeSpan age)
     {
         if (age < TimeSpan.Zero) age = TimeSpan.Zero;
@@ -1498,68 +1595,3 @@ internal sealed class ModernProgressBar : Control
 {
     private int value;
     public int Minimum { get; set; } = 0;
-    public int Maximum { get; set; } = 100;
-    public int Value
-    {
-        get => value;
-        set { this.value = Math.Clamp(value, Minimum, Maximum); Invalidate(); }
-    }
-
-    public ModernProgressBar()
-    {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
-            ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
-        BackColor = Color.FromArgb(57, 62, 67);
-    }
-
-    protected override void OnPaint(PaintEventArgs e)
-    {
-        base.OnPaint(e);
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-        using var trackPath = Rounded(bounds, Height / 2);
-        using var trackBrush = new SolidBrush(Color.FromArgb(57, 62, 67));
-        e.Graphics.FillPath(trackBrush, trackPath);
-        var range = Math.Max(1, Maximum - Minimum);
-        var fraction = Math.Clamp((Value - Minimum) / (double)range, 0, 1);
-        var fillWidth = (int)Math.Round((Width - 1) * fraction);
-        if (fillWidth > 1)
-        {
-            using var fillPath = Rounded(new Rectangle(0, 0, fillWidth, Math.Max(1, Height - 1)), Height / 2);
-            using var fillBrush = new LinearGradientBrush(bounds, Color.FromArgb(145, 151, 157), Color.FromArgb(190, 195, 200), 0f);
-            e.Graphics.FillPath(fillBrush, fillPath);
-        }
-    }
-
-    private static GraphicsPath Rounded(Rectangle rect, int radius)
-    {
-        var path = new GraphicsPath();
-        int d = Math.Max(2, radius * 2);
-        path.AddArc(rect.Left, rect.Top, d, d, 180, 90);
-        path.AddArc(rect.Right - d, rect.Top, d, d, 270, 90);
-        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
-        path.AddArc(rect.Left, rect.Bottom - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
-}
-
-internal sealed class GradientPanel : Panel
-{
-    public int Radius { get; set; } = 16;
-
-    public GradientPanel()
-    {
-        DoubleBuffered = true;
-        ResizeRedraw = true;
-    }
-
-    protected override void OnPaintBackground(PaintEventArgs e)
-    {
-        using var brush = new LinearGradientBrush(ClientRectangle,
-            Color.FromArgb(39, 43, 47), Color.FromArgb(39, 43, 47), 12f);
-        e.Graphics.FillRectangle(brush, ClientRectangle);
-        using var pen = new Pen(Color.FromArgb(65, 112, 120, 128), 1);
-        e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
-    }
-}

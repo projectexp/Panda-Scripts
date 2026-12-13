@@ -20,6 +20,41 @@ internal static class LicenceManager
     private static readonly string DeviceIdPath = Path.Combine(DataDirectory, "device-id.txt");
     private static readonly string LicencePath = Path.Combine(DataDirectory, "licence-key.dat");
 
+    public static async Task<bool> PromptAndActivateAsync(IWin32Window owner)
+    {
+        try
+        {
+            Directory.CreateDirectory(DataDirectory);
+            var deviceId = GetOrCreateDeviceId();
+            var licenceKey = PromptForLicenceKey(owner);
+            if (string.IsNullOrWhiteSpace(licenceKey))
+                return false;
+
+            return await ActivateAsync(owner, licenceKey, deviceId);
+        }
+        catch (HttpRequestException)
+        {
+            MessageBox.Show(owner,
+                "Could not contact the Reason PVM licensing server. Check your connection and try again.",
+                "Reason PVM Licence", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+        catch (TaskCanceledException)
+        {
+            MessageBox.Show(owner,
+                "The licensing server took too long to respond. Please try again.",
+                "Reason PVM Licence", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(owner,
+                "The licence activation could not be completed.\\r\\n\\r\\n" + ex.Message,
+                "Reason PVM Licence", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return false;
+        }
+    }
+
     public static async Task<bool> EnsureAuthorisedAsync(IWin32Window owner)
     {
         try
