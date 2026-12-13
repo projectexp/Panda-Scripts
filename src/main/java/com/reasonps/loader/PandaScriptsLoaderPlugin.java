@@ -46,8 +46,8 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.PluginPanel;
 
 @PluginDescriptor(
-    name = "Panda Scripts Loader",
-    description = "Browse, install and update Panda Scripts plugins from the official downloads repository.",
+    name = "[P] Loader",
+    description = "Install and update Panda Scripts plugins from the official downloads repository.",
     tags = {"panda", "scripts", "loader", "plugins", "updates"},
     enabledByDefault = false
 )
@@ -76,7 +76,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
     {
         panel = new LoaderPanel();
         navigationButton = NavigationButton.builder()
-            .tooltip("Panda Scripts Loader")
+            .tooltip("[P] Loader")
             .icon(createIcon())
             .priority(7)
             .panel(panel)
@@ -98,17 +98,26 @@ public class PandaScriptsLoaderPlugin extends Plugin
 
     private BufferedImage createIcon()
     {
-        BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        BufferedImage image = new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
         try
         {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            // Panda head silhouette with ears, eye patches and a small muzzle.
+            g.setColor(Color.BLACK);
+            g.fillOval(1, 1, 9, 9);
+            g.fillOval(14, 1, 9, 9);
             g.setColor(Color.WHITE);
-            g.fillOval(1, 1, 14, 14);
-            g.setColor(new Color(35, 35, 35));
-            g.fillOval(3, 4, 4, 5);
-            g.fillOval(9, 4, 4, 5);
-            g.fillOval(6, 10, 4, 3);
+            g.fillOval(3, 5, 18, 18);
+            g.setColor(Color.BLACK);
+            g.fillOval(5, 9, 6, 7);
+            g.fillOval(13, 9, 6, 7);
+            g.setColor(Color.WHITE);
+            g.fillOval(7, 10, 2, 2);
+            g.fillOval(15, 10, 2, 2);
+            g.setColor(Color.BLACK);
+            g.fillOval(10, 16, 4, 3);
+            g.drawArc(9, 17, 6, 4, 200, 140);
         }
         finally
         {
@@ -132,7 +141,7 @@ public class PandaScriptsLoaderPlugin extends Plugin
             JPanel header = new JPanel();
             header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
             header.setBackground(new Color(35, 35, 35));
-            JLabel title = new JLabel("Panda Scripts Loader");
+            JLabel title = new JLabel("[P] Loader");
             title.setForeground(Color.WHITE);
             title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
             JLabel subtitle = new JLabel("Install and update your plugins");
@@ -270,52 +279,22 @@ public class PandaScriptsLoaderPlugin extends Plugin
 
                 boolean installed = Files.isRegularFile(PLUGIN_DIRECTORY.resolve(asset.name));
                 boolean olderInstalled = hasInstalledFamily(asset.name);
-                JButton action = new JButton(installed ? "Installed" : olderInstalled ? "Update" : "Install");
-                action.setEnabled(!installed);
-                action.addActionListener(e -> install(asset, action));
+                JLabel detail = new JLabel(installed ? "Installed"
+                    : olderInstalled ? "Update available" : formatBytes(asset.size) + " • Ready to install");
+                detail.setForeground(installed ? new Color(120, 200, 140) : new Color(175, 175, 175));
+                detail.setFont(detail.getFont().deriveFont(10f));
+                JPanel labels = new JPanel();
+                labels.setOpaque(false);
+                labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
+                labels.add(name);
+                labels.add(Box.createVerticalStrut(3));
+                labels.add(detail);
                 row.add(labels, BorderLayout.CENTER);
-                row.add(action, BorderLayout.EAST);
                 list.add(row);
                 list.add(Box.createVerticalStrut(6));
             }
             list.revalidate();
             list.repaint();
-        }
-
-        private void install(PluginAsset asset, JButton button)
-        {
-            button.setEnabled(false);
-            button.setText("Downloading...");
-            status.setText("Downloading " + asset.name + "...");
-            new SwingWorker<Void, Void>()
-            {
-                @Override
-                protected Void doInBackground() throws Exception
-                {
-                    downloadAndInstall(asset);
-                    return null;
-                }
-
-                @Override
-                protected void done()
-                {
-                    try
-                    {
-                        get();
-                        status.setText(asset.name + " installed. Restart the client to load it.");
-                        renderAssets();
-                        JOptionPane.showMessageDialog(LoaderPanel.this,
-                            displayName(asset.name) + " has been installed.\nRestart the client to load or update it.",
-                            "Installation complete", JOptionPane.INFORMATION_MESSAGE);
-                    }
-                    catch (Exception ex)
-                    {
-                        button.setEnabled(true);
-                        button.setText("Retry");
-                        status.setText("Install failed: " + rootMessage(ex));
-                    }
-                }
-            }.execute();
         }
 
         private void installAll()
