@@ -135,44 +135,78 @@ public class PandaScriptsLoaderPlugin extends Plugin
 
         private LoaderPanel()
         {
-            setLayout(new BorderLayout(0, 8));
-            setBackground(new Color(35, 35, 35));
+            Color background = new Color(35, 35, 35);
+            Color muted = new Color(155, 160, 168);
+            setLayout(new BorderLayout(0, 10));
+            setBackground(background);
+            setBorder(BorderFactory.createEmptyBorder(12, 10, 10, 10));
 
             JPanel header = new JPanel();
             header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
-            header.setBackground(new Color(35, 35, 35));
-            JLabel title = new JLabel("[P] Loader");
-            title.setForeground(Color.WHITE);
-            title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
-            JLabel subtitle = new JLabel("Install and update your plugins");
-            subtitle.setForeground(new Color(180, 180, 180));
+            header.setBackground(background);
+
+            JLabel eyebrow = new JLabel("PANDA SCRIPTS");
+            eyebrow.setForeground(new Color(145, 150, 160));
+            eyebrow.setFont(eyebrow.getFont().deriveFont(Font.BOLD, 9f));
+            JLabel title = new JLabel("Plugin Manager");
+            title.setForeground(new Color(245, 246, 248));
+            title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
+            JLabel subtitle = new JLabel("Keep your plugins up to date.");
+            subtitle.setForeground(muted);
             subtitle.setFont(subtitle.getFont().deriveFont(11f));
+
             JButton installAll = new JButton("Install All");
             installAll.setAlignmentX(LEFT_ALIGNMENT);
+            installAll.setFont(installAll.getFont().deriveFont(Font.BOLD, 12f));
+            installAll.setForeground(Color.WHITE);
+            installAll.setBackground(new Color(49, 105, 76));
+            installAll.setFocusPainted(false);
+            installAll.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(67, 133, 96)),
+                BorderFactory.createEmptyBorder(8, 12, 8, 12)));
+            installAll.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
             installAll.addActionListener(e -> installAll());
+
             JButton refresh = new JButton("Check for updates");
             refresh.setAlignmentX(LEFT_ALIGNMENT);
+            refresh.setForeground(new Color(190, 195, 203));
+            refresh.setBackground(new Color(47, 49, 54));
+            refresh.setFocusPainted(false);
+            refresh.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(70, 73, 80)),
+                BorderFactory.createEmptyBorder(6, 10, 6, 10)));
+            refresh.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
             refresh.addActionListener(e -> refresh());
-            releaseLabel.setForeground(new Color(160, 160, 160));
+
+            releaseLabel.setForeground(new Color(135, 141, 151));
             releaseLabel.setFont(releaseLabel.getFont().deriveFont(10f));
-            status.setForeground(new Color(220, 220, 220));
+            status.setForeground(new Color(190, 195, 203));
             status.setFont(status.getFont().deriveFont(11f));
+
+            header.add(eyebrow);
+            header.add(Box.createVerticalStrut(4));
             header.add(title);
             header.add(Box.createVerticalStrut(3));
             header.add(subtitle);
-            header.add(Box.createVerticalStrut(10));
+            header.add(Box.createVerticalStrut(13));
             header.add(installAll);
-            header.add(Box.createVerticalStrut(5));
-            header.add(refresh);
             header.add(Box.createVerticalStrut(6));
+            header.add(refresh);
+            header.add(Box.createVerticalStrut(12));
             header.add(releaseLabel);
+            header.add(Box.createVerticalStrut(4));
             header.add(status);
+            header.add(Box.createVerticalStrut(8));
+            header.add(new javax.swing.JSeparator());
 
             list.setLayout(new BoxLayout(list, BoxLayout.Y_AXIS));
-            list.setBackground(new Color(35, 35, 35));
+            list.setBackground(background);
+            list.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 2));
             JScrollPane scroll = new JScrollPane(list);
             scroll.setBorder(BorderFactory.createEmptyBorder());
-            scroll.getViewport().setBackground(new Color(35, 35, 35));
+            scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            scroll.getViewport().setBackground(background);
+            scroll.getVerticalScrollBar().setUnitIncrement(14);
             add(header, BorderLayout.NORTH);
             add(scroll, BorderLayout.CENTER);
         }
@@ -251,37 +285,76 @@ public class PandaScriptsLoaderPlugin extends Plugin
             list.removeAll();
             if (assets.isEmpty())
             {
-                JLabel empty = new JLabel("Plugins will appear here when published.");
-                empty.setForeground(Color.LIGHT_GRAY);
+                JPanel empty = new JPanel();
+                empty.setLayout(new BoxLayout(empty, BoxLayout.Y_AXIS));
+                empty.setBackground(new Color(43, 45, 50));
+                empty.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(65, 68, 75)),
+                    BorderFactory.createEmptyBorder(14, 12, 14, 12)));
+                empty.setAlignmentX(LEFT_ALIGNMENT);
+                JLabel heading = new JLabel("No plugins available");
+                heading.setForeground(new Color(230, 232, 235));
+                heading.setFont(heading.getFont().deriveFont(Font.BOLD, 12f));
+                JLabel hint = new JLabel("Published plugins will appear here.");
+                hint.setForeground(new Color(155, 160, 168));
+                hint.setFont(hint.getFont().deriveFont(10f));
+                empty.add(heading);
+                empty.add(Box.createVerticalStrut(5));
+                empty.add(hint);
                 list.add(empty);
             }
+
             for (PluginAsset asset : assets)
             {
-                JPanel row = new JPanel(new BorderLayout(5, 4));
-                row.setBackground(new Color(48, 48, 48));
-                row.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(new Color(70, 70, 70)),
-                    BorderFactory.createEmptyBorder(7, 7, 7, 7)));
-                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
-
-                JLabel name = new JLabel(displayName(asset.name));
-                name.setForeground(Color.WHITE);
-                name.setFont(name.getFont().deriveFont(Font.BOLD, 12f));
                 boolean installed = Files.isRegularFile(PLUGIN_DIRECTORY.resolve(asset.name));
-                boolean olderInstalled = hasInstalledFamily(asset.name);
-                JLabel detail = new JLabel(installed ? "Installed"
-                    : olderInstalled ? "Update available" : formatBytes(asset.size) + " • Ready to install");
-                detail.setForeground(installed ? new Color(120, 200, 140) : new Color(175, 175, 175));
+                boolean olderInstalled = !installed && hasInstalledFamily(asset.name);
+                JPanel row = new JPanel(new BorderLayout(8, 4));
+                row.setBackground(new Color(43, 45, 50));
+                row.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(new Color(63, 66, 73)),
+                    BorderFactory.createEmptyBorder(9, 9, 9, 9)));
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
+                row.setAlignmentX(LEFT_ALIGNMENT);
+
+                JPanel text = new JPanel();
+                text.setOpaque(false);
+                text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
+                JLabel name = new JLabel(displayName(asset.name));
+                name.setForeground(new Color(235, 237, 240));
+                name.setFont(name.getFont().deriveFont(Font.BOLD, 12f));
+                JLabel detail = new JLabel(installed ? "Current version installed"
+                    : olderInstalled ? "An update is available" : formatBytes(asset.size) + "  ·  Ready to install");
+                detail.setForeground(new Color(151, 157, 166));
                 detail.setFont(detail.getFont().deriveFont(10f));
-                JPanel labels = new JPanel();
-                labels.setOpaque(false);
-                labels.setLayout(new BoxLayout(labels, BoxLayout.Y_AXIS));
-                labels.add(name);
-                labels.add(Box.createVerticalStrut(3));
-                labels.add(detail);
-                row.add(labels, BorderLayout.CENTER);
+                text.add(name);
+                text.add(Box.createVerticalStrut(4));
+                text.add(detail);
+
+                JLabel badge = new JLabel(installed ? "  INSTALLED  "
+                    : olderInstalled ? "  UPDATE  " : "  AVAILABLE  ");
+                badge.setFont(badge.getFont().deriveFont(Font.BOLD, 8f));
+                badge.setOpaque(true);
+                badge.setBorder(BorderFactory.createEmptyBorder(4, 5, 4, 5));
+                if (installed)
+                {
+                    badge.setForeground(new Color(151, 213, 171));
+                    badge.setBackground(new Color(39, 66, 50));
+                }
+                else if (olderInstalled)
+                {
+                    badge.setForeground(new Color(239, 195, 119));
+                    badge.setBackground(new Color(75, 59, 34));
+                }
+                else
+                {
+                    badge.setForeground(new Color(177, 184, 196));
+                    badge.setBackground(new Color(57, 60, 68));
+                }
+
+                row.add(text, BorderLayout.CENTER);
+                row.add(badge, BorderLayout.EAST);
                 list.add(row);
-                list.add(Box.createVerticalStrut(6));
+                list.add(Box.createVerticalStrut(7));
             }
             list.revalidate();
             list.repaint();
