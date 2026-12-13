@@ -1036,8 +1036,11 @@ Remove-Item -LiteralPath $Downloaded -Force -ErrorAction SilentlyContinue
 
             premiumLicenceAuthorised = true;
             ApplyPremiumPluginAccess();
-            SetStatus("PREMIUM UNLOCKED  •  INSTALLING PLUGINS...");
-            await AutoUpdatePluginsAsync();
+            SetStatus("PREMIUM UNLOCKED  •  PREPARING PLUGINS...");
+            if (AreAllPluginsInstalled())
+                await AutoUpdatePluginsAsync();
+            else
+                await TogglePluginsAsync();
             SetStatus("PREMIUM UNLOCKED  •  READY");
         }
         finally
