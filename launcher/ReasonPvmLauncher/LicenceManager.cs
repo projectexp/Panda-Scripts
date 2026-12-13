@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+﻿using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -65,11 +65,7 @@ internal static class LicenceManager
 
             if (string.IsNullOrWhiteSpace(licenceKey))
             {
-                licenceKey = PromptForLicenceKey(owner);
-                if (string.IsNullOrWhiteSpace(licenceKey))
-                    return false;
-
-                return await ActivateAsync(owner, licenceKey, deviceId);
+                return false;
             }
 
             using var validateResponse = await Http.PostAsJsonAsync(
@@ -226,13 +222,13 @@ internal static class LicenceManager
     {
         using var dialog = new Form
         {
-            Text = "Activate Reason PVM",
+            Text = "Activate Panda Scripts Licence",
             StartPosition = FormStartPosition.CenterParent,
             FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false,
             MinimizeBox = false,
             ShowInTaskbar = false,
-            ClientSize = new Size(420, 150),
+            ClientSize = new Size(500, 150),
             BackColor = Color.FromArgb(30, 34, 38),
             ForeColor = Color.White,
             Font = new Font("Segoe UI", 9)
@@ -240,7 +236,7 @@ internal static class LicenceManager
 
         var label = new Label
         {
-            Text = "Enter your Reason PVM licence key:",
+            Text = "Enter your Panda Scripts licence key:",
             Left = 18, Top = 18, Width = 380, Height = 24,
             ForeColor = Color.White
         };
@@ -254,14 +250,14 @@ internal static class LicenceManager
         var activate = new Button
         {
             Text = "ACTIVATE",
-            Left = 238, Top = 96, Width = 100, Height = 34,
+            Left = 282, Top = 96, Width = 100, Height = 34,
             DialogResult = DialogResult.OK
         };
 
         var cancel = new Button
         {
             Text = "CANCEL",
-            Left = 346, Top = 96, Width = 56, Height = 34,
+            Left = 390, Top = 96, Width = 90, Height = 34,
             DialogResult = DialogResult.Cancel
         };
 
@@ -274,3 +270,7 @@ internal static class LicenceManager
             : null;
     }
 }
+
+
+
+

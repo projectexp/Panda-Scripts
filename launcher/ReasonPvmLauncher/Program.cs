@@ -1598,3 +1598,88 @@ internal sealed class ModernProgressBar : Control
 {
     private int value;
     public int Minimum { get; set; } = 0;
+    public int Maximum { get; set; } = 100;
+
+    public int Value
+    {
+        get => value;
+        set
+        {
+            this.value = Math.Clamp(value, Minimum, Maximum);
+            Invalidate();
+        }
+    }
+
+    public ModernProgressBar()
+    {
+        SetStyle(
+            ControlStyles.UserPaint |
+            ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.OptimizedDoubleBuffer,
+            true
+        );
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+        using var backgroundBrush = new SolidBrush(Color.FromArgb(42, 45, 55));
+        e.Graphics.FillRectangle(backgroundBrush, ClientRectangle);
+
+        if (Maximum <= Minimum || Width <= 0 || Height <= 0)
+            return;
+
+        float percentage = (float)(value - Minimum) / (Maximum - Minimum);
+        int fillWidth = (int)(Width * Math.Clamp(percentage, 0f, 1f));
+
+        if (fillWidth > 0)
+        {
+            using var fillBrush = new SolidBrush(Color.FromArgb(75, 190, 155));
+            e.Graphics.FillRectangle(fillBrush, 0, 0, fillWidth, Height);
+        }
+    }
+}
+
+internal sealed class GradientPanel : Panel
+{
+    public int Radius { get; set; } = 18;
+
+    public GradientPanel()
+    {
+        DoubleBuffered = true;
+        SetStyle(
+            ControlStyles.UserPaint |
+            ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.OptimizedDoubleBuffer,
+            true
+        );
+        BackColor = Color.Transparent;
+    }
+
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+        using var path = new System.Drawing.Drawing2D.GraphicsPath();
+        int diameter = Math.Max(1, Radius * 2);
+        var bounds = new Rectangle(0, 0, Width - 1, Height - 1);
+
+        path.AddArc(bounds.X, bounds.Y, diameter, diameter, 180, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Y, diameter, diameter, 270, 90);
+        path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
+        path.AddArc(bounds.X, bounds.Bottom - diameter, diameter, diameter, 90, 90);
+        path.CloseFigure();
+
+        using var brush = new System.Drawing.Drawing2D.LinearGradientBrush(
+            bounds,
+            Color.FromArgb(43, 49, 59),
+            Color.FromArgb(25, 30, 39),
+            System.Drawing.Drawing2D.LinearGradientMode.ForwardDiagonal
+        );
+
+        e.Graphics.FillPath(brush, path);
+    }
+}
