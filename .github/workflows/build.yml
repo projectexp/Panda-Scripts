@@ -75,7 +75,6 @@ jobs:
           files: |
             build/libs/Argentavis-0.5.2.jar
             build/libs/Bandos-Prayer-1.2.0.jar
-            build/libs/P-LiveDebugging-0.1.1.jar
             build/libs/P-Timeline-0.1.1.jar
             build/libs/Panda-Scripts-Loader-1.0.0.jar
           fail_on_unmatched_files: true
