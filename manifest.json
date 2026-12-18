@@ -1,0 +1,52 @@
+{
+  "announcement": "",
+  "links": {
+    "discord": "https://discord.gg/your-invite",
+    "website": "https://github.com/your-github-name/panda-scripts-releases"
+  },
+  "launcher": {
+    "id": "launcher",
+    "version": "1.0.0",
+    "url": "https://github.com/your-github-name/panda-scripts-releases/releases/download/launcher-1.0.0/PandaLauncher.jar",
+    "sha256": "",
+    "notes": "First release"
+  },
+  "clients": [
+    {
+      "id": "reasonps",
+      "name": "ReasonPS",
+      "tagline": "Your configured client",
+      "type": "jar",
+      "version": "1.0.0",
+      "url": "https://github.com/your-github-name/panda-scripts-releases/releases/download/clients/ReasonPS.jar",
+      "sha256": "",
+      "windowTitle": "ReasonPS",
+      "pluginDir": "~/.runelite/sideloaded-plugins",
+      "jvmArgs": [],
+      "args": [],
+      "icon": "",
+      "accent": "#E0533D"
+    },
+    {
+      "id": "roatpkz",
+      "name": "Roat Pkz",
+      "tagline": "Official client download",
+      "type": "external",
+      "version": "",
+      "url": "https://roatpkz.com",
+      "accent": "#F5A524"
+    }
+  ],
+  "plugins": [
+    {
+      "id": "bandos-prayer",
+      "name": "Bandos Prayer",
+      "category": "Bossing",
+      "client": "reasonps",
+      "version": "1.2.0",
+      "description": "Tick-perfect prayer switching for General Graardor and his minions, with attack-tick overlays.",
+      "url": "https://github.com/your-github-name/panda-scripts-releases/releases/download/bandos-prayer-1.2.0/bandos-prayer-1.2.0.jar",
+      "sha256": ""
+    }
+  ]
+}
